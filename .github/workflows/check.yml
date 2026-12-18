@@ -47,6 +47,11 @@ jobs:
           mkdir -p "$root/etc/iiab/install-flags"
           touch "$root/etc/iiab/install-flags/iiab-complete"
           printf "LAN_IP=10.10.10.10\nFQDN=faya.spot\n" > "$root/etc/iiab/iiab.env"
+          # Raspberry Pi OS's boot settings and IIAB's hotspot settings, trimmed.
+          mkdir -p "$root/boot/firmware" "$root/etc/hostapd"
+          printf "dtparam=audio=on\n[cm4]\notg_mode=1\n" > "$root/boot/firmware/config.txt"
+          cp "$root/boot/firmware/config.txt" "$RUNNER_TEMP/config.txt.orig"
+          printf "interface=ap0\nssid=Faya Spot\n" > "$root/etc/hostapd/hostapd.conf"
           # IIAB's main web server file, copied from the test Pi (IIAB 8.3, named faya.spot).
           mkdir -p "$root/etc/nginx"
           cp tests/iiab/server.conf "$root/etc/nginx/server.conf"
@@ -119,6 +124,23 @@ jobs:
           sudo systemctl daemon-reload
           test "$(systemctl show cron -p Restart --value)" = "on-failure"
           test "$(systemctl show cron -p RestartUSec --value)" = "5s"
+          grep -qx "ExecStartPre=-/sbin/ip link set ap0 down" "$FAYA_ROOT/etc/systemd/system/hostapd.service.d/faya-spot-restart.conf"
+          grep -qx "Restart=always" "$FAYA_ROOT/etc/systemd/system/hostapd.service.d/faya-spot-restart.conf"
+      - name: "Shutdown button (plans#22): off unless turned on, and taken out cleanly"
+        run: |
+          test ! -e "$FAYA_ROOT/boot/firmware/faya-spot.txt"
+          mkdir -p "$FAYA_ROOT/etc/faya-spot"
+          printf 'FAYA_SHUTDOWN_BUTTON=yes\nFAYA_SHUTDOWN_BUTTON_PIN=16\n' > "$FAYA_ROOT/etc/faya-spot/settings.conf"
+          ./install.sh
+          grep -qx "dtoverlay=gpio-shutdown,gpio_pin=16" "$FAYA_ROOT/boot/firmware/faya-spot.txt"
+          test "$(tail -n 2 "$FAYA_ROOT/boot/firmware/config.txt" | tr '\n' ' ')" = "[all] include faya-spot.txt "
+          ./install.sh | grep -q "Nothing to change"
+          printf 'FAYA_SHUTDOWN_BUTTON=yes\nFAYA_SHUTDOWN_BUTTON_PIN=40\n' > "$FAYA_ROOT/etc/faya-spot/settings.conf"
+          if ./install.sh; then echo "a bad pin should stop the recipe"; exit 1; fi
+          rm "$FAYA_ROOT/etc/faya-spot/settings.conf"
+          ./install.sh
+          test ! -e "$FAYA_ROOT/boot/firmware/faya-spot.txt"
+          cmp "$RUNNER_TEMP/config.txt.orig" "$FAYA_ROOT/boot/firmware/config.txt"
       - name: Turning the steps off takes them out
         run: |
           mkdir -p "$FAYA_ROOT/etc/faya-spot"
