@@ -18,22 +18,28 @@ The plan is in [plans#35](https://github.com/togetherings-org/plans/issues/35).
 ## Steps
 
 Each change is its own small step, so a box can take the ones it wants. Each step has its own switch,
-checks before it changes anything, and keeps its files outside IIAB's.
+checks before it changes anything, and keeps its files outside IIAB's. GitHub checks the scripts with
+ShellCheck on every pull request.
 
-None are written yet. Planned, roughly in order:
+None are written yet. The order of work is in plans#35:
 
-- The home page menu: link the new maps and hide what's turned off or only for testing.
-- Reaching the box by name ([plans#36](https://github.com/togetherings-org/plans/issues/36)): `faya.spot` on
-  the box's own DNS, the box answering as `faya.spot`, HTTPS refused quickly, and Firefox's canary name.
-- Power cuts ([plans#22](https://github.com/togetherings-org/plans/issues/22)): fewer writes to the SD card,
-  and keeping the right time.
-- Sharing between phones ([plans#27](https://github.com/togetherings-org/plans/issues/27)).
-- A second Calibre-Web for videos
-  ([talking-pages#20](https://github.com/togetherings-org/talking-pages/issues/20)), using our Calibre-Web
-  fork.
-- Edugame Hub ([edugame-hub#29](https://github.com/togetherings-org/edugame-hub/issues/29),
-  [#30](https://github.com/togetherings-org/edugame-hub/issues/30)), and Kolibri's sign-in provider for the
-  other programs ([plans#25](https://github.com/togetherings-org/plans/issues/25)).
+1. Reaching the box by name ([plans#36](https://github.com/togetherings-org/plans/issues/36)): the box's DNS
+   answers `faya.spot` (and still `box.lan`), and Firefox's canary name `use-application-dns.net` gets no
+   answer, so Firefox keeps using the box's DNS.
+2. Surviving power cuts ([plans#22](https://github.com/togetherings-org/plans/issues/22)): fewer writes to the
+   SD card, databases that survive a sudden power loss, file system checks at start-up, and services that
+   restart when they fail.
+3. A second Calibre-Web for videos
+   ([talking-pages#20](https://github.com/togetherings-org/talking-pages/issues/20)), using our Calibre-Web
+   fork.
+4. Sign in with Kolibri ([plans#25](https://github.com/togetherings-org/plans/issues/25)) for both Calibre-Web
+   instances.
+5. Edugame Hub ([edugame-hub#29](https://github.com/togetherings-org/edugame-hub/issues/29),
+   [#30](https://github.com/togetherings-org/edugame-hub/issues/30)).
+6. A clearer home page ([plans#29](https://github.com/togetherings-org/plans/issues/29)). Until then, new apps
+   get menu items IIAB's own way.
+7. Sharing between phones and a local app store
+   ([plans#27](https://github.com/togetherings-org/plans/issues/27)).
 
 ## Testing
 

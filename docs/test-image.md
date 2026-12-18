@@ -106,7 +106,7 @@ With everything running and the content above: 15 GB of the card used (43 GB fre
 These are IIAB's, not ours; the recipe doesn't fix them.
 
 - MediaWiki and Internet Archive are broken (see above), so they're turned off.
-- The home page menu still links the old maps (`en-osm_viewer_v2`) and lists MediaWiki, Internet Archive, and IIAB's test items. The new maps are at `box.lan/maps/`. Fixing the menu is a recipe step.
+- The home page menu still links the old maps (`en-osm_viewer_v2`) and lists MediaWiki, Internet Archive, and IIAB's test items. The new maps are at `box.lan/maps/`. The home page is plans#29's job.
 - HTTPS (port 443) isn't refused quickly: a browser waits instead of falling back to HTTP (plans#36).
 - Phones with mobile data on send traffic over mobile data, because the hotspot has no internet, so `box.lan` and `10.10.10.10` don't open until mobile data is off (plans#36).
 
