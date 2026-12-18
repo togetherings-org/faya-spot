@@ -1,0 +1,11 @@
+# yamllint settings for this repository. local_vars.example.yml is IIAB's own file with
+# our changes, so its long lines and comment style stay as IIAB writes them.
+extends: default
+
+rules:
+  line-length: disable
+  comments: disable
+  comments-indentation: disable
+  document-start: disable
+  truthy:
+    allowed-values: ["true", "false", "True", "False", "on"]
