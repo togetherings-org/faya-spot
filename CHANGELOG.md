@@ -18,3 +18,5 @@
   hotspot, the captive portal, and a few other services restart by themselves if they crash. A shutdown
   button can be turned on, with its pin as a setting. Moodle, Sugarizer, and Munin
   are off on real boxes (IIAB's settings), since they write the most to the SD card; the test Pi keeps them on.
+- The test image notes list the Wikipedia for Schools ZIM added to the test Pi since the image
+  (`docs/test-image.md`): 10,234 articles with pictures, 1.31 GB, built on 2026-12-18.
