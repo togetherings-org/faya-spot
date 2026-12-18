@@ -121,6 +121,8 @@ These are IIAB's, not ours; the recipe doesn't fix them.
    - Moodle keeps the address it was installed with (`box.lan`). On the test Pi it was changed by hand, as Moodle documents: `$CFG->wwwroot` in `/opt/iiab/moodle/config.php` (the old file kept as `config.php.box-lan`), then `sudo -u www-data php admin/cli/purge_caches.php`. Moodle's replace tool refused, since the new address is longer, so links saved inside Moodle still say `box.lan` (the redirect covers them). The next image, installed with the new names, won't need this.
 6. Run the recipe: `sudo ./install.sh` from a copy of this repository.
 
+The test Pi keeps Moodle, Sugarizer, and Munin on (`moodle_enabled`, `sugarizer_enabled`, and `munin_enabled: True`), unlike real boxes, so they can be tested.
+
 **Tested on 2026-12-18:** written to a 512 GB card with Raspberry Pi Imager, then grown to fill it (476 GB, 455 GB free). Everything matched the original: the `faya.spot` hotspot, all the app pages, the Kolibri accounts and channels, the Calibre-Web books and videos, and the Wikipedia ZIM, with no failed services and 0.9 GB of memory used after starting. About 20 minutes later that card started failing writes (I/O errors), and Linux made the system read-only. The card failed, not the image (the cause isn't known yet). Use a card that has passed a full write test, such as H2testw.
 
 ## Rebuilding it for a new IIAB release

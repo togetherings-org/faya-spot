@@ -33,12 +33,17 @@ Done:
 - `20-web-name.sh`, the address bar always shows `faya.spot` (plans#36): any `box.lan` address goes to the same
   page on `faya.spot`. It only works when IIAB's own name for the box is `faya.spot` (see below), and skips
   itself otherwise.
+- `30-log-in-memory.sh`, writing less to the SD card
+  ([plans#22](https://github.com/togetherings-org/plans/issues/22)): the system log stays in memory, capped at
+  50 MB, so it starts empty after every restart.
+- `40-restart-on-failure.sh` (plans#22): Kolibri, Calibre-Web, Kiwix, the captive portal, and a few other
+  services start again by themselves if they crash. Not the hotspot: a restarted hostapd stops again on its
+  own, so that needs more work.
 
 Next, in plans#35's order of work:
 
-1. Surviving power cuts ([plans#22](https://github.com/togetherings-org/plans/issues/22)): fewer writes to the
-   SD card, databases that survive a sudden power loss, file system checks at start-up, and services that
-   restart when they fail.
+1. The rest of surviving power cuts (plans#22): a pull-the-plug test, a rough time after a cut, and a shutdown
+   button or battery board once the hardware is chosen.
 2. A second Calibre-Web for videos
    ([talking-pages#20](https://github.com/togetherings-org/talking-pages/issues/20)), using our Calibre-Web
    fork.
