@@ -28,11 +28,11 @@ there; running `install.sh` again then takes that step's changes out.
 Done:
 
 - `10-dns.sh`, reaching the box by name ([plans#36](https://github.com/togetherings-org/plans/issues/36)): the
-  box's DNS answers `faya.spot` with the box's address, and Firefox's canary name `use-application-dns.net`
-  gets "no such name", so Firefox keeps using the box's DNS. `box.lan` still works as IIAB sets it up.
-- `20-web-name.sh`, the box answers as `faya.spot` in the address bar (plans#36) instead of sending people to
-  `box.lan`. It's a copy of IIAB's web server settings with only the names changed, so every app works under
-  either name.
+  box's DNS answers `faya.spot` and `box.lan` with the box's address, and Firefox's canary name
+  `use-application-dns.net` gets "no such name", so Firefox keeps using the box's DNS.
+- `20-web-name.sh`, the address bar always shows `faya.spot` (plans#36): any `box.lan` address goes to the same
+  page on `faya.spot`. It only works when IIAB's own name for the box is `faya.spot` (see below), and skips
+  itself otherwise.
 
 Next, in plans#35's order of work:
 
@@ -50,6 +50,21 @@ Next, in plans#35's order of work:
    get menu items IIAB's own way.
 6. Sharing between phones and a local app store
    ([plans#27](https://github.com/togetherings-org/plans/issues/27)).
+
+## The box's names
+
+- **`faya.spot` is the box's own name.** `local_vars.example.yml` sets `iiab_hostname: faya` and
+  `iiab_domain: spot`, so IIAB itself uses `faya.spot`: the captive portal lists it first, and apps that
+  remember their address (Moodle) use it. Set these before installing IIAB; changing them later means
+  running IIAB's roles again, and Moodle keeps its old address (see `docs/test-image.md`).
+- **On the box's Wi-Fi,** `faya.spot` and `box.lan` both work, and `box.lan` goes on to `faya.spot`.
+  Type `faya.spot`: Chrome takes a bare `box.lan` as a search, because `.lan` isn't a real domain ending.
+- **On another network** (a home or school network, through the Pi's network cable), neither name works.
+  That network's router names the Pi from its short name, usually `faya.lan` (the ending depends on the
+  router), and `faya.spot` leads nowhere, because its public record points to the box's Wi-Fi address,
+  10.10.10.10. Use `ssh faya.lan` (or the Pi's address) for SSH, and the Pi's address, such as
+  `http://192.168.1.51/`, in a browser: `faya.lan` in a browser is sent on to `faya.spot`, which only
+  works on the box's Wi-Fi. This only matters for working on a box; people use a Faya Spot over its Wi-Fi.
 
 ## Testing
 

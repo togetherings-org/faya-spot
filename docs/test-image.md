@@ -68,7 +68,7 @@ Left off: CUPS, Mosquitto, Node-RED, Luanti, and the rest of large. Nominatim ma
 
 ### Settings
 
-- Hostname `box`, domain `lan` (`box.lan`)
+- Hostname `box`, domain `lan` (`box.lan`). Since renamed `faya.spot`: see the restore steps.
 - Hotspot `faya.spot` (renamed "Faya Spot" since, see the restore steps), open (no password), country code US, channel 6. The hotspot runs on `ap0` (`wifi_up_down: True`).
 - Internet pass-through off (`iiab_gateway_enabled: False`, as in medium). With it off, the box answers every name with `10.10.10.10`, so `faya.spot` already reaches the box on its Wi-Fi.
 - Time zone Africa/Freetown
@@ -114,9 +114,11 @@ These are IIAB's, not ours; the recipe doesn't fix them.
 
 1. Check the file: `sha256sum -c faya-test-image-2026-12-17.img.xz.sha256` (in WSL or Git Bash), or compare the hash above with PowerShell's `Get-FileHash`.
 2. Write it with Raspberry Pi Imager: Raspberry Pi 4, "Use custom", pick the `.img.xz` file, and the SD card (32 GB or more). Don't add Imager's settings: the image already has them.
-3. Boot the Pi with its network cable plugged in. The image keeps its SSH fingerprint, so this PC only needs `ssh-keygen -R box.lan` after using a card that wasn't made from this image.
+3. Boot the Pi with its network cable plugged in. The image keeps its SSH fingerprint, so this PC only needs `ssh-keygen -R box.lan` (or `faya.lan`) after using a card that wasn't made from this image.
 4. Grow the file system to fill the card (the image was shrunk without PiShrink's first-boot step): `sudo raspi-config nonint do_expand_rootfs`, then reboot.
-5. Bring IIAB's settings up to date with [`local_vars.example.yml`](../local_vars.example.yml). Since this image, the Wi-Fi is named "Faya Spot" and the captive portal lists `faya.spot`: in `/etc/iiab/local_vars.yml`, set `host_ssid: Faya Spot` and add `captiveportal_alt_hostnames: faya.spot`, then run `cd /opt/iiab/iiab && sudo ./runrole network && sudo ./runrole captiveportal`. The next image will have them.
+5. Bring IIAB's settings up to date with [`local_vars.example.yml`](../local_vars.example.yml). Since this image, the box is named `faya.spot`, the Wi-Fi is "Faya Spot", and the captive portal lists `faya.spot`, then `box.lan`. In `/etc/iiab/local_vars.yml`, set `iiab_hostname: faya`, `iiab_domain: spot`, `host_ssid: Faya Spot`, and `captiveportal_alt_hostnames: box.lan`. Then run `cd /opt/iiab/iiab && sudo ./runrole network && sudo ./runrole captiveportal && sudo ./runrole awstats`, and reboot. From then on, SSH from home is `ssh faya.lan`.
+   - Don't run `./runrole 1-prep` for this: tried on 2026-12-18, it rewrote `/etc/iiab/iiab.env` without the network lines and set `STAGE=1`, and the captive portal role then failed. Running `./runrole network` again put the network lines back, and `STAGE=9` had to be put back by hand.
+   - Moodle keeps the address it was installed with (`box.lan`). On the test Pi it was changed by hand, as Moodle documents: `$CFG->wwwroot` in `/opt/iiab/moodle/config.php` (the old file kept as `config.php.box-lan`), then `sudo -u www-data php admin/cli/purge_caches.php`. Moodle's replace tool refused, since the new address is longer, so links saved inside Moodle still say `box.lan` (the redirect covers them). The next image, installed with the new names, won't need this.
 6. Run the recipe: `sudo ./install.sh` from a copy of this repository.
 
 **Tested on 2026-12-18:** written to a 512 GB card with Raspberry Pi Imager, then grown to fill it (476 GB, 455 GB free). Everything matched the original: the `faya.spot` hotspot, all the app pages, the Kolibri accounts and channels, the Calibre-Web books and videos, and the Wikipedia ZIM, with no failed services and 0.9 GB of memory used after starting. About 20 minutes later that card started failing writes (I/O errors), and Linux made the system read-only. The card failed, not the image (the cause isn't known yet). Use a card that has passed a full write test, such as H2testw.
@@ -125,7 +127,7 @@ These are IIAB's, not ours; the recipe doesn't fix them.
 
 1. Flash the newest Raspberry Pi OS Lite (64-bit) with Raspberry Pi Imager, with the settings above.
 2. Give `pi` passwordless `sudo`.
-3. Copy `local_vars.example.yml` (which already says `iiab_admin_user: pi`) to `/etc/iiab/local_vars.yml`, and set the hotspot settings there. Run IIAB's installer in fast mode (`curl iiab.io/fast.txt | bash`, then `sudo iiab -f` after each reboot it asks for), and reboot when it's done. (In 2026-12 the installer first ran with `iiab-admin`, and was switched to `pi` afterwards with `sudo ./runrole --reinstall iiab-admin`. Starting with `pi` should give the same result: check it on the next rebuild.)
+3. Copy `local_vars.example.yml` (which already says `iiab_admin_user: pi` and names the box `faya.spot`) to `/etc/iiab/local_vars.yml`, and set the hotspot settings there. Run IIAB's installer in fast mode (`curl iiab.io/fast.txt | bash`, then `sudo iiab -f` after each reboot it asks for), and reboot when it's done. (In 2026-12 the installer first ran with `iiab-admin`, and was switched to `pi` afterwards with `sudo ./runrole --reinstall iiab-admin`. Starting with `pi` should give the same result: check it on the next rebuild.)
 4. Check every app from a computer and from a phone on the hotspot.
 5. Add the content and Kolibri accounts listed above.
 6. Shut down, read the card, shrink it with PiShrink (`-s`), compress it with xz, make its SHA-256, test a restore, and add a new section to this file.
