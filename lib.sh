@@ -49,3 +49,13 @@ restart_service() {
     systemctl restart "$1"
     echo "  restarted $1"
 }
+
+# reload_service NAME: reload a service's settings without stopping it; skipped in test mode.
+reload_service() {
+    if [[ -n $FAYA_ROOT ]]; then
+        echo "  (test mode: not reloading $1)"
+        return
+    fi
+    systemctl reload "$1"
+    echo "  reloaded $1"
+}

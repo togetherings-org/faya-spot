@@ -1,6 +1,6 @@
 # Notes for working on this repository
 
-- faya-spot holds everything we add to a stock Internet-in-a-Box (IIAB) for Faya boxes, as one recipe
+- faya-spot holds everything we add to a stock Internet-in-a-Box (IIAB) to make a Faya Spot, as one recipe
   (`install.sh`) that sets up a box and repairs it after IIAB updates. The plan is plans#35.
 - **Never edit IIAB's own files:** nothing under `/opt/iiab`, none of IIAB's nginx, systemd, or dnsmasq
   files, and none of the files its roles write. Add files of our own beside them instead (our own nginx

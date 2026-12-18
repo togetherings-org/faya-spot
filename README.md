@@ -1,7 +1,7 @@
 # faya-spot
 
 Everything Togetherings adds to a stock [Internet-in-a-Box](https://internet-in-a-box.org/) (IIAB) to make a
-Faya box, as one recipe that sets up a box and repairs it after IIAB updates. It adds to IIAB and never edits
+Faya Spot, as one recipe that sets up a box and repairs it after IIAB updates. It adds to IIAB and never edits
 IIAB's own files. The name comes from the box's address, `faya.spot`, and is a play on "hotspot".
 
 The plan is in [plans#35](https://github.com/togetherings-org/plans/issues/35).
@@ -9,8 +9,8 @@ The plan is in [plans#35](https://github.com/togetherings-org/plans/issues/35).
 ## How it fits together
 
 1. **IIAB, installed its own way,** with our settings in [`local_vars.example.yml`](local_vars.example.yml):
-   which apps to install, the hotspot name (`faya.spot`), and the admin user. Copy it to
-   `/etc/iiab/local_vars.yml` before running IIAB's installer.
+   which apps to install, the Wi-Fi name ("Faya Spot"), the captive portal's addresses, and the admin user.
+   Copy it to `/etc/iiab/local_vars.yml` before running IIAB's installer.
 2. **This recipe,** [`install.sh`](install.sh), run as root on the box afterwards. It runs each of our steps.
    It's safe to run again at any time, and should be run again after every IIAB update to repair anything the
    update undid.
@@ -30,6 +30,9 @@ Done:
 - `10-dns.sh`, reaching the box by name ([plans#36](https://github.com/togetherings-org/plans/issues/36)): the
   box's DNS answers `faya.spot` with the box's address, and Firefox's canary name `use-application-dns.net`
   gets "no such name", so Firefox keeps using the box's DNS. `box.lan` still works as IIAB sets it up.
+- `20-web-name.sh`, the box answers as `faya.spot` in the address bar (plans#36) instead of sending people to
+  `box.lan`. It's a copy of IIAB's web server settings with only the names changed, so every app works under
+  either name.
 
 Next, in plans#35's order of work:
 
