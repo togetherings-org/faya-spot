@@ -1,0 +1,28 @@
+# Notes for working on this repository
+
+- faya-spot holds everything we add to a stock Internet-in-a-Box (IIAB) for Faya boxes, as one recipe
+  (`install.sh`) that sets up a box and repairs it after IIAB updates. The plan is plans#35.
+- **Never edit IIAB's own files:** nothing under `/opt/iiab`, none of IIAB's nginx, systemd, or dnsmasq
+  files, and none of the files its roles write. Add files of our own beside them instead (our own nginx
+  section, our own unit, our own folders such as `/library/calibre-web-videos/`). The one exception is
+  `/etc/iiab/local_vars.yml`, which IIAB expects operators to edit. Changing IIAB itself (for example a role
+  that supports two Calibre-Web instances) is the owner's decision.
+- **Safe to run again:** `install.sh` and every step can run any number of times, on a new box or after an
+  IIAB update. Each step checks before it changes anything and only changes what's missing or out of date.
+  Running it twice in a row changes nothing the second time; test that.
+- **No passwords in the repository:** not in scripts, examples, docs, tests, or commit messages. Examples
+  leave them out or use IIAB's published placeholders. Steps that need a password read it from the box or ask
+  for it; accounts a step creates get random passwords that the step records on the box, not here.
+- One small step per change, each with its own switch, run by `install.sh`. Keep what IIAB's own settings
+  can do in `local_vars.yml`, not in a step.
+- Test every step on the test Pi (`ssh box.lan`, user `pi`), starting from the known good image in
+  `docs/test-image.md`: restore it, run `install.sh` twice, then check in a browser from a computer and from
+  a phone on the box's Wi-Fi. Change the Pi only through the recipe, except when only exploring.
+- The Pi is for testing only. Ask the owner before anything that deletes data, reformats, or can't be undone.
+- When something works or fails, note it in the plans issue it belongs to by editing the issue's
+  description, not by commenting.
+- Shell scripts: `#!/usr/bin/env bash` with `set -euo pipefail`, run as root on Raspberry Pi OS (Debian 13),
+  and kept to what a stock IIAB box has. `.gitattributes` keeps them with Unix line endings.
+- Words people see (pages, menus, docs): plain words, sentence case, active voice, and the Oxford comma in
+  English lists. Never add a language without asking the owner.
+- Changes reach `main` through pull requests only; the owner merges. Never push to `main`.
