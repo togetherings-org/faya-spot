@@ -93,7 +93,10 @@ class Helper:
             "started": time.time() - uptime(),
             "phase": "waiting",  # then "checking", then "done"
             "check_started": None,
-            "devices": {},  # device: its time minus the box's, in milliseconds
+            # device: its time minus how long the box has been running, in milliseconds. Kept that
+            # way, not as a difference from the box's clock, so it stays right whoever moves the
+            # clock (IIAB's home page can move it too).
+            "devices": {},
             "pretend": 0.0,  # dry run only: how far the pretend clock is from the real one
         }
         if self.clock_board_time():
@@ -134,8 +137,11 @@ class Helper:
             self.state["pretend"] += ms / 1000
         else:
             time.clock_settime(time.CLOCK_REALTIME, time.time() + ms / 1000)
-        for device in self.state["devices"]:
-            self.state["devices"][device] -= ms
+
+    def offsets(self):
+        """Each device's time minus the box's, in milliseconds."""
+        box = self.now_ms() - uptime() * 1000
+        return [device - box for device in self.state["devices"].values()]
 
     def finish(self, why):
         self.state["phase"] = "done"
@@ -156,7 +162,7 @@ class Helper:
 
     def biggest_group(self):
         """The most devices whose times are all within AGREE_MS of each other, and their middle time."""
-        offsets = sorted(self.state["devices"].values())
+        offsets = sorted(self.offsets())
         best = []
         start = 0
         for end in range(len(offsets)):
@@ -188,7 +194,7 @@ class Helper:
             self.finish(f"checked for {CHECK_SECONDS / 60:g} minutes")
             return
 
-        state["devices"][self.device_for(ip)] = device_ms - self.now_ms()
+        state["devices"][self.device_for(ip)] = device_ms - uptime() * 1000
         if state["phase"] == "waiting":
             self.try_to_set()
         else:
@@ -212,7 +218,7 @@ class Helper:
 
     def check(self):
         state = self.state
-        agreeing = sum(1 for offset in state["devices"].values() if abs(offset) <= AGREE_MS)
+        agreeing = sum(1 for offset in self.offsets() if abs(offset) <= AGREE_MS)
         if TO_CORRECT:
             count, median = self.biggest_group()
             # A correction needs enough devices, more than agree with the clock as it is.
@@ -222,7 +228,7 @@ class Helper:
                     self.move_clock(change)
                     direction = "forward" if change > 0 else "back"
                     log(f"Corrected the clock {direction} {minutes(change)}: {count} device(s) agree.")
-                agreeing = sum(1 for offset in state["devices"].values() if abs(offset) <= AGREE_MS)
+                agreeing = sum(1 for offset in self.offsets() if abs(offset) <= AGREE_MS)
         if CHECK_DEVICES and agreeing >= CHECK_DEVICES:
             self.finish(f"{agreeing} device(s) agree with the clock")
 

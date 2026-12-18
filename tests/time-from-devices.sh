@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Checks the helper that sets the clock from visitors' devices (files/time-from-devices.py), in a
 # dry run that changes a pretend clock. Run by GitHub's checks; needs python3 and curl.
+# It listens on port 8929, beside a real helper on 8919.
 set -euo pipefail
 
 helper="$(cd "$(dirname "$0")/.." && pwd)/files/time-from-devices.py"
@@ -15,11 +16,11 @@ start() {
     state="$work/$name"
     mkdir -p "$state"
     env FAYA_TIME_DRY_RUN=1 FAYA_TIME_STATE_DIR="$state" FAYA_TIME_SYNCED_FILE="$state/synced" \
-        FAYA_TIME_RTC_FILE="$state/rtc" FAYA_TIME_LISTEN=127.0.0.1:8919 "$@" \
+        FAYA_TIME_RTC_FILE="$state/rtc" FAYA_TIME_LISTEN=127.0.0.1:8929 "$@" \
         python3 "$helper" > "$state/log" 2>&1 &
     pid=$!
     for _ in $(seq 50); do
-        curl -s -o /dev/null -X POST -d x http://127.0.0.1:8919/faya-time && return
+        curl -s -o /dev/null -X POST -d x http://127.0.0.1:8929/faya-time && return
         sleep 0.1
     done
     cat "$state/log"; exit 1
@@ -29,7 +30,7 @@ start() {
 send() {
     local now
     now="$(python3 -c 'import time; print(int(time.time() * 1000))')"
-    curl -s -o /dev/null -X POST -H "X-Real-IP: $1" -d "$((now + $2 * 60000))" http://127.0.0.1:8919/faya-time
+    curl -s -o /dev/null -X POST -H "X-Real-IP: $1" -d "$((now + $2 * 60000))" http://127.0.0.1:8929/faya-time
 }
 
 # expect PHASE MINUTES: the helper's phase, and how far its pretend clock has moved, to the minute.
@@ -139,7 +140,7 @@ send 10.10.10.2 60
 send 10.10.10.3 60
 kill "$pid"; wait "$pid" 2>/dev/null || true; pid=""
 env FAYA_TIME_DRY_RUN=1 FAYA_TIME_STATE_DIR="$state" FAYA_TIME_SYNCED_FILE="$state/synced" \
-    FAYA_TIME_RTC_FILE="$state/rtc" FAYA_TIME_LISTEN=127.0.0.1:8919 python3 "$helper" >> "$state/log" 2>&1 &
+    FAYA_TIME_RTC_FILE="$state/rtc" FAYA_TIME_LISTEN=127.0.0.1:8929 python3 "$helper" >> "$state/log" 2>&1 &
 pid=$!
 sleep 1
 expect checking 60
