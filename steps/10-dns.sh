@@ -5,8 +5,11 @@
 # - Firefox's canary name, use-application-dns.net, gets "no such name", so Firefox turns off its
 #   own encrypted DNS and asks the box, and box.lan and faya.spot work in Firefox too.
 #
+# - box.lan keeps working too, on the box's Wi-Fi only. IIAB used to answer it, until the box's
+#   own name became faya.spot (see README); now the web server sends it on to faya.spot.
+#
 # It's our own file in dnsmasq's folder (/etc/dnsmasq.d/faya-spot.conf); IIAB's files there
-# stay as they are. box.lan still comes from IIAB's own settings.
+# stay as they are.
 # shellcheck shell=bash
 
 echo "Reaching the box by name (faya.spot):"
@@ -18,6 +21,8 @@ if step_enabled DNS; then
 # faya-spot (github.com/togetherings-org/faya-spot): written by install.sh, don't edit.
 # The box's own name, the same on every box (plans#36).
 address=/faya.spot/$lan_ip
+# IIAB's usual name, which older posters and habits use.
+address=/box.lan/$lan_ip
 # Firefox's canary name: "no such name" keeps Firefox on the box's DNS.
 address=/use-application-dns.net/
 EOF

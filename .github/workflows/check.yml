@@ -46,8 +46,8 @@ jobs:
           root="$RUNNER_TEMP/box"
           mkdir -p "$root/etc/iiab/install-flags"
           touch "$root/etc/iiab/install-flags/iiab-complete"
-          echo "LAN_IP=10.10.10.10" > "$root/etc/iiab/iiab.env"
-          # IIAB's main web server file, copied from the test Pi (IIAB 8.3).
+          printf "LAN_IP=10.10.10.10\nFQDN=faya.spot\n" > "$root/etc/iiab/iiab.env"
+          # IIAB's main web server file, copied from the test Pi (IIAB 8.3, named faya.spot).
           mkdir -p "$root/etc/nginx"
           cp tests/iiab/server.conf "$root/etc/nginx/server.conf"
           echo "FAYA_ROOT=$root" >> "$GITHUB_ENV"
@@ -64,22 +64,22 @@ jobs:
             --no-resolv --no-hosts --port 5354 --listen-address 127.0.0.1 --bind-interfaces &
           sleep 2
           test "$(dig +short @127.0.0.1 -p 5354 faya.spot A)" = "10.10.10.10"
+          test "$(dig +short @127.0.0.1 -p 5354 box.lan A)" = "10.10.10.10"
           dig @127.0.0.1 -p 5354 use-application-dns.net A | grep -q "status: NXDOMAIN"
           test "$(dig +short @127.0.0.1 -p 5354 example.org A)" = "192.0.2.1"
-      - name: "Web name (plans#36): faya.spot gets the home page, not a redirect"
+      - name: "Web name (plans#36): box.lan goes to faya.spot"
         run: |
-          site="$FAYA_ROOT/etc/nginx/sites-enabled/faya-spot.conf"
-          grep -q "server_name faya.spot www.faya.spot;" "$site"
-          if grep "^ *server_name" "$site" | grep -q "box.lan"; then exit 1; fi
-          # Serve it with a real nginx: IIAB's file for box.lan, ours for faya.spot, and a
-          # catch-all that redirects like the captive portal does.
+          site="$FAYA_ROOT/etc/nginx/conf.d/faya-spot-name.conf"
+          test -f "$site"
+          # Serve IIAB's main server file with a real nginx, with our file in its conf.d folder,
+          # and a catch-all that redirects like the captive portal does.
           sudo apt-get install -y -qq --no-install-recommends nginx >/dev/null
           www=/tmp/faya-www; mkdir -p "$www" && echo "home page" > "$www/index.html" && chmod -R a+rX "$www"
-          mkdir -p web/conf.d
-          for f in "$FAYA_ROOT/etc/nginx/server.conf" "$site"; do
-            sed -e "s|/library/www/html|$www|" -e "s|/etc/nginx/conf.d/\*|$PWD/web/conf.d/*|" \
-              -e "s|listen 80;|listen 8080;|" -e "/fastcgi_pass php;/d" -e "s|include fastcgi_params;|include /etc/nginx/fastcgi_params;|" "$f" > "web/$(basename "$f")"
-          done
+          mkdir -p web/conf.d && cp "$site" web/conf.d/
+          sed -e "s|/library/www/html|$www|" -e "s|/etc/nginx/conf.d/\*|$PWD/web/conf.d/*|" \
+            -e "s|listen 80;|listen 8080;|" -e "/fastcgi_pass php;/d" \
+            -e "s|include fastcgi_params;|include /etc/nginx/fastcgi_params;|" \
+            "$FAYA_ROOT/etc/nginx/server.conf" > web/server.conf
           cat > web/nginx.conf <<EOF
           events {}
           pid $PWD/web/nginx.pid;
@@ -87,23 +87,33 @@ jobs:
           http {
             access_log off;
             include $PWD/web/server.conf;
-            include $PWD/web/faya-spot.conf;
-            server { listen 8080 default_server; return 302 http://box.lan/; }
+            server { listen 8080 default_server; return 302 http://faya.spot/; }
           }
           EOF
           sudo nginx -t -c "$PWD/web/nginx.conf"
           sudo nginx -c "$PWD/web/nginx.conf"
+          get() { curl -s -o /dev/null -w '%{http_code} %{redirect_url}' -H "Host: $1" "http://127.0.0.1:8080$2"; }
           test "$(curl -s -H 'Host: faya.spot' http://127.0.0.1:8080/)" = "home page"
-          test "$(curl -s -H 'Host: box.lan' http://127.0.0.1:8080/)" = "home page"
-          test "$(curl -s -o /dev/null -w '%{http_code}' -H 'Host: example.org' http://127.0.0.1:8080/)" = "302"
+          test "$(get box.lan /)" = "301 http://faya.spot/"
+          test "$(get box.lan '/kiwix/a?b=c')" = "301 http://faya.spot/kiwix/a?b=c"
+          test "$(get box /)" = "301 http://faya.spot/"
+          test "$(get example.org /)" = "302 http://faya.spot/"
           sudo nginx -s stop -c "$PWD/web/nginx.conf"
+      - name: Web name is skipped while IIAB's name isn't faya.spot
+        run: |
+          sed -i 's/^FQDN=.*/FQDN=box.lan/' "$FAYA_ROOT/etc/iiab/iiab.env"
+          ./install.sh
+          test ! -e "$FAYA_ROOT/etc/nginx/conf.d/faya-spot-name.conf"
+          sed -i 's/^FQDN=.*/FQDN=faya.spot/' "$FAYA_ROOT/etc/iiab/iiab.env"
+          ./install.sh
+          test -f "$FAYA_ROOT/etc/nginx/conf.d/faya-spot-name.conf"
       - name: Turning the steps off takes them out
         run: |
           mkdir -p "$FAYA_ROOT/etc/faya-spot"
           printf 'FAYA_DNS=no\nFAYA_WEB_NAME=no\n' > "$FAYA_ROOT/etc/faya-spot/settings.conf"
           ./install.sh
           test ! -e "$FAYA_ROOT/etc/dnsmasq.d/faya-spot.conf"
-          test ! -e "$FAYA_ROOT/etc/nginx/sites-enabled/faya-spot.conf"
+          test ! -e "$FAYA_ROOT/etc/nginx/conf.d/faya-spot-name.conf"
 
   # The name a "Protect main" ruleset asks for: it passes only when every job above passed.
   # Add new jobs to "needs".
