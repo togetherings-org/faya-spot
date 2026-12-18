@@ -82,7 +82,11 @@ location = /home/index.html {
 }
 EOF
     then
-        if [[ -z $FAYA_ROOT ]]; then nginx -t -q; fi
+        # Check nginx's settings before reloading; show its messages only if they're wrong.
+        if [[ -z $FAYA_ROOT ]] && ! nginx_check="$(nginx -t -q 2>&1)"; then
+            echo "$nginx_check" >&2
+            exit 1
+        fi
         reload_service nginx
     fi
 
