@@ -35,6 +35,7 @@ if step_enabled TIME_FROM_DEVICES; then
     time_lan_ip="$(iiab_env LAN_IP 10.10.10.10)"
     time_settings+="Environment=FAYA_TIME_NETWORK=${time_lan_ip%.*}.0/24"
 
+    # shellcheck disable=SC2154 # $here is install.sh's folder
     if put_file "$time_helper" 755 < "$here/files/time-from-devices.py"; then time_changed=1; fi
 
     if put_file "$time_unit" 644 <<EOF

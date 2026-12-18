@@ -141,7 +141,8 @@ jobs:
           grep -qx "Environment=FAYA_TIME_DEVICES_TO_SET=2" "$unit"
           grep -qx "Environment=FAYA_TIME_NETWORK=10.10.10.0/24" "$unit"
           grep -qx "AmbientCapabilities=CAP_SYS_TIME" "$unit"
-          systemd-analyze verify "$unit" 2>&1 | grep -v "time-from-devices.py" | (! grep .)
+          # Only our unit's messages count; the runner's own units have warnings of their own.
+          if systemd-analyze verify "$unit" 2>&1 | grep "faya-spot-time"; then exit 1; fi
           www=/tmp/faya-www; mkdir -p "$www/home"
           printf '<html><body>home page</body></html>\n' > "$www/home/index.html"; chmod -R a+rX "$www"
           cp "$FAYA_ROOT/etc/nginx/conf.d/faya-spot-time.conf" web/conf.d/

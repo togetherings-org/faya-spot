@@ -56,12 +56,12 @@ send 10.10.10.4 540
 send 10.10.10.5 541
 expect checking 600
 send 10.10.10.6 540
-expect done 540
+expect "done" 540
 echo "Done after 3 devices agree with the clock (FAYA_TIME_CHECK_DEVICES=3): it stops listening."
 send 10.10.10.7 900
 send 10.10.10.8 900
 send 10.10.10.9 900
-expect done 540
+expect "done" 540
 
 echo "A correction never goes before the floor (where the box started, plus how long it has run)."
 start floor
@@ -96,14 +96,14 @@ start internet
 touch "$state/synced"
 send 10.10.10.2 60
 send 10.10.10.3 60
-expect done 0
+expect "done" 0
 
 echo "A clock board holds the time: nothing to do."
 mkdir -p "$work/board" && date +%s > "$work/board/rtc"
 start board
 send 10.10.10.2 60
 send 10.10.10.3 60
-expect done 0
+expect "done" 0
 
 echo "FAYA_TIME_DEVICES_TO_SET=0 only listens."
 start listen FAYA_TIME_DEVICES_TO_SET=0
@@ -131,7 +131,7 @@ sleep 61
 send 10.10.10.4 0
 send 10.10.10.5 0
 send 10.10.10.6 0
-expect done 60
+expect "done" 60
 
 echo "A restart of the helper carries on where it was."
 start restart
