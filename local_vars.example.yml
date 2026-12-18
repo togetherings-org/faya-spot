@@ -1,8 +1,9 @@
-# faya-spot: the IIAB settings for Faya boxes and the test image (see docs/test-image.md).
+# faya-spot: the IIAB settings for a Faya Spot and the test image (see docs/test-image.md).
 # Made from IIAB's vars/local_vars_medium.yml (iiab/iiab edc87b6ee, 2026-12-17). Our changes:
-#   iiab_admin_user: pi; host_ssid: faya.spot (open hotspot, as IIAB's default);
+#   iiab_hostname: faya and iiab_domain: spot (the box is faya.spot); iiab_admin_user: pi;
+#   host_ssid: Faya Spot (open hotspot, as IIAB's default);
 #   off: WordPress, Code, Transmission, Matomo; on from large: Moodle, MediaWiki, JupyterHub, Gitea, Munin, vnStat;
-#   new Maps instead of the old vector maps, with Sierra Leone in full detail; captive portal on; Internet Archive on.
+#   new Maps instead of the old vector maps, with Sierra Leone in full detail; captive portal on, listing faya.spot, then box.lan; Internet Archive on.
 #   MediaWiki, Internet Archive, JupyterHub, and Gitea are installed but turned off (_enabled: False).
 # No passwords: hostapd_password below is IIAB's placeholder, unused while hostapd_secure is False.
 # Copy to /etc/iiab/local_vars.yml before running IIAB's installer.
@@ -53,8 +54,9 @@ js_menu_install: True
 # IIAB Networking Doc: https://github.com/iiab/iiab/wiki/IIAB-Networking
 # Read it offline too: http://box/info > "IIAB Networking"
 
-iiab_hostname: box
-iiab_domain: lan
+# faya-spot: the box's own name is faya.spot (see README, "The box's names").
+iiab_hostname: faya
+iiab_domain: spot
 
 # WARNING: IF YOU CONNECT YOUR IIAB'S INTERNAL WIFI TO THE INTERNET OVER 5 GHz,
 # YOU'LL PREVENT OLDER LAPTOPS/PHONES/TABLETS (WHICH REQUIRE 2.4 GHz) FROM
@@ -72,7 +74,7 @@ iiab_domain: lan
 # Finally, if IIAB does not detect a country code from your OS, the following
 # fallback variable will be used instead: (to populate /etc/hostapd/hostapd.conf)
 host_country_code: US
-host_ssid: faya.spot
+host_ssid: Faya Spot
 host_wifi_mode: g
 host_channel: 6
 hostapd_secure: False    # 2021-03-02 WiFi EAPOL fails if hotspot passwords,
@@ -393,6 +395,8 @@ captiveportal_install: True
 captiveportal_enabled: True
 captiveportal_log_probes: False
 captiveportal_splash_page: /
+# faya-spot: the captive portal page lists faya.spot (the box's name), then this (instead of faya.local).
+captiveportal_alt_hostnames: box.lan
 # You might also want to set iiab_home_url (above!)
 # In a pinch, disable Captive Portal using instructions in http://FAQ.IIAB.IO
 

@@ -1,7 +1,7 @@
 # faya-spot
 
 Everything Togetherings adds to a stock [Internet-in-a-Box](https://internet-in-a-box.org/) (IIAB) to make a
-Faya box, as one recipe that sets up a box and repairs it after IIAB updates. It adds to IIAB and never edits
+Faya Spot, as one recipe that sets up a box and repairs it after IIAB updates. It adds to IIAB and never edits
 IIAB's own files. The name comes from the box's address, `faya.spot`, and is a play on "hotspot".
 
 The plan is in [plans#35](https://github.com/togetherings-org/plans/issues/35).
@@ -9,8 +9,8 @@ The plan is in [plans#35](https://github.com/togetherings-org/plans/issues/35).
 ## How it fits together
 
 1. **IIAB, installed its own way,** with our settings in [`local_vars.example.yml`](local_vars.example.yml):
-   which apps to install, the hotspot name (`faya.spot`), and the admin user. Copy it to
-   `/etc/iiab/local_vars.yml` before running IIAB's installer.
+   which apps to install, the Wi-Fi name ("Faya Spot"), the captive portal's addresses, and the admin user.
+   Copy it to `/etc/iiab/local_vars.yml` before running IIAB's installer.
 2. **This recipe,** [`install.sh`](install.sh), run as root on the box afterwards. It runs each of our steps.
    It's safe to run again at any time, and should be run again after every IIAB update to repair anything the
    update undid.
@@ -28,8 +28,11 @@ there; running `install.sh` again then takes that step's changes out.
 Done:
 
 - `10-dns.sh`, reaching the box by name ([plans#36](https://github.com/togetherings-org/plans/issues/36)): the
-  box's DNS answers `faya.spot` with the box's address, and Firefox's canary name `use-application-dns.net`
-  gets "no such name", so Firefox keeps using the box's DNS. `box.lan` still works as IIAB sets it up.
+  box's DNS answers `faya.spot` and `box.lan` with the box's address, and Firefox's canary name
+  `use-application-dns.net` gets "no such name", so Firefox keeps using the box's DNS.
+- `20-web-name.sh`, the address bar always shows `faya.spot` (plans#36): any `box.lan` address goes to the same
+  page on `faya.spot`. It only works when IIAB's own name for the box is `faya.spot` (see below), and skips
+  itself otherwise.
 
 Next, in plans#35's order of work:
 
@@ -47,6 +50,23 @@ Next, in plans#35's order of work:
    get menu items IIAB's own way.
 6. Sharing between phones and a local app store
    ([plans#27](https://github.com/togetherings-org/plans/issues/27)).
+
+## The box's names
+
+- **`faya.spot` is the box's own name.** `local_vars.example.yml` sets `iiab_hostname: faya` and
+  `iiab_domain: spot`, so IIAB itself uses `faya.spot`: the captive portal lists it first, and apps that
+  remember their address (Moodle) use it. Set these before installing IIAB; changing them later means
+  running IIAB's roles again, and Moodle keeps its old address (see `docs/test-image.md`).
+- **On the box's Wi-Fi,** `faya.spot` and `box.lan` both work, and `box.lan` goes on to `faya.spot`.
+  Type `faya.spot`: Chrome takes a bare `box.lan` as a search, because `.lan` isn't a real domain ending.
+- **On another network** (a home or school network, through the Pi's network cable), neither name works:
+  `faya.spot` leads nowhere, because its public record points to the box's Wi-Fi address, 10.10.10.10.
+  Use **`faya.local`** instead, for SSH (`ssh pi@faya.local`) and in a browser (`http://faya.local/`). The
+  Pi announces that name itself (mDNS, through IIAB's Avahi), so it works whatever the router, on Windows
+  10 and later, macOS, Linux, and most phones. Some routers also give the Pi a name of their own, such as
+  `faya.lan`, but the ending depends on the router, and that name in a browser is sent on to `faya.spot`.
+  The Pi's address, such as `http://192.168.1.51/`, always works. This only matters for working on a box;
+  people use a Faya Spot over its Wi-Fi.
 
 ## Testing
 
