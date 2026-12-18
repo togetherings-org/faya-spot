@@ -22,3 +22,4 @@
   (`docs/test-image.md`): 10,234 articles with pictures, 1.31 GB, built on 2026-12-18.
 - Kolibri's HTML5 apps, PDFs, and exercises load from computers on the wired network, not only on the hotspot:
   a fixed port for them (8010), let in by our own firewall rule, and passed on from IPv6 for Firefox.
+- Setting the clock from visitors' devices after a power cut (plans#22), with its numbers as settings.

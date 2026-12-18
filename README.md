@@ -47,11 +47,16 @@ Done:
 - `50-shutdown-button.sh` (plans#22), off unless turned on: a button between a pin and ground shuts the Pi
   down cleanly, using Raspberry Pi OS's own `gpio-shutdown`. The pin is a setting
   (`FAYA_SHUTDOWN_BUTTON_PIN`, 17 if unset); `settings.example.conf` says which pins suit which boxes.
+- `60-time-from-devices.sh` (plans#22): after a power cut, a box with no clock board starts from the time it
+  last saved. The IIAB home page sends each visitor's time to a small helper of ours, which sets the clock
+  once enough devices agree, keeps checking for a while, and can correct itself, but never to before the
+  time the box started from. It does nothing once the time has come from the internet. How it decides is at
+  the top of [`files/time-from-devices.py`](files/time-from-devices.py); its numbers are settings.
 
 Next, in plans#35's order of work:
 
-1. The rest of surviving power cuts (plans#22): a pull-the-plug test, a rough time after a cut, and a battery
-   board once the hardware is chosen.
+1. The rest of surviving power cuts (plans#22): a pull-the-plug test, and a battery board once the hardware
+   is chosen.
 2. A second Calibre-Web for videos
    ([talking-pages#20](https://github.com/togetherings-org/talking-pages/issues/20)), using our Calibre-Web
    fork.
