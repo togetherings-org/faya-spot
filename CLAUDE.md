@@ -25,4 +25,13 @@
   and kept to what a stock IIAB box has. `.gitattributes` keeps them with Unix line endings.
 - Words people see (pages, menus, docs): plain words, sentence case, active voice, and the Oxford comma in
   English lists. Never add a language without asking the owner.
-- Changes reach `main` through pull requests only; the owner merges. Never push to `main`.
+- Each step is a file in `steps/` (run in name order, sourced by `install.sh`) with its own switch in
+  `settings.example.conf` (`FAYA_<NAME>=no` turns it off, and turning it off takes its changes out). Use the
+  helpers in `lib.sh` (`put_file`, `remove_file`, `restart_service`) so test mode (`FAYA_ROOT`) works, and add
+  a check for the step to the test-mode job in `.github/workflows/check.yml`.
+- Every change: add to the CHANGELOG. **The version (`VERSION`) changes only in the first pull request after a
+  release is published** (check the latest release first), never again before the next release: a significant
+  update bumps the minor number (0.1.0 to 0.2.0), a smaller one only the patch (0.1.0 to 0.1.1). Later pull
+  requests add to that version's CHANGELOG section (a plain `## X.Y.Z` heading).
+- Changes reach `main` through pull requests only; the owner merges and publishes releases (tag `vX.Y.Z`).
+  Never push to `main`.
