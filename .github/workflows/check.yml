@@ -74,7 +74,7 @@ jobs:
           # Serve it with a real nginx: IIAB's file for box.lan, ours for faya.spot, and a
           # catch-all that redirects like the captive portal does.
           sudo apt-get install -y -qq --no-install-recommends nginx >/dev/null
-          www="$RUNNER_TEMP/www"; mkdir -p "$www" && echo "home page" > "$www/index.html"
+          www=/tmp/faya-www; mkdir -p "$www" && echo "home page" > "$www/index.html" && chmod -R a+rX "$www"
           mkdir -p web/conf.d
           for f in "$FAYA_ROOT/etc/nginx/server.conf" "$site"; do
             sed -e "s|/library/www/html|$www|" -e "s|/etc/nginx/conf.d/\*|$PWD/web/conf.d/*|" \
