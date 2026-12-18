@@ -117,7 +117,7 @@ These are IIAB's, not ours; the recipe doesn't fix them.
 3. Boot the Pi with its network cable plugged in. The image keeps its SSH fingerprint, so this PC only needs `ssh-keygen -R box.lan` after using a card that wasn't made from this image.
 4. Grow the file system to fill the card (the image was shrunk without PiShrink's first-boot step): `sudo raspi-config nonint do_expand_rootfs`, then reboot.
 
-**Tested on 2026-12-18:** written to a 512 GB card with Raspberry Pi Imager, then grown to fill it (476 GB, 455 GB free). Everything matched the original: the `faya.spot` hotspot, all the app pages, the Kolibri accounts and channels, the Calibre-Web books and videos, and the Wikipedia ZIM, with no failed services and 0.9 GB of memory used after starting.
+**Tested on 2026-12-18:** written to a 512 GB card with Raspberry Pi Imager, then grown to fill it (476 GB, 455 GB free). Everything matched the original: the `faya.spot` hotspot, all the app pages, the Kolibri accounts and channels, the Calibre-Web books and videos, and the Wikipedia ZIM, with no failed services and 0.9 GB of memory used after starting. About 20 minutes later that old card started failing writes (I/O errors), and Linux made the system read-only: the card was worn out, not the image. Use a good card for tests.
 
 ## Rebuilding it for a new IIAB release
 
