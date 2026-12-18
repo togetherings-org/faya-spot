@@ -110,7 +110,7 @@ jobs:
       - name: "Power cuts (plans#22): log in memory, services restart"
         run: |
           grep -q "^Storage=volatile" "$FAYA_ROOT/etc/systemd/journald.conf.d/faya-spot.conf"
-          for svc in kolibri calibre-web kiwix-serve hostapd; do
+          for svc in kolibri calibre-web kiwix-serve; do
             grep -q "^Restart=on-failure" "$FAYA_ROOT/etc/systemd/system/$svc.service.d/faya-spot-restart.conf"
           done
           # systemd itself must accept the settings: check them against a real service.

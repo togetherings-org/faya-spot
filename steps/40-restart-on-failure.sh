@@ -1,22 +1,23 @@
 # Restart services that crash (plans#22). Sourced by install.sh. Switch: FAYA_RESTART.
 #
 # Some of IIAB's services stay down if they crash or fail to start, for example after a power
-# cut leaves something half-written: Kolibri, Calibre-Web, and the hotspot among them. For each
-# one below, our own small settings file beside IIAB's unit
+# cut leaves something half-written: Kolibri and Calibre-Web among them. For each one below,
+# our own small settings file beside IIAB's unit
 # (/etc/systemd/system/<service>.service.d/faya-spot-restart.conf) tells systemd to try again
 # after 5 seconds, up to 5 times in 5 minutes. IIAB's unit files stay as they are. Services
 # that aren't on this box are skipped.
 # shellcheck shell=bash
 
 echo "Restarting services that crash:"
+restart_changed=0
 
 # IIAB's services that don't restart by themselves (kiwix-serve only restarts after a crash
-# signal, not after an error).
+# signal, not after an error). Not the hotspot (hostapd): tested on the test Pi, a hostapd started
+# again right after a crash stops by itself a few seconds later, so restarting doesn't help (plans#22).
 restart_services=(
     kolibri
     calibre-web
     kiwix-serve
-    hostapd
     uwsgi-app@captiveportal
     iiab-cmdsrv
     avahi-daemon
@@ -24,7 +25,6 @@ restart_services=(
     mongodb
 )
 
-restart_changed=0
 for svc in "${restart_services[@]}"; do
     dropin="/etc/systemd/system/$svc.service.d/faya-spot-restart.conf"
     if step_enabled RESTART && { [[ -n $FAYA_ROOT ]] || systemctl cat "$svc.service" >/dev/null 2>&1; }; then
