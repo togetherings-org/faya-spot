@@ -5,6 +5,10 @@
 #   off: WordPress, Code, Transmission, Matomo; on from large: Moodle, MediaWiki, JupyterHub, Gitea, Munin, vnStat;
 #   new Maps instead of the old vector maps, with Sierra Leone in full detail; captive portal on, listing faya.spot, then box.lan; Internet Archive on.
 #   MediaWiki, Internet Archive, JupyterHub, and Gitea are installed but turned off (_enabled: False).
+#   Moodle, Sugarizer, and Munin are installed but turned off on real boxes, to write less to the SD card
+#   (plans#22): Moodle's database and its job every minute, Sugarizer's MongoDB, and Munin's job every
+#   5 minutes are the biggest writers. The test Pi keeps them on (moodle_enabled, sugarizer_enabled, and
+#   munin_enabled: True) for testing.
 # No passwords: hostapd_password below is IIAB's placeholder, unused while hostapd_secure is False.
 # Copy to /etc/iiab/local_vars.yml before running IIAB's installer.
 
@@ -297,7 +301,7 @@ kiwix_enabled: True
 
 # Warning: Moodle is a serious LMS, that takes a while to install
 moodle_install: True
-moodle_enabled: True
+moodle_enabled: False    # faya-spot: off on real boxes, on for the test Pi (see top)
 # FYI 'nginx_high_php_limits: True' (explained above) is mandated with Moodle,
 # as auto-enacted by roles/www_options/tasks/php-settings.yml
 
@@ -327,7 +331,7 @@ maps_search_static_db: pop-1k-cities
 # Sugarizer 1.0.1+ strategies to solve? github.com/iiab/iiab/pull/957
 # 2020-09-22: Both vars WERE IGNORED on Deb 10 (MongoDB) but no longer?  #1437
 sugarizer_install: True
-sugarizer_enabled: True
+sugarizer_enabled: False    # faya-spot: off on real boxes, on for the test Pi (see top)
 
 
 # 8-MGMT-TOOLS
@@ -370,7 +374,7 @@ monit_enabled: False
 
 # Networked resource monitoring/graphing tool - from munin-monitoring.org
 munin_install: True
-munin_enabled: True
+munin_enabled: False    # faya-spot: off on real boxes, on for the test Pi (see top)
 
 # UNMAINTAINED as of July 2021
 # Handy for maintaining tables, but DANGEROUS if not locked down

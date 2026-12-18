@@ -107,11 +107,25 @@ jobs:
           sed -i 's/^FQDN=.*/FQDN=faya.spot/' "$FAYA_ROOT/etc/iiab/iiab.env"
           ./install.sh
           test -f "$FAYA_ROOT/etc/nginx/conf.d/faya-spot-name.conf"
+      - name: "Power cuts (plans#22): log in memory, services restart"
+        run: |
+          grep -q "^Storage=volatile" "$FAYA_ROOT/etc/systemd/journald.conf.d/faya-spot.conf"
+          for svc in kolibri calibre-web kiwix-serve hostapd; do
+            grep -q "^Restart=on-failure" "$FAYA_ROOT/etc/systemd/system/$svc.service.d/faya-spot-restart.conf"
+          done
+          # systemd itself must accept the settings: check them against a real service.
+          sudo mkdir -p /etc/systemd/system/cron.service.d
+          sudo cp "$FAYA_ROOT/etc/systemd/system/kolibri.service.d/faya-spot-restart.conf" /etc/systemd/system/cron.service.d/
+          sudo systemctl daemon-reload
+          test "$(systemctl show cron -p Restart --value)" = "on-failure"
+          test "$(systemctl show cron -p RestartUSec --value)" = "5s"
       - name: Turning the steps off takes them out
         run: |
           mkdir -p "$FAYA_ROOT/etc/faya-spot"
-          printf 'FAYA_DNS=no\nFAYA_WEB_NAME=no\n' > "$FAYA_ROOT/etc/faya-spot/settings.conf"
+          printf 'FAYA_DNS=no\nFAYA_WEB_NAME=no\nFAYA_LOG_IN_MEMORY=no\nFAYA_RESTART=no\n' > "$FAYA_ROOT/etc/faya-spot/settings.conf"
           ./install.sh
+          test ! -e "$FAYA_ROOT/etc/systemd/journald.conf.d/faya-spot.conf"
+          test -z "$(find "$FAYA_ROOT/etc/systemd/system" -name faya-spot-restart.conf)"
           test ! -e "$FAYA_ROOT/etc/dnsmasq.d/faya-spot.conf"
           test ! -e "$FAYA_ROOT/etc/nginx/conf.d/faya-spot-name.conf"
 

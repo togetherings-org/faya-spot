@@ -59,3 +59,13 @@ reload_service() {
     systemctl reload "$1"
     echo "  reloaded $1"
 }
+
+# reload_systemd: make systemd read changed unit files; skipped in test mode.
+reload_systemd() {
+    if [[ -n $FAYA_ROOT ]]; then
+        echo "  (test mode: not reloading systemd)"
+        return
+    fi
+    systemctl daemon-reload
+    echo "  reloaded systemd"
+}
