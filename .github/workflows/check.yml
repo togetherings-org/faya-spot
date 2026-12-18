@@ -165,9 +165,6 @@ jobs:
           sed -i 's/^FQDN=.*/FQDN=box.lan/' "$FAYA_ROOT/etc/iiab/iiab.env"
           ./install.sh
           test ! -e "$FAYA_ROOT/etc/nginx/conf.d/faya-spot-name.conf"
-          test ! -e "$FAYA_ROOT/etc/nginx/conf.d/faya-spot-time.conf"
-          test ! -e "$FAYA_ROOT/etc/systemd/system/faya-spot-time.service"
-          test ! -e "$FAYA_ROOT/usr/local/lib/faya-spot/time-from-devices.py"
           sed -i 's/^FQDN=.*/FQDN=faya.spot/' "$FAYA_ROOT/etc/iiab/iiab.env"
           ./install.sh
           test -f "$FAYA_ROOT/etc/nginx/conf.d/faya-spot-name.conf"
@@ -213,6 +210,9 @@ jobs:
           test ! -e "$FAYA_ROOT/etc/systemd/system/faya-spot-kolibri-firewall.path"
           test ! -e "$FAYA_ROOT/etc/systemd/system/faya-spot-kolibri-ipv6.socket"
           test ! -e "$FAYA_ROOT/usr/local/lib/faya-spot/kolibri-content-firewall.sh"
+          test ! -e "$FAYA_ROOT/etc/nginx/conf.d/faya-spot-time.conf"
+          test ! -e "$FAYA_ROOT/etc/systemd/system/faya-spot-time.service"
+          test ! -e "$FAYA_ROOT/usr/local/lib/faya-spot/time-from-devices.py"
 
   # The name a "Protect main" ruleset asks for: it passes only when every job above passed.
   # Add new jobs to "needs".
