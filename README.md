@@ -36,14 +36,16 @@ Done:
 - `30-log-in-memory.sh`, writing less to the SD card
   ([plans#22](https://github.com/togetherings-org/plans/issues/22)): the system log stays in memory, capped at
   50 MB, so it starts empty after every restart.
-- `40-restart-on-failure.sh` (plans#22): Kolibri, Calibre-Web, Kiwix, the captive portal, and a few other
-  services start again by themselves if they crash. Not the hotspot: a restarted hostapd stops again on its
-  own, so that needs more work.
+- `40-restart-on-failure.sh` (plans#22): Kolibri, Calibre-Web, Kiwix, the hotspot, the captive portal, and a
+  few other services start again by themselves if they crash.
+- `50-shutdown-button.sh` (plans#22), off unless turned on: a button between a pin and ground shuts the Pi
+  down cleanly, using Raspberry Pi OS's own `gpio-shutdown`. The pin is a setting
+  (`FAYA_SHUTDOWN_BUTTON_PIN`, 17 if unset); `settings.example.conf` says which pins suit which boxes.
 
 Next, in plans#35's order of work:
 
-1. The rest of surviving power cuts (plans#22): a pull-the-plug test, a rough time after a cut, and a shutdown
-   button or battery board once the hardware is chosen.
+1. The rest of surviving power cuts (plans#22): a pull-the-plug test, a rough time after a cut, and a battery
+   board once the hardware is chosen.
 2. A second Calibre-Web for videos
    ([talking-pages#20](https://github.com/togetherings-org/talking-pages/issues/20)), using our Calibre-Web
    fork.

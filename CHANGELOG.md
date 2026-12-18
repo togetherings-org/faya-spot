@@ -15,5 +15,6 @@
 - The DNS step also answers `box.lan`, and a second step sends `box.lan` addresses to `faya.spot`, so the
   address bar always shows `faya.spot` (plans#36).
 - Surviving power cuts (plans#22): the system log stays in memory, and Kolibri, Calibre-Web, Kiwix, the
-  captive portal, and a few other services restart by themselves if they crash. Moodle, Sugarizer, and Munin
+  hotspot, the captive portal, and a few other services restart by themselves if they crash. A shutdown
+  button can be turned on, with its pin as a setting. Moodle, Sugarizer, and Munin
   are off on real boxes (IIAB's settings), since they write the most to the SD card; the test Pi keeps them on.
