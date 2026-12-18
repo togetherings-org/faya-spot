@@ -37,7 +37,7 @@ if [[ ${FAYA_SHUTDOWN_BUTTON:-no} == yes ]]; then
         exit 1
     else
         button_changed=0
-        if put_file "$button_file" 644 <<EOF
+        if put_file "$button_file" - <<EOF
 # faya-spot (github.com/togetherings-org/faya-spot): written by install.sh, don't edit.
 # A button between GPIO $button_pin and ground shuts the Pi down cleanly (plans#22).
 dtoverlay=gpio-shutdown,gpio_pin=$button_pin

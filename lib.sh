@@ -16,17 +16,18 @@ iiab_env() {
     echo "${value:-${2:-}}"
 }
 
-# put_file PATH MODE < content: write the file only if it's missing or different.
+# put_file PATH MODE < content: write the file only if it's missing or different. MODE - leaves
+# the permissions alone, for the boot partition (FAT, which has none).
 # True (0) when it changed something.
 put_file() {
     local path="$FAYA_ROOT$1" mode="$2" new
     new="$(cat)"
-    if [[ -f $path && "$(cat "$path")" == "$new" && "$(stat -c %a "$path")" == "$mode" ]]; then
+    if [[ -f $path && "$(cat "$path")" == "$new" ]] && [[ $mode == - || "$(stat -c %a "$path")" == "$mode" ]]; then
         return 1
     fi
     mkdir -p "$(dirname "$path")"
     printf '%s\n' "$new" > "$path"
-    chmod "$mode" "$path"
+    if [[ $mode != - ]]; then chmod "$mode" "$path"; fi
     echo "  wrote $1"
     FAYA_CHANGED=$((FAYA_CHANGED + 1))
 }
