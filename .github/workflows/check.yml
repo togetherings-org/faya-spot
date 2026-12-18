@@ -78,7 +78,7 @@ jobs:
           mkdir -p web/conf.d
           for f in "$FAYA_ROOT/etc/nginx/server.conf" "$site"; do
             sed -e "s|/library/www/html|$www|" -e "s|/etc/nginx/conf.d/\*|$PWD/web/conf.d/*|" \
-              -e "s|listen 80;|listen 8080;|" -e "/fastcgi_pass php;/d" "$f" > "web/$(basename "$f")"
+              -e "s|listen 80;|listen 8080;|" -e "/fastcgi_pass php;/d" -e "s|include fastcgi_params;|include /etc/nginx/fastcgi_params;|" "$f" > "web/$(basename "$f")"
           done
           cat > web/nginx.conf <<EOF
           events {}
