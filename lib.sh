@@ -1,0 +1,51 @@
+# Helpers for install.sh and its steps. Sourced, not run.
+# shellcheck shell=bash
+
+FAYA_CHANGED=0
+
+# step_enabled NAME: true unless the settings turn the step off (FAYA_NAME=no).
+step_enabled() {
+    local var="FAYA_$1"
+    [[ ${!var:-yes} != no ]]
+}
+
+# iiab_env NAME [DEFAULT]: a value from IIAB's /etc/iiab/iiab.env, read without running it.
+iiab_env() {
+    local value
+    value="$(sed -n "s/^$1=//p" "$FAYA_ROOT/etc/iiab/iiab.env" 2>/dev/null | tail -n 1)"
+    echo "${value:-${2:-}}"
+}
+
+# put_file PATH MODE < content: write the file only if it's missing or different.
+# True (0) when it changed something.
+put_file() {
+    local path="$FAYA_ROOT$1" mode="$2" new
+    new="$(cat)"
+    if [[ -f $path && "$(cat "$path")" == "$new" && "$(stat -c %a "$path")" == "$mode" ]]; then
+        return 1
+    fi
+    mkdir -p "$(dirname "$path")"
+    printf '%s\n' "$new" > "$path"
+    chmod "$mode" "$path"
+    echo "  wrote $1"
+    FAYA_CHANGED=$((FAYA_CHANGED + 1))
+}
+
+# remove_file PATH: remove a file of ours if it's there. True (0) when it removed it.
+remove_file() {
+    local path="$FAYA_ROOT$1"
+    [[ -e $path ]] || return 1
+    rm -f "$path"
+    echo "  removed $1"
+    FAYA_CHANGED=$((FAYA_CHANGED + 1))
+}
+
+# restart_service NAME: restart a service; skipped in test mode.
+restart_service() {
+    if [[ -n $FAYA_ROOT ]]; then
+        echo "  (test mode: not restarting $1)"
+        return
+    fi
+    systemctl restart "$1"
+    echo "  restarted $1"
+}

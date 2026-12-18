@@ -30,15 +30,52 @@ jobs:
       - name: yamllint
         run: yamllint --strict .
 
-  # Later, once install.sh does something: run it in a test mode on Ubuntu (twice, to show
-  # it's safe to run again), and add that job to "needs" below.
+  # Runs install.sh twice in test mode (FAYA_ROOT): the second run must change nothing. Then
+  # checks what each step wrote, with a real dnsmasq answering on a spare port.
+  recipe:
+    name: Recipe in test mode
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install dnsmasq and dig
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends dnsmasq-base bind9-dnsutils
+      - name: Pretend IIAB is installed
+        run: |
+          root="$RUNNER_TEMP/box"
+          mkdir -p "$root/etc/iiab/install-flags"
+          touch "$root/etc/iiab/install-flags/iiab-complete"
+          echo "LAN_IP=10.10.10.10" > "$root/etc/iiab/iiab.env"
+          echo "FAYA_ROOT=$root" >> "$GITHUB_ENV"
+      - name: First run
+        run: ./install.sh
+      - name: Second run changes nothing
+        run: ./install.sh | tee second-run.txt && grep -q "Nothing to change" second-run.txt
+      - name: "DNS (plans#36): faya.spot and Firefox's canary name"
+        run: |
+          # IIAB's captive portal catch-all, to show our answers win over it.
+          mkdir dns && cp "$FAYA_ROOT/etc/dnsmasq.d/faya-spot.conf" dns/
+          echo "address=/#/192.0.2.1" > dns/catch-all.conf
+          sudo dnsmasq --keep-in-foreground --user=root --conf-file=/dev/null --conf-dir="$PWD/dns" \
+            --no-resolv --no-hosts --port 5354 --listen-address 127.0.0.1 --bind-interfaces &
+          sleep 2
+          test "$(dig +short @127.0.0.1 -p 5354 faya.spot A)" = "10.10.10.10"
+          dig @127.0.0.1 -p 5354 use-application-dns.net A | grep -q "status: NXDOMAIN"
+          test "$(dig +short @127.0.0.1 -p 5354 example.org A)" = "192.0.2.1"
+      - name: Turning the step off takes it out
+        run: |
+          mkdir -p "$FAYA_ROOT/etc/faya-spot"
+          echo "FAYA_DNS=no" > "$FAYA_ROOT/etc/faya-spot/settings.conf"
+          ./install.sh
+          test ! -e "$FAYA_ROOT/etc/dnsmasq.d/faya-spot.conf"
 
   # The name a "Protect main" ruleset asks for: it passes only when every job above passed.
   # Add new jobs to "needs".
   checks-passed:
     name: Checks passed
     if: always()
-    needs: [shell, yaml]
+    needs: [shell, yaml, recipe]
     runs-on: ubuntu-latest
     steps:
       - name: Every check passed
