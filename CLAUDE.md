@@ -15,7 +15,7 @@
   for it; accounts a step creates get random passwords that the step records on the box, not here.
 - One small step per change, each with its own switch, run by `install.sh`. Keep what IIAB's own settings
   can do in `local_vars.yml`, not in a step.
-- Test every step on the test Pi (`ssh faya.lan` on the home network, user `pi`), starting from the known good image in
+- Test every step on the test Pi (`ssh faya.local` on the home network, user `pi`), starting from the known good image in
   `docs/test-image.md`: restore it, run `install.sh` twice, then check in a browser from a computer and from
   a phone on the box's Wi-Fi. Change the Pi only through the recipe, except when only exploring.
 - The Pi is for testing only. Ask the owner before anything that deletes data, reformats, or can't be undone.

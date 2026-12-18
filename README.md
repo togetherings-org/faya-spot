@@ -59,12 +59,14 @@ Next, in plans#35's order of work:
   running IIAB's roles again, and Moodle keeps its old address (see `docs/test-image.md`).
 - **On the box's Wi-Fi,** `faya.spot` and `box.lan` both work, and `box.lan` goes on to `faya.spot`.
   Type `faya.spot`: Chrome takes a bare `box.lan` as a search, because `.lan` isn't a real domain ending.
-- **On another network** (a home or school network, through the Pi's network cable), neither name works.
-  That network's router names the Pi from its short name, usually `faya.lan` (the ending depends on the
-  router), and `faya.spot` leads nowhere, because its public record points to the box's Wi-Fi address,
-  10.10.10.10. Use `ssh faya.lan` (or the Pi's address) for SSH, and the Pi's address, such as
-  `http://192.168.1.51/`, in a browser: `faya.lan` in a browser is sent on to `faya.spot`, which only
-  works on the box's Wi-Fi. This only matters for working on a box; people use a Faya Spot over its Wi-Fi.
+- **On another network** (a home or school network, through the Pi's network cable), neither name works:
+  `faya.spot` leads nowhere, because its public record points to the box's Wi-Fi address, 10.10.10.10.
+  Use **`faya.local`** instead, for SSH (`ssh pi@faya.local`) and in a browser (`http://faya.local/`). The
+  Pi announces that name itself (mDNS, through IIAB's Avahi), so it works whatever the router, on Windows
+  10 and later, macOS, Linux, and most phones. Some routers also give the Pi a name of their own, such as
+  `faya.lan`, but the ending depends on the router, and that name in a browser is sent on to `faya.spot`.
+  The Pi's address, such as `http://192.168.1.51/`, always works. This only matters for working on a box;
+  people use a Faya Spot over its Wi-Fi.
 
 ## Testing
 
