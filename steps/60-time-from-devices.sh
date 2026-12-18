@@ -16,6 +16,7 @@ time_helper=/usr/local/lib/faya-spot/time-from-devices.py
 time_unit=/etc/systemd/system/faya-spot-time.service
 time_nginx=/etc/nginx/conf.d/faya-spot-time.conf
 time_changed=0
+time_nginx_changed=0
 
 if step_enabled TIME_FROM_DEVICES; then
     # Each number, checked here so a typo stops the recipe instead of the helper.
@@ -88,10 +89,11 @@ EOF
             exit 1
         fi
         reload_service nginx
+        time_nginx_changed=1
     fi
 
     if [[ -n $FAYA_ROOT ]]; then
-        if [[ $time_changed -eq 1 ]]; then echo "  (test mode: not starting faya-spot-time)"; else echo "  up to date"; fi
+        if [[ $time_changed -eq 1 ]]; then echo "  (test mode: not starting faya-spot-time)"; elif [[ $time_nginx_changed -eq 0 ]]; then echo "  up to date"; fi
     elif [[ $time_changed -eq 1 ]]; then
         systemctl daemon-reload
         systemctl enable -q faya-spot-time
@@ -101,7 +103,7 @@ EOF
         systemctl enable -q --now faya-spot-time
         echo "  started faya-spot-time"
         FAYA_CHANGED=$((FAYA_CHANGED + 1))
-    else
+    elif [[ $time_nginx_changed -eq 0 ]]; then
         echo "  up to date"
     fi
 else
