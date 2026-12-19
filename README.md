@@ -63,22 +63,27 @@ Done:
   bundle (`FAYA_EDUGAME_HUB_VERSION`, checked against the release's checksums), with the release's Server
   Games (Wiki BLAZE and Smoke Signals). Wiki BLAZE uses the Wikipedia for Schools file Kiwix already
   serves, unless an administrator chose another on the hub's Setup page. Skipped on boxes without Kolibri.
+- `80-calibre-web-videos.sh` ([talking-pages#20](https://github.com/togetherings-org/talking-pages/issues/20)):
+  a second Calibre-Web at `/videos`, so videos get their own library instead of mixing with the books at
+  `/books`. It runs IIAB's installed Calibre-Web a second time, with its own library
+  (`/library/calibre-web-videos`), settings, users, port (8084), and session cookie, so people can be signed
+  in to both at once. Its admin is "Admin", with a random password kept on the box in
+  `/etc/faya-spot/calibre-web-videos-admin`. It needs our [Calibre-Web fork](https://github.com/togetherings-org/calibre-web),
+  which `local_vars.example.yml` has IIAB install (`calibreweb_repo_url`); the fork can also sign people in
+  with Kolibri or another OpenID Connect provider. Turning the step off keeps the library.
 
 Next, in plans#35's order of work:
 
 1. The rest of surviving power cuts (plans#22): a pull-the-plug test, and a battery board once the hardware
    is chosen.
-2. A second Calibre-Web for videos
-   ([talking-pages#20](https://github.com/togetherings-org/talking-pages/issues/20)), using our Calibre-Web
-   fork.
-3. Sign in with Kolibri ([plans#25](https://github.com/togetherings-org/plans/issues/25)) for both Calibre-Web
+2. Sign in with Kolibri ([plans#25](https://github.com/togetherings-org/plans/issues/25)) for both Calibre-Web
    instances.
-4. The rest of the Edugame Hub: a Games item on the IIAB home page, and the standalone hub at `/games/` for
+3. The rest of the Edugame Hub: a Games item on the IIAB home page, and the standalone hub at `/games/` for
    boxes without Kolibri ([edugame-hub#29](https://github.com/togetherings-org/edugame-hub/issues/29),
    [#30](https://github.com/togetherings-org/edugame-hub/issues/30)).
-5. A clearer home page ([plans#29](https://github.com/togetherings-org/plans/issues/29)). Until then, new apps
+4. A clearer home page ([plans#29](https://github.com/togetherings-org/plans/issues/29)). Until then, new apps
    get menu items IIAB's own way.
-6. Sharing between phones and a local app store
+5. Sharing between phones and a local app store
    ([plans#27](https://github.com/togetherings-org/plans/issues/27)).
 
 ## The box's names

@@ -422,6 +422,10 @@ calibreweb_url1: /books     # For SHORT URL http://box/books  (English)
 calibreweb_url2: /libros    # For SHORT URL http://box/libros (Spanish)
 calibreweb_url3: /livres    # For SHORT URL http://box/livres (French)
 calibreweb_home: /library/calibre-web    # default_vars.yml uses: "{{ content_base }}/calibre-web"
+# faya-spot: our fork of IIAB's Calibre-Web (read-along books, sign in with Kolibri or another provider, and
+# what the second instance for videos needs). IIAB pulls it into its own checkout.
+calibreweb_repo_url: https://github.com/togetherings-org/calibre-web
+calibreweb_version: master
 
 # SUGGESTION: Calibre-Web can use Calibre's /usr/bin/ebook-convert program, so
 # ALSO CONSIDER installing Calibre (below, if its graphical bloat is tolerable!)
