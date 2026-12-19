@@ -101,6 +101,12 @@ About 1 GB in all.
 
 With everything running and the content above: 15 GB of the card used (43 GB free), and about 1.1 GB of the Pi's 3.7 GB memory used.
 
+### Added since the image
+
+Not in the image file: copy it to a restored card by hand.
+
+- **Kiwix:** Wikipedia for Schools, `wikipedia_en_for-schools_maxi_2026-12.zim` (1.31 GB, 1,313,967,448 bytes; SHA-256 `7383b735c793b40d66b922f74ffcc3942a15e40bcab595d11a69fbdbdfe4b25c`). It has 10,234 articles from SolarSPELL's Wikipedia for Schools list, with pictures, plus SolarSPELL's 36 landing pages as its home page. Built on 2026-12-18 with openZIM's mwoffliner 2.1.1; the release `zim-wikipedia-for-schools-2026-12` has the file, the build command, and the licence. Added on 2026-12-18: copied to `/library/zims/content/`, then `sudo iiab-make-kiwix-lib`. From a computer and a phone on the hotspot, articles opened in about a quarter of a second and a search in under a second. With it, 17 GB of the card is used (42 GB free). It's rebuilt about once a year: see plans#35.
+
 ### Known problems in this image
 
 These are IIAB's, not ours; the recipe doesn't fix them.
