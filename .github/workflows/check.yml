@@ -132,6 +132,35 @@ jobs:
           if ./install.sh; then echo "port 80 should stop the recipe"; exit 1; fi
           rm "$FAYA_ROOT/etc/faya-spot/settings.conf"
           ./install.sh
+      - name: "Time from devices (plans#22): the helper's decisions"
+        run: tests/time-from-devices.sh
+      - name: "Time from devices (plans#22): nginx passes the home page's time to the helper"
+        run: |
+          test -x "$FAYA_ROOT/usr/local/lib/faya-spot/time-from-devices.py"
+          unit="$FAYA_ROOT/etc/systemd/system/faya-spot-time.service"
+          grep -qx "Environment=FAYA_TIME_DEVICES_TO_SET=2" "$unit"
+          grep -qx "Environment=FAYA_TIME_NETWORK=10.10.10.0/24" "$unit"
+          grep -qx "AmbientCapabilities=CAP_SYS_TIME" "$unit"
+          # Only our unit's messages count; the runner's own units have warnings of their own.
+          if systemd-analyze verify "$unit" 2>&1 | grep "faya-spot-time"; then exit 1; fi
+          www=/tmp/faya-www; mkdir -p "$www/home"
+          printf '<html><body>home page</body></html>\n' > "$www/home/index.html"; chmod -R a+rX "$www"
+          cp "$FAYA_ROOT/etc/nginx/conf.d/faya-spot-time.conf" web/conf.d/
+          sudo nginx -t -c "$PWD/web/nginx.conf"
+          sudo nginx -c "$PWD/web/nginx.conf"
+          # IIAB's address for the time goes to our helper, ahead of IIAB's own PHP section.
+          time_url=http://127.0.0.1:8080/js-menu/menu-files/services/set-server-time.php
+          test "$(curl -s -o /dev/null -w '%{http_code}' -H 'Host: faya.spot' "$time_url")" = 403
+          # A helper in a dry run behind nginx: two devices on the hotspot set its pretend clock.
+          state="$(mktemp -d)"
+          FAYA_TIME_DRY_RUN=1 FAYA_TIME_STATE_DIR="$state" FAYA_TIME_SYNCED_FILE="$state/synced" \
+            FAYA_TIME_RTC_FILE="$state/rtc" FAYA_TIME_NETWORK=127.0.0.0/8 python3 "$FAYA_ROOT/usr/local/lib/faya-spot/time-from-devices.py" &
+          sleep 1
+          later="$(date -u -d '+1 hour' +%Y-%m-%dT%H%%3A%M%%3A%SZ)"
+          test "$(curl -s -H 'Host: faya.spot' --data-raw "user_agent=test&user_utc_datetime=$later&user_timezone=UTC" "$time_url")" = "Thanks."
+          python3 -c 'import json, sys; s = json.load(open(sys.argv[1])); assert s["phase"] == "waiting" and len(s["devices"]) == 1, s' "$state/state.json"
+          kill %1
+          sudo nginx -s stop -c "$PWD/web/nginx.conf"
       - name: Web name is skipped while IIAB's name isn't faya.spot
         run: |
           sed -i 's/^FQDN=.*/FQDN=box.lan/' "$FAYA_ROOT/etc/iiab/iiab.env"
@@ -172,7 +201,7 @@ jobs:
       - name: Turning the steps off takes them out
         run: |
           mkdir -p "$FAYA_ROOT/etc/faya-spot"
-          printf 'FAYA_DNS=no\nFAYA_WEB_NAME=no\nFAYA_LOG_IN_MEMORY=no\nFAYA_RESTART=no\nFAYA_KOLIBRI_CONTENT_PORT=no\n' > "$FAYA_ROOT/etc/faya-spot/settings.conf"
+          printf 'FAYA_DNS=no\nFAYA_WEB_NAME=no\nFAYA_LOG_IN_MEMORY=no\nFAYA_RESTART=no\nFAYA_KOLIBRI_CONTENT_PORT=no\nFAYA_TIME_FROM_DEVICES=no\n' > "$FAYA_ROOT/etc/faya-spot/settings.conf"
           ./install.sh
           test ! -e "$FAYA_ROOT/etc/systemd/journald.conf.d/faya-spot.conf"
           test -z "$(find "$FAYA_ROOT/etc/systemd/system" -name faya-spot-restart.conf)"
@@ -182,6 +211,9 @@ jobs:
           test ! -e "$FAYA_ROOT/etc/systemd/system/faya-spot-kolibri-firewall.path"
           test ! -e "$FAYA_ROOT/etc/systemd/system/faya-spot-kolibri-ipv6.socket"
           test ! -e "$FAYA_ROOT/usr/local/lib/faya-spot/kolibri-content-firewall.sh"
+          test ! -e "$FAYA_ROOT/etc/nginx/conf.d/faya-spot-time.conf"
+          test ! -e "$FAYA_ROOT/etc/systemd/system/faya-spot-time.service"
+          test ! -e "$FAYA_ROOT/usr/local/lib/faya-spot/time-from-devices.py"
 
   # The name a "Protect main" ruleset asks for: it passes only when every job above passed.
   # Add new jobs to "needs".
