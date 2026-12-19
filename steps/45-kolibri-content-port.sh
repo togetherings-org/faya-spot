@@ -157,8 +157,8 @@ EOF
             fi
         fi
         # Restart Kolibri when the port is new, or when it isn't on that port yet (an earlier run
-        # stopped partway, or Kolibri started before the setting was there).
-        if [[ $kcp_kolibri_changed -eq 0 ]] && systemctl is-active -q kolibri \
+        # stopped partway, Kolibri started before the setting was there, or it failed to start).
+        if [[ $kcp_kolibri_changed -eq 0 ]] && systemctl is-enabled -q kolibri \
             && ! ss -Hltn "sport = :$kcp_port" | grep -q .; then
             echo "  Kolibri isn't on port $kcp_port yet"
             FAYA_CHANGED=$((FAYA_CHANGED + 1))
