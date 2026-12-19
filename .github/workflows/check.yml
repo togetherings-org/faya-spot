@@ -226,6 +226,7 @@ jobs:
           sed "s|/usr/local/calibre-web-py3/.venv/bin/python3|/usr/bin/python3|" "$unit" > "$units/faya-spot-calibre-web-videos.service"
           if systemd-analyze verify "$units/faya-spot-calibre-web-videos.service" 2>&1 | grep "faya-spot-calibre-web-videos"; then exit 1; fi
           # Behind a real nginx, with a stand-in for Calibre-Web that hands a video to nginx to stream.
+          # Like IIAB's /books, nginx passes the whole address, and Calibre-Web takes off X-Script-Name.
           lib="$(mktemp -d)"; mkdir -p "$lib/Someone/Clip (1)"; echo "video bytes" > "$lib/Someone/Clip (1)/clip.mp4"
           chmod -R a+rX "$lib"
           rm -f web/conf.d/*.conf
@@ -235,7 +236,7 @@ jobs:
           class Handler(BaseHTTPRequestHandler):
               def do_GET(self):
                   self.send_response(200)
-                  if self.path.startswith("/read/"):
+                  if self.path.startswith("/videos/read/"):
                       self.send_header("X-Accel-Redirect", "/protected-stream-videos/Someone/Clip%20%281%29/clip.mp4")
                       self.end_headers()
                   else:
@@ -247,7 +248,7 @@ jobs:
           sleep 1
           sudo nginx -t -c "$PWD/web/nginx.conf"
           sudo nginx -c "$PWD/web/nginx.conf"
-          test "$(curl -s -H 'Host: faya.spot' http://127.0.0.1:8080/videos/login)" = "/videos /login"
+          test "$(curl -s -H 'Host: faya.spot' http://127.0.0.1:8080/videos/login)" = "/videos /videos/login"
           test "$(curl -s -H 'Host: faya.spot' http://127.0.0.1:8080/videos/read/1/mp4)" = "video bytes"
           # The video location is only for Calibre-Web's hand-offs, never for visitors.
           test "$(curl -s -o /dev/null -w '%{http_code}' -H 'Host: faya.spot' http://127.0.0.1:8080/protected-stream-videos/Someone/Clip%20%281%29/clip.mp4)" = 404
