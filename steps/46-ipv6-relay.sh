@@ -1,20 +1,23 @@
 # IPv6 visitors from the wired network. Sourced by install.sh. Switch: FAYA_IPV6_RELAY.
 #
 # faya.local comes with the Pi's IPv6 addresses as well as its IPv4 one, and Windows sometimes
-# answers a lookup with the IPv6 addresses only. IIAB's web server (port 80) and Kolibri (8009)
-# only listen on IPv4, so the browser then has nothing that works and times out.
+# answers a lookup with the IPv6 addresses only. IIAB's web server (port 80) and Kolibri (8009,
+# and its content port from 45-kolibri-content-port.sh) only listen on IPv4, so the browser then
+# has nothing that works and times out. Firefox also gives up on Kolibri's content frame when IPv6
+# is refused, even when it has the IPv4 address.
 #
 # This takes IPv6 connections on those ports with a small relay that comes with systemd
 # (systemd-socket-proxyd) and passes them to the same port on 127.0.0.1. One template, our own:
 # faya-spot-ipv6@.socket and faya-spot-ipv6@.service, one instance per port. IIAB's files stay as
-# they are. Kolibri's content port has its own relay (45-kolibri-content-port.sh).
+# they are.
 #
 # - Only ports IIAB's IPv4 firewall already lets in from the wired side belong here: IIAB has no
 #   IPv6 firewall rules, so a relay would open its port to the whole wired network.
 # - A port where something else already listens on IPv6 is skipped, and so is port 80 once
 #   IIAB's nginx settings listen on IPv6 themselves.
 # - Visitors who come in this way show in IIAB's logs as 127.0.0.1.
-# Setting: FAYA_IPV6_RELAY_PORTS (the ports, "80 8009" if unset).
+# Setting: FAYA_IPV6_RELAY_PORTS (the ports, "80 8009" if unset). Kolibri's content port is added
+# while 45-kolibri-content-port.sh is on.
 # shellcheck shell=bash
 
 echo "IPv6 visitors from the wired network:"
@@ -37,6 +40,12 @@ relay_stop() {
 
 if step_enabled IPV6_RELAY; then
     relay_ports="${FAYA_IPV6_RELAY_PORTS-80 8009}"
+    # kcp_port: Kolibri's content port, set by 45-kolibri-content-port.sh when it's on.
+    if [[ -n ${kcp_port:-} ]] && step_enabled KOLIBRI_CONTENT_PORT && [[ " $relay_ports " != *" $kcp_port "* ]]; then
+        relay_ports+=" $kcp_port"
+    fi
+    read -r -a relay_list <<< "$relay_ports"
+    relay_ports="${relay_list[*]}"
     for port in $relay_ports; do
         if [[ ! $port =~ ^[0-9]+$ ]] || (( port < 1 || port > 65535 )); then
             echo "FAYA_IPV6_RELAY_PORTS must be port numbers, not '$port'." >&2

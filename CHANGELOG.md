@@ -21,10 +21,10 @@
 - The test image notes list the Wikipedia for Schools ZIM added to the test Pi since the image
   (`docs/test-image.md`): 10,234 articles with pictures, 1.31 GB, built on 2026-12-18.
 - Kolibri's HTML5 apps, PDFs, and exercises load from computers on the wired network, not only on the hotspot:
-  a fixed port for them (8010), let in by our own firewall rule, and passed on from IPv6 for Firefox.
+  a fixed port for them (8010), let in by our own firewall rule.
 - Setting the clock from visitors' devices after a power cut (plans#22), using the time IIAB's home page
   already sends, once several devices agree. Its numbers are settings.
 - The Edugame Hub in Kolibri (edugame-hub#30): a pinned release of its plugin, its Server Games, and Wiki
   BLAZE pointed at the Wikipedia for Schools file.
 - faya.local works from the wired network even when Windows looks up only its IPv6 addresses: IPv6 visitors
-  to the web server and Kolibri are passed on to them.
+  to the web server and Kolibri (including its content port, for Firefox) are passed on to them.

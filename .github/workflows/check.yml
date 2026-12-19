@@ -111,8 +111,6 @@ jobs:
           grep -qx "Environment=KOLIBRI_ZIP_CONTENT_PORT=8010" "$FAYA_ROOT/etc/systemd/system/kolibri.service.d/faya-spot-content-port.conf"
           grep -q "add eth0 8010" "$FAYA_ROOT/etc/systemd/system/faya-spot-kolibri-firewall.service"
           grep -qx "PathChanged=/etc/iptables/rules.v4" "$FAYA_ROOT/etc/systemd/system/faya-spot-kolibri-firewall.path"
-          grep -qx "ListenStream=\[::\]:8010" "$FAYA_ROOT/etc/systemd/system/faya-spot-kolibri-ipv6.socket"
-          grep -q "systemd-socket-proxyd .*127.0.0.1:8010" "$FAYA_ROOT/etc/systemd/system/faya-spot-kolibri-ipv6.service"
           # The rule script against a stand-in for IIAB's chain: added once, checked, removed.
           script="$FAYA_ROOT/usr/local/lib/faya-spot/kolibri-content-firewall.sh"
           sudo iptables -N IIAB-INPUT
@@ -172,6 +170,8 @@ jobs:
           cp "$FAYA_ROOT/etc/systemd/system/faya-spot-ipv6@.socket" "$units/faya-spot-ipv6@80.socket"
           cp "$FAYA_ROOT/etc/systemd/system/faya-spot-ipv6@.service" "$units/faya-spot-ipv6@80.service"
           if systemd-analyze verify "$units/faya-spot-ipv6@80.socket" 2>&1 | grep "faya-spot-ipv6"; then exit 1; fi
+          # Kolibri's content port joins the list while its step is on.
+          ./install.sh | grep -q "ports 80 8009 8010"
           mkdir -p "$FAYA_ROOT/etc/faya-spot"
           echo "FAYA_IPV6_RELAY_PORTS=\"80 x\"" > "$FAYA_ROOT/etc/faya-spot/settings.conf"
           if ./install.sh; then echo "a port that isn't a number should stop the recipe"; exit 1; fi
@@ -225,7 +225,6 @@ jobs:
           test ! -e "$FAYA_ROOT/etc/nginx/conf.d/faya-spot-name.conf"
           test ! -e "$FAYA_ROOT/etc/systemd/system/kolibri.service.d/faya-spot-content-port.conf"
           test ! -e "$FAYA_ROOT/etc/systemd/system/faya-spot-kolibri-firewall.path"
-          test ! -e "$FAYA_ROOT/etc/systemd/system/faya-spot-kolibri-ipv6.socket"
           test ! -e "$FAYA_ROOT/etc/systemd/system/faya-spot-ipv6@.socket"
           test ! -e "$FAYA_ROOT/usr/local/lib/faya-spot/kolibri-content-firewall.sh"
           test ! -e "$FAYA_ROOT/etc/nginx/conf.d/faya-spot-time.conf"
