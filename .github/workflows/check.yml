@@ -214,10 +214,58 @@ jobs:
           ./install.sh
           test ! -e "$FAYA_ROOT/boot/firmware/faya-spot.txt"
           cmp "$RUNNER_TEMP/config.txt.orig" "$FAYA_ROOT/boot/firmware/config.txt"
+      - name: "Calibre-Web for videos (talking-pages#20): its own address, port, cookie, and video location"
+        run: |
+          unit="$FAYA_ROOT/etc/systemd/system/faya-spot-calibre-web-videos.service"
+          grep -qx "Environment=CALIBRE_PORT=8084" "$unit"
+          grep -qx "Environment=COOKIE_PREFIX=videos_" "$unit"
+          grep -qx "Environment=PROTECTED_STREAM_PATH=/protected-stream-videos/" "$unit"
+          grep -q "cps.py -p /library/calibre-web-videos/config/app.db" "$unit"
+          if systemd-analyze verify "$unit" 2>&1 | grep "faya-spot-calibre-web-videos"; then exit 1; fi
+          # Behind a real nginx, with a stand-in for Calibre-Web that hands a video to nginx to stream.
+          lib="$(mktemp -d)"; mkdir -p "$lib/Someone/Clip (1)"; echo "video bytes" > "$lib/Someone/Clip (1)/clip.mp4"
+          chmod -R a+rX "$lib"
+          rm -f web/conf.d/*.conf
+          sed "s|/library/calibre-web-videos/|$lib/|" "$FAYA_ROOT/etc/nginx/conf.d/faya-spot-calibre-web-videos.conf" > web/conf.d/videos.conf
+          cat > stand-in.py <<'EOF'
+          from http.server import BaseHTTPRequestHandler, HTTPServer
+          class Handler(BaseHTTPRequestHandler):
+              def do_GET(self):
+                  self.send_response(200)
+                  if self.path.startswith("/read/"):
+                      self.send_header("X-Accel-Redirect", "/protected-stream-videos/Someone/Clip%20%281%29/clip.mp4")
+                      self.end_headers()
+                  else:
+                      self.end_headers()
+                      self.wfile.write(("%s %s" % (self.headers["X-Script-Name"], self.path)).encode())
+          HTTPServer(("127.0.0.1", 8084), Handler).serve_forever()
+          EOF
+          python3 stand-in.py &
+          sleep 1
+          sudo nginx -t -c "$PWD/web/nginx.conf"
+          sudo nginx -c "$PWD/web/nginx.conf"
+          test "$(curl -s -H 'Host: faya.spot' http://127.0.0.1:8080/videos/login)" = "/videos /login"
+          test "$(curl -s -H 'Host: faya.spot' http://127.0.0.1:8080/videos/read/1/mp4)" = "video bytes"
+          # The video location is only for Calibre-Web's hand-offs, never for visitors.
+          test "$(curl -s -o /dev/null -w '%{http_code}' -H 'Host: faya.spot' http://127.0.0.1:8080/protected-stream-videos/Someone/Clip%20%281%29/clip.mp4)" = 404
+          sudo nginx -s stop -c "$PWD/web/nginx.conf"
+          kill %1
+          # Settings: another address and port; a taken address or a bad port stops the recipe.
+          mkdir -p "$FAYA_ROOT/etc/faya-spot"
+          printf 'FAYA_CALIBRE_WEB_VIDEOS_URL=/films\nFAYA_CALIBRE_WEB_VIDEOS_PORT=8090\n' > "$FAYA_ROOT/etc/faya-spot/settings.conf"
+          ./install.sh
+          grep -q 'X-Script-Name   "/films"' "$FAYA_ROOT/etc/nginx/conf.d/faya-spot-calibre-web-videos.conf"
+          grep -qx "Environment=COOKIE_PREFIX=films_" "$unit"
+          echo "FAYA_CALIBRE_WEB_VIDEOS_URL=/books" > "$FAYA_ROOT/etc/faya-spot/settings.conf"
+          if ./install.sh; then echo "/books is IIAB's Calibre-Web and should stop the recipe"; exit 1; fi
+          echo "FAYA_CALIBRE_WEB_VIDEOS_PORT=8083" > "$FAYA_ROOT/etc/faya-spot/settings.conf"
+          if ./install.sh; then echo "port 8083 is IIAB's Calibre-Web and should stop the recipe"; exit 1; fi
+          rm "$FAYA_ROOT/etc/faya-spot/settings.conf"
+          ./install.sh
       - name: Turning the steps off takes them out
         run: |
           mkdir -p "$FAYA_ROOT/etc/faya-spot"
-          printf 'FAYA_DNS=no\nFAYA_WEB_NAME=no\nFAYA_LOG_IN_MEMORY=no\nFAYA_RESTART=no\nFAYA_KOLIBRI_CONTENT_PORT=no\nFAYA_IPV6_RELAY=no\nFAYA_TIME_FROM_DEVICES=no\n' > "$FAYA_ROOT/etc/faya-spot/settings.conf"
+          printf 'FAYA_DNS=no\nFAYA_WEB_NAME=no\nFAYA_LOG_IN_MEMORY=no\nFAYA_RESTART=no\nFAYA_KOLIBRI_CONTENT_PORT=no\nFAYA_IPV6_RELAY=no\nFAYA_TIME_FROM_DEVICES=no\nFAYA_CALIBRE_WEB_VIDEOS=no\n' > "$FAYA_ROOT/etc/faya-spot/settings.conf"
           ./install.sh
           test ! -e "$FAYA_ROOT/etc/systemd/journald.conf.d/faya-spot.conf"
           test -z "$(find "$FAYA_ROOT/etc/systemd/system" -name faya-spot-restart.conf)"
@@ -230,6 +278,8 @@ jobs:
           test ! -e "$FAYA_ROOT/etc/nginx/conf.d/faya-spot-time.conf"
           test ! -e "$FAYA_ROOT/etc/systemd/system/faya-spot-time.service"
           test ! -e "$FAYA_ROOT/usr/local/lib/faya-spot/time-from-devices.py"
+          test ! -e "$FAYA_ROOT/etc/systemd/system/faya-spot-calibre-web-videos.service"
+          test ! -e "$FAYA_ROOT/etc/nginx/conf.d/faya-spot-calibre-web-videos.conf"
 
   # The name a "Protect main" ruleset asks for: it passes only when every job above passed.
   # Add new jobs to "needs".
