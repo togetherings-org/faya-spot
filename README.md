@@ -41,7 +41,9 @@ Done:
 - `45-kolibri-content-port.sh`: Kolibri's HTML5 apps, PDFs, and exercises load on computers on the wired
   network too, not only on the hotspot. Kolibri serves them from a second port, a random one unless set,
   which IIAB's firewall blocks from the wired side. The step fixes it at Kolibri's main port plus one (8010)
-  and lets that one port in, putting the rule back whenever IIAB rebuilds its firewall.
+  and lets that one port in, putting the rule back whenever IIAB rebuilds its firewall. A small relay of
+  systemd's also takes the port over IPv6, since Kolibri only listens on IPv4 and Firefox tries faya.local's
+  IPv6 addresses.
 - `50-shutdown-button.sh` (plans#22), off unless turned on: a button between a pin and ground shuts the Pi
   down cleanly, using Raspberry Pi OS's own `gpio-shutdown`. The pin is a setting
   (`FAYA_SHUTDOWN_BUTTON_PIN`, 17 if unset); `settings.example.conf` says which pins suit which boxes.

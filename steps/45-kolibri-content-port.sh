@@ -13,6 +13,10 @@
 #   then saves the rules to /etc/iptables/rules.v4. Our faya-spot-kolibri-firewall.path watches
 #   that file and puts our rule back each time, and faya-spot-kolibri-firewall.service also adds
 #   it at every start. IIAB's firewall script itself stays as it is.
+# - faya-spot-kolibri-ipv6.socket and .service: Kolibri only listens on IPv4 (it refuses "::"),
+#   but faya.local also has IPv6 addresses, and Firefox gives up on the content frame when IPv6 is
+#   refused. systemd's own relay takes IPv6 connections on the port and passes them to Kolibri.
+#   IIAB has no IPv6 firewall rules, so no rule is needed for it.
 # Setting: FAYA_KOLIBRI_CONTENT_PORT_NUMBER (the port, if Kolibri's main port plus one won't do).
 # shellcheck shell=bash
 
@@ -21,6 +25,8 @@ kcp_dropin=/etc/systemd/system/kolibri.service.d/faya-spot-content-port.conf
 kcp_script=/usr/local/lib/faya-spot/kolibri-content-firewall.sh
 kcp_service=/etc/systemd/system/faya-spot-kolibri-firewall.service
 kcp_path=/etc/systemd/system/faya-spot-kolibri-firewall.path
+kcp_relay_socket=/etc/systemd/system/faya-spot-kolibri-ipv6.socket
+kcp_relay_service=/etc/systemd/system/faya-spot-kolibri-ipv6.service
 
 # kcp_iiab_var NAME: a value from IIAB's settings, local_vars.yml first, then IIAB's defaults.
 kcp_iiab_var() {
@@ -128,15 +134,63 @@ EOF
         fi
     fi
 
+    kcp_relay_changed=0
+    if put_file "$kcp_relay_socket" 644 <<EOF
+# faya-spot (github.com/togetherings-org/faya-spot): written by install.sh, don't edit.
+# Kolibri's resources over IPv6, for browsers (Firefox) that try faya.local's IPv6 addresses.
+[Unit]
+Description=Faya Spot: Kolibri's resources over IPv6
+
+[Socket]
+ListenStream=[::]:$kcp_port
+BindIPv6Only=ipv6-only
+
+[Install]
+WantedBy=sockets.target
+EOF
+    then
+        kcp_relay_changed=1
+    fi
+    if put_file "$kcp_relay_service" 644 <<EOF
+# faya-spot (github.com/togetherings-org/faya-spot): written by install.sh, don't edit.
+[Unit]
+Description=Faya Spot: pass Kolibri's resources from IPv6 to Kolibri
+Requires=faya-spot-kolibri-ipv6.socket
+After=faya-spot-kolibri-ipv6.socket
+
+[Service]
+ExecStart=/usr/lib/systemd/systemd-socket-proxyd --exit-idle-time=10min 127.0.0.1:$kcp_port
+DynamicUser=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+NoNewPrivileges=yes
+EOF
+    then
+        kcp_relay_changed=1
+    fi
+
     if [[ -n $FAYA_ROOT ]]; then
-        if [[ $((kcp_kolibri_changed + kcp_firewall_changed)) -gt 0 ]]; then
+        if [[ $((kcp_kolibri_changed + kcp_firewall_changed + kcp_relay_changed)) -gt 0 ]]; then
             echo "  (test mode: not changing the firewall or restarting Kolibri)"
         else
             echo "  up to date (port $kcp_port)"
         fi
     else
-        if [[ $((kcp_kolibri_changed + kcp_firewall_changed)) -gt 0 ]]; then
+        if [[ $((kcp_kolibri_changed + kcp_firewall_changed + kcp_relay_changed)) -gt 0 ]]; then
             systemctl daemon-reload
+        fi
+        if [[ $kcp_relay_changed -eq 1 ]]; then
+            systemctl stop faya-spot-kolibri-ipv6.service 2>/dev/null || true
+            systemctl enable -q faya-spot-kolibri-ipv6.socket
+            systemctl restart faya-spot-kolibri-ipv6.socket
+            echo "  IPv6: port $kcp_port passed to Kolibri"
+        elif ! systemctl is-enabled -q faya-spot-kolibri-ipv6.socket \
+            || ! systemctl is-active -q faya-spot-kolibri-ipv6.socket; then
+            systemctl enable -q --now faya-spot-kolibri-ipv6.socket
+            echo "  IPv6: started passing port $kcp_port to Kolibri again"
+            FAYA_CHANGED=$((FAYA_CHANGED + 1))
+            kcp_relay_changed=1
         fi
         if [[ $kcp_wan != none ]]; then
             if [[ $kcp_firewall_changed -eq 1 ]]; then
@@ -159,25 +213,29 @@ EOF
         # Restart Kolibri when the port is new, or when it isn't on that port yet (an earlier run
         # stopped partway, Kolibri started before the setting was there, or it failed to start).
         if [[ $kcp_kolibri_changed -eq 0 ]] && systemctl is-enabled -q kolibri \
-            && ! ss -Hltn "sport = :$kcp_port" | grep -q .; then
+            && ! ss -Hltn4 "sport = :$kcp_port" | grep -q .; then
             echo "  Kolibri isn't on port $kcp_port yet"
             FAYA_CHANGED=$((FAYA_CHANGED + 1))
             kcp_kolibri_changed=1
         fi
         if [[ $kcp_kolibri_changed -eq 1 ]]; then
             restart_service kolibri
-        elif [[ $kcp_firewall_changed -eq 0 ]]; then
+        elif [[ $((kcp_firewall_changed + kcp_relay_changed)) -eq 0 ]]; then
             echo "  up to date (port $kcp_port)"
         fi
     fi
 else
     kcp_removed=0
     if [[ -z $FAYA_ROOT ]]; then
-        for unit in faya-spot-kolibri-firewall.path faya-spot-kolibri-firewall.service; do
-            if systemctl is-enabled -q "$unit" 2>/dev/null; then systemctl disable -q --now "$unit"; fi
+        for unit in faya-spot-kolibri-ipv6.socket faya-spot-kolibri-ipv6.service \
+            faya-spot-kolibri-firewall.path faya-spot-kolibri-firewall.service; do
+            if systemctl is-enabled -q "$unit" 2>/dev/null || systemctl is-active -q "$unit"; then
+                systemctl disable -q --now "$unit" 2>/dev/null || systemctl stop "$unit"
+            fi
         done
     fi
-    for file in "$kcp_path" "${kcp_service%.service}-again.service" "$kcp_service" "$kcp_script"; do
+    for file in "$kcp_relay_socket" "$kcp_relay_service" "$kcp_path" "${kcp_service%.service}-again.service" \
+        "$kcp_service" "$kcp_script"; do
         if remove_file "$file"; then kcp_removed=1; fi
     done
     if remove_file "$kcp_dropin"; then
