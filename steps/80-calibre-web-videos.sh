@@ -158,6 +158,9 @@ try:
     names = [n for n in names if n in columns]
     values = iiab.execute("SELECT " + ", ".join(names) + " FROM settings").fetchone()
     db.execute("UPDATE settings SET " + ", ".join(n + " = ?" for n in names), values)
+    # What Admin and Guest may do and see (IIAB lets visitors read and watch without signing in).
+    for name, role, sidebar in iiab.execute("SELECT name, role, sidebar_view FROM user WHERE name IN ('Admin', 'Guest')"):
+        db.execute("UPDATE user SET role = ?, sidebar_view = ? WHERE name = ?", (role, sidebar, name))
 except sqlite3.Error:
     pass
 db.execute("UPDATE settings SET config_calibre_web_title = 'Videos'")
