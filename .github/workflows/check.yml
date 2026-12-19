@@ -167,7 +167,11 @@ jobs:
         run: |
           grep -qx "ListenStream=\[::\]:%i" "$FAYA_ROOT/etc/systemd/system/faya-spot-ipv6@.socket"
           grep -q "systemd-socket-proxyd .*127.0.0.1:%i" "$FAYA_ROOT/etc/systemd/system/faya-spot-ipv6@.service"
-          if systemd-analyze verify "$FAYA_ROOT/etc/systemd/system/faya-spot-ipv6@.socket" 2>&1 | grep "faya-spot-ipv6"; then exit 1; fi
+          # systemd checks a template with a made-up instance name, so check a real port's copy.
+          units="$(mktemp -d)"
+          cp "$FAYA_ROOT/etc/systemd/system/faya-spot-ipv6@.socket" "$units/faya-spot-ipv6@80.socket"
+          cp "$FAYA_ROOT/etc/systemd/system/faya-spot-ipv6@.service" "$units/faya-spot-ipv6@80.service"
+          if systemd-analyze verify "$units/faya-spot-ipv6@80.socket" 2>&1 | grep "faya-spot-ipv6"; then exit 1; fi
           mkdir -p "$FAYA_ROOT/etc/faya-spot"
           echo "FAYA_IPV6_RELAY_PORTS=\"80 x\"" > "$FAYA_ROOT/etc/faya-spot/settings.conf"
           if ./install.sh; then echo "a port that isn't a number should stop the recipe"; exit 1; fi
