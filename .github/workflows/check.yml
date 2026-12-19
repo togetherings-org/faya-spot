@@ -221,7 +221,10 @@ jobs:
           grep -qx "Environment=COOKIE_PREFIX=videos_" "$unit"
           grep -qx "Environment=PROTECTED_STREAM_PATH=/protected-stream-videos/" "$unit"
           grep -q "cps.py -p /library/calibre-web-videos/config/app.db" "$unit"
-          if systemd-analyze verify "$unit" 2>&1 | grep "faya-spot-calibre-web-videos"; then exit 1; fi
+          # The runner has no Calibre-Web, so systemd checks a copy that starts the system's Python instead.
+          units="$(mktemp -d)"
+          sed "s|/usr/local/calibre-web-py3/.venv/bin/python3|/usr/bin/python3|" "$unit" > "$units/faya-spot-calibre-web-videos.service"
+          if systemd-analyze verify "$units/faya-spot-calibre-web-videos.service" 2>&1 | grep "faya-spot-calibre-web-videos"; then exit 1; fi
           # Behind a real nginx, with a stand-in for Calibre-Web that hands a video to nginx to stream.
           lib="$(mktemp -d)"; mkdir -p "$lib/Someone/Clip (1)"; echo "video bytes" > "$lib/Someone/Clip (1)/clip.mp4"
           chmod -R a+rX "$lib"
