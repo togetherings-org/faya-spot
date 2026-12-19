@@ -47,9 +47,11 @@ elif step_enabled KOLIBRI_CONTENT_PORT; then
     if put_file "$kcp_dropin" 644 <<EOF
 # faya-spot (github.com/togetherings-org/faya-spot): written by install.sh, don't edit.
 # A fixed port for Kolibri's resources (HTML5 apps, PDFs, exercises), so the firewall can let
-# them in from the wired network. Kolibri's main port plus one.
+# them in from the wired network. Kolibri's main port plus one. Kolibri also listens on IPv6 (::
+# takes both), since faya.local has IPv6 addresses too and Firefox gives up on them for this port.
 [Service]
 Environment=KOLIBRI_ZIP_CONTENT_PORT=$kcp_port
+Environment=KOLIBRI_LISTEN_ADDRESS=::
 EOF
     then
         kcp_kolibri_changed=1
