@@ -141,7 +141,7 @@ EOF
         if [[ $kcp_wan != none ]]; then
             if [[ $kcp_firewall_changed -eq 1 ]]; then
                 # A new port: take out any rule for an old one first.
-                iptables -w 5 -S IIAB-INPUT 2>/dev/null | grep -- "faya-spot-kolibri-content" \
+                { iptables -w 5 -S IIAB-INPUT 2>/dev/null | grep -- "faya-spot-kolibri-content" || true; } \
                     | sed 's/^-A /-D /' | while read -r old; do eval "iptables -w 5 $old"; done
                 systemctl enable -q faya-spot-kolibri-firewall.service faya-spot-kolibri-firewall.path
                 systemctl restart faya-spot-kolibri-firewall.service faya-spot-kolibri-firewall.path
@@ -155,6 +155,14 @@ EOF
                 FAYA_CHANGED=$((FAYA_CHANGED + 1))
                 kcp_firewall_changed=1
             fi
+        fi
+        # Restart Kolibri when the port is new, or when it isn't on that port yet (an earlier run
+        # stopped partway, or Kolibri started before the setting was there).
+        if [[ $kcp_kolibri_changed -eq 0 ]] && systemctl is-active -q kolibri \
+            && ! ss -Hltn "sport = :$kcp_port" | grep -q .; then
+            echo "  Kolibri isn't on port $kcp_port yet"
+            FAYA_CHANGED=$((FAYA_CHANGED + 1))
+            kcp_kolibri_changed=1
         fi
         if [[ $kcp_kolibri_changed -eq 1 ]]; then
             restart_service kolibri
