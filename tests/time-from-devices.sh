@@ -5,6 +5,7 @@
 set -euo pipefail
 
 helper="$(cd "$(dirname "$0")/.." && pwd)/files/time-from-devices.py"
+url=http://127.0.0.1:8929/js-menu/menu-files/services/set-server-time.php
 work="$(mktemp -d)"
 pid=""
 trap '[[ -n $pid ]] && kill "$pid" 2>/dev/null; rm -rf "$work"' EXIT
@@ -20,17 +21,23 @@ start() {
         python3 "$helper" > "$state/log" 2>&1 &
     pid=$!
     for _ in $(seq 50); do
-        curl -s -o /dev/null -X POST -d x http://127.0.0.1:8929/faya-time && return
+        curl -s -o /dev/null -X POST -d x "$url" && return
         sleep 0.1
     done
     cat "$state/log"; exit 1
 }
 
-# send IP MINUTES: a device at IP whose clock is MINUTES ahead of the real time.
+# send IP MINUTES: a device at IP whose clock is MINUTES ahead of the real time, sent the way IIAB's
+# home page sends it.
 send() {
-    local now
-    now="$(python3 -c 'import time; print(int(time.time() * 1000))')"
-    curl -s -o /dev/null -X POST -H "X-Real-IP: $1" -d "$((now + $2 * 60000))" http://127.0.0.1:8929/faya-time
+    local when
+    when="$(python3 -c 'import sys, time; print(time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() + int(sys.argv[1]) * 60)))' "$2")"
+    send_form "$1" "user_agent=Mozilla%2F5.0+test&user_utc_datetime=${when//:/%3A}&user_timezone=Africa%2FFreetown"
+}
+
+# send_form IP BODY: any form body, from IP.
+send_form() {
+    curl -s -o /dev/null -X POST -H "X-Real-IP: $1" --data-raw "$2" "$url"
 }
 
 # expect PHASE MINUTES: the helper's phase, and how far its pretend clock has moved, to the minute.
@@ -73,6 +80,16 @@ send 10.10.10.4 -30
 send 10.10.10.5 -30
 send 10.10.10.6 -30
 expect checking 0
+
+echo "Anything but a real time in IIAB's format is ignored."
+start format
+send_form 10.10.10.2 "user_utc_datetime=$(date -u +%s)000"
+send_form 10.10.10.3 "user_utc_datetime=2026-13-45T10%3A00%3A00Z"
+send_form 10.10.10.4 "user_utc_datetime=2026-01-01T10%3A00%3A00Z%3Becho"
+send_form 10.10.10.5 "user_utc_datetime=a&user_utc_datetime=b"
+send_form 10.10.10.6 "nothing=here"
+python3 -c 'import json, sys; assert json.load(open(sys.argv[1]))["devices"] == {}' "$state/state.json" \
+    && echo "  ok: none recorded"
 
 echo "The same device twice counts once."
 start once

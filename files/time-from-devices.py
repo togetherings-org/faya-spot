@@ -3,9 +3,10 @@
 # Installed by steps/60-time-from-devices.sh, which also writes its settings into its systemd unit.
 #
 # A Pi with no clock board starts after a power cut from the last time it saved, so it's behind by
-# however long the power was off. Phones are almost always right, even with no internet. A small
-# script on the IIAB home page sends each visitor's time here (nginx passes /faya-time to us), and
-# once enough devices agree, this moves the clock forward to the middle of their times. It keeps
+# however long the power was off. Phones are almost always right, even with no internet. IIAB's
+# home page already sends each visitor's time to its set-server-time.php, while its menu setting
+# allow_server_time_update is on; our nginx file passes that address to us instead, and once enough
+# devices agree, this moves the clock forward to the middle of their times. It keeps
 # checking for a while after that, and can correct its own mistake, backwards if need be, but
 # never to before the floor: the time the box started from plus how long it has been running.
 #
@@ -23,11 +24,14 @@
 # For testing: FAYA_TIME_DRY_RUN=1 changes a pretend clock instead of the real one, and
 # FAYA_TIME_STATE_DIR, FAYA_TIME_SYNCED_FILE, and FAYA_TIME_RTC_FILE move the files it uses.
 
+import calendar
 import ipaddress
 import json
 import os
+import re
 import sys
 import time
+from urllib.parse import parse_qs
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
 
@@ -58,6 +62,9 @@ STATE_DIR = os.environ.get("FAYA_TIME_STATE_DIR") or os.environ.get("RUNTIME_DIR
 STATE_FILE = os.path.join(STATE_DIR, "state.json")
 SYNCED_FILE = os.environ.get("FAYA_TIME_SYNCED_FILE", "/run/systemd/timesync/synchronized")
 RTC_FILE = os.environ.get("FAYA_TIME_RTC_FILE", "/sys/class/rtc/rtc0/since_epoch")
+
+# The time as IIAB's home page sends it: UTC, to the second.
+IIAB_TIME = re.compile(r"(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})Z")
 
 # Device times outside these years are mistakes, not clocks worth listening to.
 EARLIEST_MS = 1_704_067_200_000  # 2024-01-01
@@ -233,20 +240,36 @@ class Helper:
             self.finish(f"{agreeing} device(s) agree with the clock")
 
 
+def device_time_ms(body):
+    """The device's time from IIAB's form (user_utc_datetime), in milliseconds, or None."""
+    try:
+        values = parse_qs(body.decode("ascii"), max_num_fields=8).get("user_utc_datetime", [])
+    except (UnicodeDecodeError, ValueError):
+        return None
+    match = IIAB_TIME.fullmatch(values[0]) if len(values) == 1 else None
+    if not match:
+        return None
+    year, month, day, hour, minute, second = (int(part) for part in match.groups())
+    if not (1 <= month <= 12 and 1 <= day <= 31 and hour < 24 and minute < 60 and second < 60):
+        return None
+    return calendar.timegm((year, month, day, hour, minute, second)) * 1000
+
+
 class Handler(BaseHTTPRequestHandler):
     timeout = 5
     helper = None
 
     def do_POST(self):
         length = int(self.headers.get("Content-Length") or 0)
-        body = self.rfile.read(length) if 0 < length <= 64 else b""
-        self.send_response(204)
+        body = self.rfile.read(length) if 0 < length <= 2048 else b""
+        reply = b"Thanks.\n"
+        self.send_response(200)
+        self.send_header("Content-Type", "text/plain")
+        self.send_header("Content-Length", str(len(reply)))
         self.end_headers()
-        if self.path != "/faya-time":
-            return
-        try:
-            device_ms = float(body.decode("ascii").strip())
-        except (UnicodeDecodeError, ValueError):
+        self.wfile.write(reply)
+        device_ms = device_time_ms(body)
+        if device_ms is None:
             return
         ip = self.headers.get("X-Real-IP") or self.client_address[0]
         try:

@@ -5,9 +5,11 @@
 # - our helper (/usr/local/lib/faya-spot/time-from-devices.py, from files/), run by our own unit
 #   (faya-spot-time.service) as a plain user allowed only to set the clock. How it decides is
 #   explained at the top of the helper.
-# - our own nginx file (/etc/nginx/conf.d/faya-spot-time.conf), which passes /faya-time to the
-#   helper and adds a small script to the IIAB home page that sends the visitor's time there.
-#   IIAB's own pages stay as they are on disk: nginx adds the script as it sends the page.
+# - our own nginx file (/etc/nginx/conf.d/faya-spot-time.conf). IIAB's home page already sends
+#   each visitor's time to its set-server-time.php, while the menu setting allow_server_time_update
+#   is on (the Admin Console's menu settings turn it on and off). That sets the clock from a single
+#   device; our file passes the same address to the helper instead, so the clock follows the
+#   helper's rules. IIAB's files stay as they are on disk.
 # The settings below go into the unit; see settings.example.conf.
 # shellcheck shell=bash
 
@@ -69,18 +71,15 @@ EOF
 
     if put_file "$time_nginx" 644 <<'EOF'
 # faya-spot (github.com/togetherings-org/faya-spot): written by install.sh, don't edit.
-# Set the clock from visitors' devices after a power cut (plans#22): the IIAB home page sends the
-# visitor's time to /faya-time, which goes to our helper (faya-spot-time.service).
-location = /faya-time {
+# Set the clock from visitors' devices after a power cut (plans#22): IIAB's home page sends the
+# visitor's time here (while its menu setting allow_server_time_update is on), and this passes it
+# to our helper (faya-spot-time.service), which waits for several devices to agree.
+location = /js-menu/menu-files/services/set-server-time.php {
     limit_except POST { deny all; }
     proxy_pass http://127.0.0.1:8919;
     proxy_set_header X-Real-IP $remote_addr;
-    client_max_body_size 1k;
+    client_max_body_size 2k;
     access_log off;
-}
-location = /home/index.html {
-    sub_filter '</body>' '<script>(function(){var t=String(Date.now());try{if(navigator.sendBeacon&&navigator.sendBeacon("/faya-time",t))return}catch(e){}try{var x=new XMLHttpRequest();x.open("POST","/faya-time");x.send(t)}catch(e){}})()</script></body>';
-    sub_filter_once on;
 }
 EOF
     then

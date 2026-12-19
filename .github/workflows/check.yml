@@ -134,7 +134,7 @@ jobs:
           ./install.sh
       - name: "Time from devices (plans#22): the helper's decisions"
         run: tests/time-from-devices.sh
-      - name: "Time from devices (plans#22): the home page sends the time, and nginx passes it on"
+      - name: "Time from devices (plans#22): nginx passes the home page's time to the helper"
         run: |
           test -x "$FAYA_ROOT/usr/local/lib/faya-spot/time-from-devices.py"
           unit="$FAYA_ROOT/etc/systemd/system/faya-spot-time.service"
@@ -148,15 +148,16 @@ jobs:
           cp "$FAYA_ROOT/etc/nginx/conf.d/faya-spot-time.conf" web/conf.d/
           sudo nginx -t -c "$PWD/web/nginx.conf"
           sudo nginx -c "$PWD/web/nginx.conf"
-          curl -s -H 'Host: faya.spot' http://127.0.0.1:8080/home/ | grep -q 'sendBeacon("/faya-time"'
-          test "$(curl -s -o /dev/null -w '%{http_code}' -H 'Host: faya.spot' http://127.0.0.1:8080/faya-time)" = 403
+          # IIAB's address for the time goes to our helper, ahead of IIAB's own PHP section.
+          time_url=http://127.0.0.1:8080/js-menu/menu-files/services/set-server-time.php
+          test "$(curl -s -o /dev/null -w '%{http_code}' -H 'Host: faya.spot' "$time_url")" = 403
           # A helper in a dry run behind nginx: two devices on the hotspot set its pretend clock.
           state="$(mktemp -d)"
           FAYA_TIME_DRY_RUN=1 FAYA_TIME_STATE_DIR="$state" FAYA_TIME_SYNCED_FILE="$state/synced" \
             FAYA_TIME_RTC_FILE="$state/rtc" FAYA_TIME_NETWORK=127.0.0.0/8 python3 "$FAYA_ROOT/usr/local/lib/faya-spot/time-from-devices.py" &
           sleep 1
-          later=$(( $(date +%s) * 1000 + 3600000 ))
-          test "$(curl -s -o /dev/null -w '%{http_code}' -H 'Host: faya.spot' -d "$later" http://127.0.0.1:8080/faya-time)" = 204
+          later="$(date -u -d '+1 hour' +%Y-%m-%dT%H%%3A%M%%3A%SZ)"
+          test "$(curl -s -H 'Host: faya.spot' --data-raw "user_agent=test&user_utc_datetime=$later&user_timezone=UTC" "$time_url")" = "Thanks."
           python3 -c 'import json, sys; s = json.load(open(sys.argv[1])); assert s["phase"] == "waiting" and len(s["devices"]) == 1, s' "$state/state.json"
           kill %1
           sudo nginx -s stop -c "$PWD/web/nginx.conf"

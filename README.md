@@ -48,10 +48,13 @@ Done:
   down cleanly, using Raspberry Pi OS's own `gpio-shutdown`. The pin is a setting
   (`FAYA_SHUTDOWN_BUTTON_PIN`, 17 if unset); `settings.example.conf` says which pins suit which boxes.
 - `60-time-from-devices.sh` (plans#22): after a power cut, a box with no clock board starts from the time it
-  last saved. The IIAB home page sends each visitor's time to a small helper of ours, which sets the clock
-  once enough devices agree, keeps checking for a while, and can correct itself, but never to before the
+  last saved. IIAB's home page already sends each visitor's time to IIAB, which would set the clock from a
+  single device; our nginx file passes it to a small helper of ours instead, which sets the clock once
+  enough devices agree, keeps checking for a while, and can correct itself, but never to before the
   time the box started from. It does nothing once the time has come from the internet. How it decides is at
   the top of [`files/time-from-devices.py`](files/time-from-devices.py); its numbers are settings.
+  IIAB's menu setting `allow_server_time_update` (in the Admin Console's menu settings) turns the sending on
+  and off.
 
 Next, in plans#35's order of work:
 
