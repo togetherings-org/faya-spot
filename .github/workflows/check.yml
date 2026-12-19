@@ -163,6 +163,16 @@ jobs:
           python3 -c 'import json, sys; s = json.load(open(sys.argv[1])); assert s["phase"] == "waiting" and len(s["devices"]) == 1, s' "$state/state.json"
           kill %1
           sudo nginx -s stop -c "$PWD/web/nginx.conf"
+      - name: "IPv6 visitors: one relay template, ports from the settings"
+        run: |
+          grep -qx "ListenStream=\[::\]:%i" "$FAYA_ROOT/etc/systemd/system/faya-spot-ipv6@.socket"
+          grep -q "systemd-socket-proxyd .*127.0.0.1:%i" "$FAYA_ROOT/etc/systemd/system/faya-spot-ipv6@.service"
+          if systemd-analyze verify "$FAYA_ROOT/etc/systemd/system/faya-spot-ipv6@.socket" 2>&1 | grep "faya-spot-ipv6"; then exit 1; fi
+          mkdir -p "$FAYA_ROOT/etc/faya-spot"
+          echo "FAYA_IPV6_RELAY_PORTS=\"80 x\"" > "$FAYA_ROOT/etc/faya-spot/settings.conf"
+          if ./install.sh; then echo "a port that isn't a number should stop the recipe"; exit 1; fi
+          rm "$FAYA_ROOT/etc/faya-spot/settings.conf"
+          ./install.sh
       - name: Web name is skipped while IIAB's name isn't faya.spot
         run: |
           sed -i 's/^FQDN=.*/FQDN=box.lan/' "$FAYA_ROOT/etc/iiab/iiab.env"
@@ -203,7 +213,7 @@ jobs:
       - name: Turning the steps off takes them out
         run: |
           mkdir -p "$FAYA_ROOT/etc/faya-spot"
-          printf 'FAYA_DNS=no\nFAYA_WEB_NAME=no\nFAYA_LOG_IN_MEMORY=no\nFAYA_RESTART=no\nFAYA_KOLIBRI_CONTENT_PORT=no\nFAYA_TIME_FROM_DEVICES=no\n' > "$FAYA_ROOT/etc/faya-spot/settings.conf"
+          printf 'FAYA_DNS=no\nFAYA_WEB_NAME=no\nFAYA_LOG_IN_MEMORY=no\nFAYA_RESTART=no\nFAYA_KOLIBRI_CONTENT_PORT=no\nFAYA_IPV6_RELAY=no\nFAYA_TIME_FROM_DEVICES=no\n' > "$FAYA_ROOT/etc/faya-spot/settings.conf"
           ./install.sh
           test ! -e "$FAYA_ROOT/etc/systemd/journald.conf.d/faya-spot.conf"
           test -z "$(find "$FAYA_ROOT/etc/systemd/system" -name faya-spot-restart.conf)"
@@ -212,6 +222,7 @@ jobs:
           test ! -e "$FAYA_ROOT/etc/systemd/system/kolibri.service.d/faya-spot-content-port.conf"
           test ! -e "$FAYA_ROOT/etc/systemd/system/faya-spot-kolibri-firewall.path"
           test ! -e "$FAYA_ROOT/etc/systemd/system/faya-spot-kolibri-ipv6.socket"
+          test ! -e "$FAYA_ROOT/etc/systemd/system/faya-spot-ipv6@.socket"
           test ! -e "$FAYA_ROOT/usr/local/lib/faya-spot/kolibri-content-firewall.sh"
           test ! -e "$FAYA_ROOT/etc/nginx/conf.d/faya-spot-time.conf"
           test ! -e "$FAYA_ROOT/etc/systemd/system/faya-spot-time.service"

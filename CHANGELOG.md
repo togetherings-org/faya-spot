@@ -26,3 +26,5 @@
   already sends, once several devices agree. Its numbers are settings.
 - The Edugame Hub in Kolibri (edugame-hub#30): a pinned release of its plugin, its Server Games, and Wiki
   BLAZE pointed at the Wikipedia for Schools file.
+- faya.local works from the wired network even when Windows looks up only its IPv6 addresses: IPv6 visitors
+  to the web server and Kolibri are passed on to them.

@@ -44,6 +44,10 @@ Done:
   and lets that one port in, putting the rule back whenever IIAB rebuilds its firewall. A small relay of
   systemd's also takes the port over IPv6, since Kolibri only listens on IPv4 and Firefox tries faya.local's
   IPv6 addresses.
+- `46-ipv6-relay.sh`: faya.local works from computers on the wired network even when Windows looks up only
+  its IPv6 addresses. IIAB's web server (80) and Kolibri (8009) only listen on IPv4, so a small relay of
+  systemd's takes IPv6 visitors on those ports and passes them on. On the wired network, faya.local is the
+  name to use, with the box's IP address as the fallback; faya.lan only works with some routers.
 - `50-shutdown-button.sh` (plans#22), off unless turned on: a button between a pin and ground shuts the Pi
   down cleanly, using Raspberry Pi OS's own `gpio-shutdown`. The pin is a setting
   (`FAYA_SHUTDOWN_BUTTON_PIN`, 17 if unset); `settings.example.conf` says which pins suit which boxes.
