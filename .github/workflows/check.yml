@@ -46,7 +46,7 @@ jobs:
           root="$RUNNER_TEMP/box"
           mkdir -p "$root/etc/iiab/install-flags"
           touch "$root/etc/iiab/install-flags/iiab-complete"
-          printf "LAN_IP=10.10.10.10\nFQDN=faya.spot\n" > "$root/etc/iiab/iiab.env"
+          printf "LAN_IP=10.10.10.10\nFQDN=faya.spot\nIIAB_WAN_DEVICE=eth0\n" > "$root/etc/iiab/iiab.env"
           # Raspberry Pi OS's boot settings and IIAB's hotspot settings, trimmed.
           mkdir -p "$root/boot/firmware" "$root/etc/hostapd"
           printf "dtparam=audio=on\n[cm4]\notg_mode=1\n" > "$root/boot/firmware/config.txt"
@@ -104,6 +104,34 @@ jobs:
           test "$(get box /)" = "301 http://faya.spot/"
           test "$(get example.org /)" = "302 http://faya.spot/"
           sudo nginx -s stop -c "$PWD/web/nginx.conf"
+      - name: "Kolibri's resources from the wired network: a fixed port, and our firewall rule"
+        run: |
+          grep -qx "Environment=KOLIBRI_ZIP_CONTENT_PORT=8010" "$FAYA_ROOT/etc/systemd/system/kolibri.service.d/faya-spot-content-port.conf"
+          grep -q "add eth0 8010" "$FAYA_ROOT/etc/systemd/system/faya-spot-kolibri-firewall.service"
+          grep -qx "PathChanged=/etc/iptables/rules.v4" "$FAYA_ROOT/etc/systemd/system/faya-spot-kolibri-firewall.path"
+          grep -qx "ListenStream=\[::\]:8010" "$FAYA_ROOT/etc/systemd/system/faya-spot-kolibri-ipv6.socket"
+          grep -q "systemd-socket-proxyd .*127.0.0.1:8010" "$FAYA_ROOT/etc/systemd/system/faya-spot-kolibri-ipv6.service"
+          # The rule script against a stand-in for IIAB's chain: added once, checked, removed.
+          script="$FAYA_ROOT/usr/local/lib/faya-spot/kolibri-content-firewall.sh"
+          sudo iptables -N IIAB-INPUT
+          sudo iptables -A IIAB-INPUT -i eth0 -j DROP
+          sudo "$script" add eth0 8010
+          sudo "$script" add eth0 8010
+          test "$(sudo iptables -S IIAB-INPUT | grep -c faya-spot-kolibri-content)" = 1
+          sudo iptables -S IIAB-INPUT | sed -n 2p | grep -q "dport 8010"
+          sudo "$script" check eth0 8010
+          sudo "$script" remove eth0 8010
+          ! sudo "$script" check eth0 8010
+          sudo iptables -F IIAB-INPUT && sudo iptables -X IIAB-INPUT
+          # Another port from the settings.
+          mkdir -p "$FAYA_ROOT/etc/faya-spot"
+          echo "FAYA_KOLIBRI_CONTENT_PORT_NUMBER=8765" > "$FAYA_ROOT/etc/faya-spot/settings.conf"
+          ./install.sh
+          grep -qx "Environment=KOLIBRI_ZIP_CONTENT_PORT=8765" "$FAYA_ROOT/etc/systemd/system/kolibri.service.d/faya-spot-content-port.conf"
+          echo "FAYA_KOLIBRI_CONTENT_PORT_NUMBER=80" > "$FAYA_ROOT/etc/faya-spot/settings.conf"
+          if ./install.sh; then echo "port 80 should stop the recipe"; exit 1; fi
+          rm "$FAYA_ROOT/etc/faya-spot/settings.conf"
+          ./install.sh
       - name: Web name is skipped while IIAB's name isn't faya.spot
         run: |
           sed -i 's/^FQDN=.*/FQDN=box.lan/' "$FAYA_ROOT/etc/iiab/iiab.env"
@@ -144,12 +172,16 @@ jobs:
       - name: Turning the steps off takes them out
         run: |
           mkdir -p "$FAYA_ROOT/etc/faya-spot"
-          printf 'FAYA_DNS=no\nFAYA_WEB_NAME=no\nFAYA_LOG_IN_MEMORY=no\nFAYA_RESTART=no\n' > "$FAYA_ROOT/etc/faya-spot/settings.conf"
+          printf 'FAYA_DNS=no\nFAYA_WEB_NAME=no\nFAYA_LOG_IN_MEMORY=no\nFAYA_RESTART=no\nFAYA_KOLIBRI_CONTENT_PORT=no\n' > "$FAYA_ROOT/etc/faya-spot/settings.conf"
           ./install.sh
           test ! -e "$FAYA_ROOT/etc/systemd/journald.conf.d/faya-spot.conf"
           test -z "$(find "$FAYA_ROOT/etc/systemd/system" -name faya-spot-restart.conf)"
           test ! -e "$FAYA_ROOT/etc/dnsmasq.d/faya-spot.conf"
           test ! -e "$FAYA_ROOT/etc/nginx/conf.d/faya-spot-name.conf"
+          test ! -e "$FAYA_ROOT/etc/systemd/system/kolibri.service.d/faya-spot-content-port.conf"
+          test ! -e "$FAYA_ROOT/etc/systemd/system/faya-spot-kolibri-firewall.path"
+          test ! -e "$FAYA_ROOT/etc/systemd/system/faya-spot-kolibri-ipv6.socket"
+          test ! -e "$FAYA_ROOT/usr/local/lib/faya-spot/kolibri-content-firewall.sh"
 
   # The name a "Protect main" ruleset asks for: it passes only when every job above passed.
   # Add new jobs to "needs".

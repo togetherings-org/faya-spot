@@ -20,3 +20,5 @@
   are off on real boxes (IIAB's settings), since they write the most to the SD card; the test Pi keeps them on.
 - The test image notes list the Wikipedia for Schools ZIM added to the test Pi since the image
   (`docs/test-image.md`): 10,234 articles with pictures, 1.31 GB, built on 2026-12-18.
+- Kolibri's HTML5 apps, PDFs, and exercises load from computers on the wired network, not only on the hotspot:
+  a fixed port for them (8010), let in by our own firewall rule, and passed on from IPv6 for Firefox.
