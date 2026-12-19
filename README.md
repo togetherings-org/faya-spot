@@ -55,6 +55,10 @@ Done:
   the top of [`files/time-from-devices.py`](files/time-from-devices.py); its numbers are settings.
   IIAB's menu setting `allow_server_time_update` (in the Admin Console's menu settings) turns the sending on
   and off.
+- `70-edugame-hub.sh` (edugame-hub#30): the Edugame Hub's Kolibri plugin, from a pinned release's offline
+  bundle (`FAYA_EDUGAME_HUB_VERSION`, checked against the release's checksums), with the release's Server
+  Games (Wiki BLAZE and Smoke Signals). Wiki BLAZE uses the Wikipedia for Schools file Kiwix already
+  serves, unless an administrator chose another on the hub's Setup page. Skipped on boxes without Kolibri.
 
 Next, in plans#35's order of work:
 
@@ -65,7 +69,8 @@ Next, in plans#35's order of work:
    fork.
 3. Sign in with Kolibri ([plans#25](https://github.com/togetherings-org/plans/issues/25)) for both Calibre-Web
    instances.
-4. Edugame Hub ([edugame-hub#29](https://github.com/togetherings-org/edugame-hub/issues/29),
+4. The rest of the Edugame Hub: a Games item on the IIAB home page, and the standalone hub at `/games/` for
+   boxes without Kolibri ([edugame-hub#29](https://github.com/togetherings-org/edugame-hub/issues/29),
    [#30](https://github.com/togetherings-org/edugame-hub/issues/30)).
 5. A clearer home page ([plans#29](https://github.com/togetherings-org/plans/issues/29)). Until then, new apps
    get menu items IIAB's own way.

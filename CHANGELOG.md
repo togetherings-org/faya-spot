@@ -24,3 +24,5 @@
   a fixed port for them (8010), let in by our own firewall rule, and passed on from IPv6 for Firefox.
 - Setting the clock from visitors' devices after a power cut (plans#22), using the time IIAB's home page
   already sends, once several devices agree. Its numbers are settings.
+- The Edugame Hub in Kolibri (edugame-hub#30): a pinned release of its plugin, its Server Games, and Wiki
+  BLAZE pointed at the Wikipedia for Schools file.
