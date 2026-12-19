@@ -60,6 +60,8 @@ jobs:
         run: ./install.sh
       - name: Second run changes nothing
         run: ./install.sh | tee second-run.txt && grep -q "Nothing to change" second-run.txt
+      - name: "Edugame Hub (edugame-hub#30): skipped where Kolibri isn't installed"
+        run: grep -q "Kolibri isn't here, skipped" second-run.txt
       - name: "DNS (plans#36): faya.spot and Firefox's canary name"
         run: |
           # IIAB's captive portal catch-all, to show our answers win over it.
