@@ -101,7 +101,13 @@ elif step_enabled EDUGAME_HUB; then
     done
 
     # Wiki BLAZE's Wikipedia file, unless one is chosen already (on the Setup page, or before).
-    hub_zim="${FAYA_WIKI_BLAZE_ZIM:-$(ls -1 /library/zims/content/wikipedia_en_for-schools*.zim 2>/dev/null | sort | tail -n 1)}"
+    hub_zim="${FAYA_WIKI_BLAZE_ZIM:-}"
+    if [[ -z $hub_zim ]]; then
+        # The newest by name (the date is in the name); the shell lists matches in order.
+        for f in /library/zims/content/wikipedia_en_for-schools*.zim; do
+            if [[ -e $f ]]; then hub_zim="$f"; fi
+        done
+    fi
     hub_sources="$hub_kolibri_home/edugame_hub/data_sources.json"
     if [[ -n $hub_zim ]] && ! grep -q '"wikipedia"' "$hub_sources" 2>/dev/null; then
         if [[ ! -f $hub_zim ]]; then
