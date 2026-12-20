@@ -66,6 +66,9 @@ location = $page {
 "
         done
     fi
+    # Nextcloud compresses its own pages, so nginx can't add the script to them: a section of ours,
+    # built from IIAB's Nextcloud section, asks for them uncompressed (none if Nextcloud isn't here).
+    home_nextcloud_section="$(python3 "$here/files/nextcloud-pages-nginx.py" "$FAYA_ROOT/etc/nginx/conf.d/nextcloud-nginx.conf")"
     # The nonce comes from a map, which belongs outside servers: nginx's main settings read
     # sites-enabled there, while conf.d is read inside IIAB's server.
     if put_file "$home_nonce" 644 <<'EOF'
@@ -91,6 +94,7 @@ location = /faya-spot/home-button.js {
     expires 1h;
 }
 $home_kiwix_section
+$home_nextcloud_section
 EOF
     then
         home_changed=1
@@ -114,9 +118,8 @@ else
     if [[ $home_removed -eq 0 ]]; then echo "  turned off"; fi
 fi
 
-# Nextcloud compresses its own pages, so nginx can't add the button there. Instead, Nextcloud's
-# official External sites app puts the home link in Nextcloud's own menu (once signed in) and at
-# the foot of pages shared by link. Nextcloud's sign-in page has no place for one.
+# Nextcloud also gets the link in its own menu: its official External sites app puts it there
+# (once signed in) and at the foot of pages shared by link.
 # The step installs the app (from Nextcloud's app store, so it needs the internet the first
 # time) and adds its two links beside any sites an admin added; turning the step off takes ours out.
 home_occ=/library/www/nextcloud/occ
@@ -212,7 +215,7 @@ if [[ -z $FAYA_ROOT ]] && systemctl cat kolibri.service >/dev/null 2>&1; then
     home_kolibri() { runuser -u kolibri -- env KOLIBRI_HOME="$home_kolibri_home" kolibri "$@" >/dev/null 2>&1; }
     home_kchanged=0
     if step_enabled HOME_BUTTON; then
-        for file in __init__.py kolibri_plugin.py build/faya_spot_home.side_nav_stats.json \
+        for file in __init__.py kolibri_plugin.py urls.py build/faya_spot_home.side_nav_stats.json \
             static/faya_spot_home.side_nav/side_nav.js; do
             if put_file "$home_plugin/$file" 644 < "$here/files/faya_spot_home/$file"; then home_kchanged=1; fi
         done

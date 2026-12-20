@@ -5,6 +5,10 @@ ships a small hand-written script (static/faya_spot_home.side_nav/) and the buil
 looks for (build/faya_spot_home.side_nav_stats.json), so it needs no build step. The link's name
 and address are in link.json, written by faya-spot's recipe. If a future Kolibri changes how menu
 entries work, the script does nothing.
+
+It also tells the Faya Home tab on other programs' pages who is signed in to Kolibri, and signs
+out of Kolibri from there (urls.py), since Kolibri's own session address needs a token those pages
+can't read.
 """
 
 import json
@@ -17,6 +21,12 @@ from kolibri.plugins.hooks import register_hook
 
 class FayaSpotHome(KolibriPluginBase):
     """Faya Spot: a link back to the box's home page."""
+
+    untranslated_view_urls = "urls"
+
+    @property
+    def url_slug(self):
+        return "faya-spot/"
 
 
 @register_hook
