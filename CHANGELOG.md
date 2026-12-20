@@ -45,5 +45,9 @@
   name; on phones only the house and the initial; and its place on each app's pages is a setting
   (Nextcloud's: 10% from the right). It shows Kolibri's full name for accounts made with Kolibri, and when
   someone is signed in to Kolibri but not to the app, a link to sign in there with Kolibri.
+  Its menu lists the box's apps (`FAYA_HOME_BUTTON_APPS`), marking those that sign in with Kolibri as
+  signed in or not, with a link to sign in; with nobody signed in, an arrow opens it. On Calibre-Web's and
+  Nextcloud's sign-in pages, "Sign in with Kolibri" comes first, and the name and password form folds
+  away under "Sign in as an admin".
 - "Sign in with Kolibri" in Calibre Books, Calibre Videos, and Nextcloud (for testing on the Pi).
 - The two Calibre-Webs are titled "Calibre Books" and "Calibre Videos", each a setting.

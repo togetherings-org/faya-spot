@@ -43,6 +43,22 @@ for home_n in $home_names; do
         exit 1
     fi
 done
+# The apps the tab's menu lists, in order: "path=Name" entries separated by commas, the path being the
+# first part of the app's address. Apps not on this box (no nginx section for them) are left out.
+home_apps="${FAYA_HOME_BUTTON_APPS-kolibri=Kolibri, books=Calibre Books, videos=Calibre Videos, kiwix=Kiwix, maps=Maps, nextcloud=Nextcloud, moodle=Moodle, sugarizer=Sugarizer}"
+home_apps_on=""
+IFS=',' read -r -a home_app_list <<< "$home_apps"
+for home_app in "${home_app_list[@]}"; do
+    home_app="$(echo "$home_app" | sed 's/^[[:space:]]*//; s/[[:space:]]*$//')"
+    [[ -z $home_app ]] && continue
+    if ! [[ $home_app =~ ^[a-z0-9_-]+=[^\"\\|]{1,30}$ ]]; then
+        echo "FAYA_HOME_BUTTON_APPS: \"$home_app\" isn't like books=Calibre Books (a name of 30 characters or fewer)." >&2
+        exit 1
+    fi
+    if grep -rqsE "location[^{]*/${home_app%%=*}([/ {]|$)" "$FAYA_ROOT/etc/nginx/conf.d/" "$FAYA_ROOT/etc/nginx/sites-enabled/"; then
+        home_apps_on+="$home_app|"
+    fi
+done
 home_script=/usr/local/share/faya-spot/home-button.js
 home_nginx=/etc/nginx/conf.d/faya-spot-home-button.conf
 home_nonce=/etc/nginx/sites-enabled/faya-spot-home-button-nonce.conf
@@ -64,8 +80,12 @@ text = text.replace(line, "  var POSITIONS = " + json.dumps(positions, sort_keys
 line = "  var NAMES = {};"
 assert line in text
 names = dict(p.split("=", 1) for p in sys.argv[4].split())
-sys.stdout.write(text.replace(line, "  var NAMES = " + json.dumps(names, sort_keys=True) + ";", 1))
-' "$here/files/home-button.js" "$home_button_name" "$home_positions" "$home_names"); then home_changed=1; fi
+text = text.replace(line, "  var NAMES = " + json.dumps(names, sort_keys=True) + ";", 1)
+line = "  var APPS = [];"
+assert line in text
+apps = [{"path": a.split("=", 1)[0], "name": a.split("=", 1)[1]} for a in sys.argv[5].split("|") if a]
+sys.stdout.write(text.replace(line, "  var APPS = " + json.dumps(apps) + ";", 1))
+' "$here/files/home-button.js" "$home_button_name" "$home_positions" "$home_names" "$home_apps_on"); then home_changed=1; fi
     # Its version in the page's link, so browsers fetch it again whenever it changes.
     home_version="$(sha256sum "$FAYA_ROOT$home_script" | cut -c1-12)"
     # Kiwix's address on this box, from IIAB's Kiwix section (none if Kiwix isn't installed).

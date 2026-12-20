@@ -19,6 +19,7 @@
   var LABEL = "Faya Home"; // the recipe writes FAYA_HOME_BUTTON_NAME here
   var POSITIONS = {}; // the recipe writes FAYA_HOME_BUTTON_POSITIONS here, as {"nextcloud": "right:20%"}
   var NAMES = {}; // the recipe writes FAYA_HOME_BUTTON_NAMES here, as {"nextcloud": "initial"}
+  var APPS = []; // the recipe writes FAYA_HOME_BUTTON_APPS here, as [{"path": "books", "name": "Calibre Books"}]
   var FIRST_NAME_MAX = 12; // characters of the first name before it's cut off
   var KOLIBRI = "/kolibri";
   var BLUE = "#174ea6";
@@ -75,7 +76,9 @@
     request.send(active ? "active=1" : "");
   }
 
-  var tab, label, nameButton, nameText, nameWord, nameWordText, menu, menuSignedIn, menuName, menuWhere, menuHere, menuOut;
+  var tab, label, nameButton, nameText, nameWord, nameWordText, nameNone, menu, menuSignedIn, menuName, menuWhere, menuHere, menuApps, menuOut;
+  var nobody = false; // nobody signed in: the tab's menu only lists the apps
+  var lastPerson = null; // Kolibri's last answer
 
   function draw() {
     if (!document.body || document.getElementById("faya-spot-home")) return;
@@ -143,8 +146,9 @@
     if (label) css(label, { display: small() ? "none" : "inline" });
     if (nameWord) {
       var initial = small() || NAMES[onHome ? "home" : area.slice(1)] === "initial";
-      css(nameText, { display: initial ? "flex" : "none" });
-      css(nameWord, { display: initial ? "none" : "flex" });
+      css(nameText, { display: !nobody && initial ? "flex" : "none" });
+      css(nameWord, { display: !nobody && !initial ? "flex" : "none" });
+      css(nameNone, { display: nobody ? "flex" : "none" });
     }
   }
 
@@ -174,6 +178,14 @@
     nameWordText = nameWord.childNodes[1];
     css(nameWord, { display: "none", "align-items": "center", gap: "5px", "white-space": "nowrap" });
     nameButton.appendChild(nameWord);
+    // Nobody signed in: only an arrow, for the apps menu.
+    nameNone = document.createElement("span");
+    nameNone.setAttribute("aria-hidden", "true");
+    nameNone.innerHTML =
+      '<svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="12" height="12" fill="none" ' +
+      'stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
+    css(nameNone, { display: "none", "align-items": "center" });
+    nameButton.appendChild(nameNone);
     css(nameButton, {
       display: "flex", "align-items": "center", "min-height": "100%", padding: "2px 10px 4px", margin: "0", border: "0",
       "border-left": onHome ? "0" : "1px solid rgba(255, 255, 255, 0.4)",
@@ -196,7 +208,8 @@
     css(menu, {
       display: "none", position: "absolute", top: "100%", right: "0", "margin-top": "4px", "min-width": "12em",
       padding: "10px 12px", background: "#ffffff", color: "#202124", "border-radius": "8px",
-      "box-shadow": "0 2px 10px rgba(0, 0, 0, 0.3)", "text-align": "left", font: "400 14px/1.4 " + FONT
+      "box-shadow": "0 2px 10px rgba(0, 0, 0, 0.3)", "text-align": "left", font: "400 14px/1.4 " + FONT,
+      "max-height": "calc(100vh - 40px)", "overflow-y": "auto"
     });
     var signedIn = menuSignedIn = document.createElement("div");
     signedIn.textContent = "Signed in as";
@@ -223,10 +236,13 @@
       display: "none", "margin-top": "10px", padding: "6px 10px", "border-radius": "6px", "text-align": "center",
       background: BLUE, color: "#ffffff", font: "600 14px/1.2 " + FONT, "text-decoration": "none"
     });
+    menuApps = document.createElement("div");
+    css(menuApps, { display: "none" });
     menu.appendChild(signedIn);
     menu.appendChild(menuName);
     menu.appendChild(menuWhere);
     menu.appendChild(menuHere);
+    menu.appendChild(menuApps);
     menu.appendChild(out);
     menu.addEventListener("click", function (event) { event.stopPropagation(); });
     tab.appendChild(menu);
@@ -240,6 +256,81 @@
     if (!menu) return;
     css(menu, { display: open ? "block" : "none" });
     nameButton.setAttribute("aria-expanded", open ? "true" : "false");
+    if (open) showApps();
+  }
+
+  // The box's apps (FAYA_HOME_BUTTON_APPS), each a link, and where people sign in with Kolibri,
+  // whether they're signed in to it, with a link to sign in if not. The box lists which apps sign in
+  // with Kolibri, and how, in /faya-spot/sign-in-with-kolibri.json (88-sign-in-with-kolibri.sh).
+  var signIns = null;
+  function showApps() {
+    if (!APPS.length) return;
+    if (signIns === null) {
+      signIns = {};
+      window.fetch("/faya-spot/sign-in-with-kolibri.json", { credentials: "same-origin" })
+        .then(function (r) { return r.ok ? r.json() : {}; })
+        .then(function (list) { signIns = list || {}; drawApps(); }, function () { drawApps(); });
+    }
+    drawApps();
+  }
+  function drawApps() {
+    menuApps.textContent = "";
+    css(menuApps, { display: "block", "margin-top": nobody ? "0" : "10px", "padding-top": nobody ? "0" : "8px",
+      "border-top": nobody ? "0" : "1px solid #dadce0" });
+    var heading = document.createElement("div");
+    heading.textContent = "Apps";
+    css(heading, { color: "#5f6368", "font-size": "13px", "margin-bottom": "2px" });
+    menuApps.appendChild(heading);
+    APPS.forEach(function (app) {
+      var row = document.createElement("div");
+      css(row, { display: "flex", "align-items": "center", "justify-content": "space-between", gap: "12px", padding: "3px 0" });
+      var link = document.createElement("a");
+      link.setAttribute("role", "menuitem");
+      link.href = "/" + app.path + "/";
+      link.textContent = app.name;
+      var here = area === "/" + app.path;
+      if (here) link.setAttribute("aria-current", "page");
+      css(link, { color: "#202124", "text-decoration": "none", "font-weight": here ? "700" : "400", "white-space": "nowrap" });
+      focusRing(link);
+      row.appendChild(link);
+      var how = app.path === "kolibri" ? { kind: "kolibri", signIn: KOLIBRI + "/auth/" } : signIns && signIns[app.path];
+      if (how && how.kind) {
+        var status = document.createElement("span");
+        css(status, { "font-size": "13px", color: "#5f6368", "white-space": "nowrap" });
+        row.appendChild(status);
+        signedInTo(app.path, how.kind, function (yes) {
+          if (yes === true) {
+            status.textContent = "\u2713 Signed in";
+            css(status, { color: "#137333" });
+          } else if (yes === false && how.signIn) {
+            var go = document.createElement("a");
+            go.setAttribute("role", "menuitem");
+            go.href = how.signIn;
+            go.textContent = "Sign in";
+            css(go, { color: BLUE, "font-weight": "600", "text-decoration": "underline" });
+            focusRing(go);
+            status.appendChild(go);
+          }
+        });
+      }
+      menuApps.appendChild(row);
+    });
+  }
+  // done(true) if someone is signed in to the app, false if not, null if we can't tell.
+  function signedInTo(path, kind, done) {
+    var answer = function (r) { done(r.type === "opaqueredirect" || r.status === 401 || r.status === 302 ? false : r.ok ? true : null); };
+    var fail = function () { done(null); };
+    if (kind === "kolibri") {
+      done(lastPerson ? !!lastPerson.id : null);
+    } else if (kind === "calibre-web") {
+      window.fetch("/" + path + "/me", { method: "HEAD", credentials: "same-origin", redirect: "manual", cache: "no-store" }).then(answer, fail);
+    } else if (kind === "nextcloud") {
+      window.fetch("/" + path + "/ocs/v2.php/cloud/user?format=json", {
+        credentials: "same-origin", redirect: "manual", cache: "no-store", headers: { "OCS-APIRequest": "true" }
+      }).then(answer, fail);
+    } else {
+      done(null);
+    }
   }
 
   // This program's "Sign in with Kolibri" address, if it has one: a link on the page, Nextcloud's
@@ -274,13 +365,33 @@
     var same = prog && prog.user && person && person.id && person.username &&
       String(prog.user).toLowerCase() === String(person.username).toLowerCase();
     var name = prog && prog.name ? (same ? kolibriName : prog.name) : kolibriName;
-    if (!name) {
+    if (!name && (onHome || !APPS.length)) {
       if (nameButton) { css(nameButton, { display: "none" }); showMenu(false); }
       if (onHome) css(tab, { display: "none" });
       return;
     }
     drawName();
     css(nameButton, { display: "flex" });
+    nobody = !name;
+    if (nobody) {
+      // Nobody signed in: the arrow opens the apps menu, with a way to sign in with Kolibri.
+      narrow();
+      nameButton.setAttribute("aria-label", "Apps");
+      css(menuSignedIn, { display: "none" });
+      css(menuName, { display: "none" });
+      css(menuWhere, { display: "none" });
+      css(menuOut, { display: "none" });
+      var signInHere = onKolibri ? "" : kolibriSignIn();
+      if (signInHere) menuHere.href = signInHere;
+      css(menuHere, { display: signInHere ? "block" : "none", "margin-top": "0", "margin-bottom": "10px" });
+      if (menu.style.display !== "none") drawApps();
+      return;
+    }
+    css(menuSignedIn, { display: "block" });
+    css(menuName, { display: "block" });
+    css(menuWhere, { display: "block" });
+    css(menuOut, { display: "block" });
+    css(menuHere, { "margin-bottom": "0" });
     if (onHome) css(tab, { display: "flex" });
     nameText.textContent = (Array.from(name.trim())[0] || "?").toUpperCase();
     var first = Array.from(name.trim().split(/\s+/)[0] || name);
@@ -293,7 +404,8 @@
     menuSignedIn.textContent = onlyKolibri ? "Signed in to Kolibri as" : "Signed in as";
     menuWhere.textContent = "";
     if (here) menuHere.href = here;
-    css(menuHere, { display: here ? "block" : "none" });
+    css(menuHere, { display: here ? "block" : "none", "margin-top": "10px" });
+    if (menu.style.display !== "none") drawApps();
     // Beside the sign-in link, Sign out is the second choice.
     css(menuOut, here ? { background: "transparent", color: BLUE, border: "1px solid " + BLUE } : { background: BLUE, color: "#ffffff", border: "0" });
   }
@@ -325,6 +437,7 @@
     if (signingOut || !tab) return;
     var prog = onKolibri || onHome ? null : program();
     kolibri("who", false, function (person) {
+      lastPerson = person;
       showName(prog, person);
       if (onKolibri || onHome || person === null) return; // Kolibri itself, or we can't tell
       if (!prog || !prog.user) { forget(); return; }
@@ -352,10 +465,108 @@
     kolibri("who", true);
   }
 
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", draw);
-  } else {
+  // On a program's sign-in page (Calibre-Web's, Nextcloud's), Kolibri comes first: a "Sign in with
+  // Kolibri" button for learners and teachers, and the name and password form folded away under
+  // "Sign in as an admin". It opens by itself after an admin's try, so they can see what went wrong.
+  var adminKey = "faya-spot-admin-sign-in:" + area;
+  function kolibriFirst() {
+    if (onKolibri || onHome || document.getElementById("faya-spot-sign-in")) return;
+    var password = document.querySelector("input[type=password]");
+    var form = password && password.form;
+    if (!form) return;
+    var signIn = "", box, hide = [], drop = [], heading = "";
+    var wrapper = form.closest(".login-box__wrapper"); // Nextcloud
+    if (wrapper) {
+      var alt = document.querySelector('.login-box__alternative-logins a[href*="/user_oidc/login/"]');
+      if (!alt) return;
+      signIn = alt.href;
+      box = wrapper;
+      drop = [alt.closest(".login-box__alternative-logins")];
+      var h = form.querySelector(".login-form__headline");
+      heading = h ? h.textContent.trim() : "";
+    } else {
+      var cw = document.getElementById("oidc_login"); // Calibre-Web
+      if (!cw || !form.contains(cw)) return;
+      signIn = cw.href;
+      box = form;
+      drop = [cw];
+    }
+    hide = [box];
+    var panel = document.createElement("div");
+    panel.id = "faya-spot-sign-in";
+    css(panel, { margin: "0 0 16px", "text-align": "center", font: "400 16px/1.4 " + FONT, color: "inherit" });
+    if (heading) {
+      var title = document.createElement("h2");
+      title.textContent = heading;
+      css(title, { margin: "0 0 12px", font: "700 22px/1.3 " + FONT, color: "inherit" });
+      panel.appendChild(title);
+    }
+    var who = document.createElement("p");
+    who.textContent = "Learners and teachers: sign in with your Kolibri account.";
+    css(who, { margin: "0 0 12px", color: "inherit" });
+    panel.appendChild(who);
+    var button = document.createElement("a");
+    button.href = signIn;
+    button.textContent = "Sign in with Kolibri";
+    css(button, {
+      display: "block", padding: "12px 16px", "border-radius": "8px", background: BLUE, color: "#ffffff",
+      font: "600 17px/1.2 " + FONT, "text-decoration": "none", "text-align": "center"
+    });
+    focusRing(button);
+    panel.appendChild(button);
+    var admin = document.createElement("button");
+    admin.type = "button";
+    admin.textContent = "Sign in as an admin";
+    admin.setAttribute("aria-expanded", "false");
+    css(admin, {
+      margin: "14px 0 0", padding: "4px", border: "0", background: "transparent", color: "inherit",
+      font: "400 14px/1.4 " + FONT, "text-decoration": "underline", cursor: "pointer", opacity: "0.8"
+    });
+    focusRing(admin);
+    panel.appendChild(admin);
+    var open = function (show, focus) {
+      hide.forEach(function (el) { css(el, { display: show ? "" : "none" }); if (show) el.style.removeProperty("display"); });
+      admin.setAttribute("aria-expanded", show ? "true" : "false");
+      admin.textContent = show ? "Hide the admin sign-in" : "Sign in as an admin";
+      if (show && focus) { var first = box.querySelector("input[type=text], input[type=email], input:not([type])"); if (first) first.focus(); }
+    };
+    admin.addEventListener("click", function () {
+      var show = admin.getAttribute("aria-expanded") !== "true";
+      try { if (show) window.sessionStorage.setItem(adminKey, "1"); else window.sessionStorage.removeItem(adminKey); } catch (e) { /* private mode */ }
+      open(show, true);
+    });
+    drop.forEach(function (el) { if (el) css(el, { display: "none" }); });
+    box.parentNode.insertBefore(panel, box);
+    var wanted = /[?&]direct=1/.test(window.location.search) ||
+      document.querySelector(".alert-danger, #flash_danger") !== null;
+    try { wanted = wanted || window.sessionStorage.getItem(adminKey) === "1"; } catch (e) { /* private mode */ }
+    open(wanted, false);
+  }
+  function forgetAdmin() {
+    try { window.sessionStorage.removeItem(adminKey); } catch (e) { /* private mode */ }
+  }
+
+  function start() {
     draw();
+    if (program()) { forgetAdmin(); return; }
+    kolibriFirst();
+    // Nextcloud draws its sign-in page after loading: watch for it for a little while.
+    if (window.MutationObserver && document.body && !onKolibri && !onHome) {
+      var waiting = false;
+      var watch = new MutationObserver(function () {
+        if (waiting) return;
+        waiting = true;
+        window.requestAnimationFrame(function () { waiting = false; kolibriFirst(); });
+      });
+      watch.observe(document.body, { childList: true, subtree: true });
+      window.setTimeout(function () { watch.disconnect(); }, 20000);
+    }
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", start);
+  } else {
+    start();
   }
   ["pointerdown", "keydown", "scroll", "touchstart"].forEach(function (type) {
     window.addEventListener(type, active, { passive: true, capture: true });
