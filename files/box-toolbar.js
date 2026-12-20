@@ -378,7 +378,7 @@
     if (nobody) {
       // Nobody signed in: the arrow opens the account menu, with ways to sign in with Kolibri.
       narrow();
-      nameButton.setAttribute("aria-label", "Apps");
+      nameButton.setAttribute("aria-label", "Account menu: not signed in");
       css(menuSignedIn, { display: "none" });
       css(menuName, { display: "none" });
       css(menuWhere, { display: "none" });
