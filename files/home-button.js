@@ -4,10 +4,11 @@
 // and out of frames (Kolibri shows lessons and games in frames), and is styled from here, so it
 // works within each app's own security rules.
 //
-// When someone is signed in, the tab also shows the first letter of their name in a circle, with a
+// When someone is signed in, the tab also shows their first name (what comes before a space, cut off
+// if long), or only its first letter in a circle where FAYA_HOME_BUTTON_NAMES says "initial", with a
 // menu that shows the whole name and signs out of the program and Kolibri together. On the home
-// page itself, only that circle shows, at the top right. Where the tab sits on each app's pages is
-// set by FAYA_HOME_BUTTON_POSITIONS; on narrow screens it shows only the house. People sign in to the box's programs with Kolibri (togetherings-org/plans#25),
+// page itself, only the name shows, at the top right. Where the tab sits on each app's pages is set
+// by FAYA_HOME_BUTTON_POSITIONS; on narrow screens it shows only the house and the initial. People sign in to the box's programs with Kolibri (togetherings-org/plans#25),
 // but each program keeps its own sign-in, so the tab also keeps them in step with Kolibri: when the
 // person signed in to Kolibri changes (someone else signs in, they sign out, or Kolibri's sign-in
 // times out after a while unused), it signs the page's program out too. While someone uses any
@@ -17,6 +18,8 @@
   "use strict";
   var LABEL = "Faya Home"; // the recipe writes FAYA_HOME_BUTTON_NAME here
   var POSITIONS = {}; // the recipe writes FAYA_HOME_BUTTON_POSITIONS here, as {"nextcloud": "right:20%"}
+  var NAMES = {}; // the recipe writes FAYA_HOME_BUTTON_NAMES here, as {"nextcloud": "initial"}
+  var FIRST_NAME_MAX = 12; // characters of the first name before it's cut off
   var KOLIBRI = "/kolibri";
   var BLUE = "#174ea6";
   var FONT = "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
@@ -72,7 +75,7 @@
     request.send(active ? "active=1" : "");
   }
 
-  var tab, label, nameButton, nameText, menu, menuName, menuWhere;
+  var tab, label, nameButton, nameText, nameWord, nameWordText, menu, menuName, menuWhere;
 
   function draw() {
     if (!document.body || document.getElementById("faya-spot-home")) return;
@@ -113,7 +116,7 @@
     tab.appendChild(link);
     document.body.appendChild(tab);
     narrow();
-    if (window.matchMedia) {
+    if (window.matchMedia && !onHome) {
       var media = window.matchMedia("(max-width: 480px)");
       if (media.addEventListener) media.addEventListener("change", narrow);
     }
@@ -132,11 +135,17 @@
     }
   }
 
-  // On narrow screens (phones), only the house.
+  // On narrow screens (phones), only the house, and the initial instead of the name.
+  function small() {
+    return !!(window.matchMedia && window.matchMedia("(max-width: 480px)").matches);
+  }
   function narrow() {
-    if (!label) return;
-    var small = window.matchMedia && window.matchMedia("(max-width: 480px)").matches;
-    css(label, { display: small ? "none" : "inline" });
+    if (label) css(label, { display: small() ? "none" : "inline" });
+    if (nameWord) {
+      var initial = small() || NAMES[onHome ? "home" : area.slice(1)] === "initial";
+      css(nameText, { display: initial ? "flex" : "none" });
+      css(nameWord, { display: initial ? "none" : "flex" });
+    }
   }
 
   function focusRing(el) {
@@ -154,8 +163,19 @@
     nameText = document.createElement("span");
     nameText.setAttribute("aria-hidden", "true");
     nameButton.appendChild(nameText);
+    nameWord = document.createElement("span");
+    nameWord.setAttribute("aria-hidden", "true");
+    nameWord.innerHTML =
+      '<svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="14" height="14" fill="none" ' +
+      'stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">' +
+      '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg><span></span>' +
+      '<svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="12" height="12" fill="none" ' +
+      'stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
+    nameWordText = nameWord.childNodes[1];
+    css(nameWord, { display: "none", "align-items": "center", gap: "5px", "white-space": "nowrap" });
+    nameButton.appendChild(nameWord);
     css(nameButton, {
-      display: "flex", "align-items": "center", padding: "2px 10px 4px", margin: "0", border: "0",
+      display: "flex", "align-items": "center", "min-height": "100%", padding: "2px 10px 4px", margin: "0", border: "0",
       "border-left": onHome ? "0" : "1px solid rgba(255, 255, 255, 0.4)",
       "border-radius": onHome ? "0 0 12px 12px" : "0 0 12px 0",
       background: "transparent", color: "#ffffff", font: "inherit", cursor: "pointer"
@@ -224,6 +244,9 @@
     css(nameButton, { display: "flex" });
     if (onHome) css(tab, { display: "flex" });
     nameText.textContent = (Array.from(name.trim())[0] || "?").toUpperCase();
+    var first = Array.from(name.trim().split(/\s+/)[0] || name);
+    nameWordText.textContent = first.length > FIRST_NAME_MAX ? first.slice(0, FIRST_NAME_MAX - 1).join("") + "\u2026" : first.join("");
+    narrow();
     nameButton.setAttribute("aria-label", "Signed in as " + name);
     menuName.textContent = name;
     menuWhere.textContent = prog || onKolibri || onHome ? "" : "in Kolibri";

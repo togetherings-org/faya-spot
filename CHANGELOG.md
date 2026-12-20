@@ -39,9 +39,9 @@
   with Faya Home and Files.
 - Kolibri as the box's sign-in provider (plans#25): its OpenID Connect plugin, its signing key, and nginx
   fixes for its sign-in page and its discovery document (for testing on the Pi).
-- The Faya Home tab is on Nextcloud's pages too, shows who is signed in (the first letter of their name, with a
-  menu for the whole name and signing out of the program and Kolibri together), and signs a program out when
+- The Faya Home tab is on Nextcloud's pages too, shows who is signed in (their first name, or its initial by
+  app, with a menu for the whole name and signing out of the program and Kolibri together), and signs a program out when
   the person signed in to Kolibri changes, signs out, or times out unused. On the home page it shows only the
-  signed-in letter; on phones only the house; and its place on each app's pages is a setting.
+  name; on phones only the house and the initial; and its place on each app's pages is a setting.
 - "Sign in with Kolibri" in Calibre Books, Calibre Videos, and Nextcloud (for testing on the Pi).
 - The two Calibre-Webs are titled "Calibre Books" and "Calibre Videos", each a setting.

@@ -34,6 +34,15 @@ for home_pos in $home_positions; do
         exit 1
     fi
 done
+# Whether the tab shows the signed-in person's first name (the default) or only its initial, by app,
+# with "home" for the home page: "app=name" or "app=initial". Phones always show the initial.
+home_names="${FAYA_HOME_BUTTON_NAMES-}"
+for home_n in $home_names; do
+    if ! [[ $home_n =~ ^[a-z0-9_-]+=(name|initial)$ ]]; then
+        echo "FAYA_HOME_BUTTON_NAMES: \"$home_n\" isn't like nextcloud=initial or home=name." >&2
+        exit 1
+    fi
+done
 home_script=/usr/local/share/faya-spot/home-button.js
 home_nginx=/etc/nginx/conf.d/faya-spot-home-button.conf
 home_nonce=/etc/nginx/sites-enabled/faya-spot-home-button-nonce.conf
@@ -51,8 +60,12 @@ text = text.replace(line, "  var LABEL = " + json.dumps(sys.argv[2]) + ";", 1)
 line = "  var POSITIONS = {};"
 assert line in text
 positions = dict(p.split("=", 1) for p in sys.argv[3].split())
-sys.stdout.write(text.replace(line, "  var POSITIONS = " + json.dumps(positions, sort_keys=True) + ";", 1))
-' "$here/files/home-button.js" "$home_button_name" "$home_positions"); then home_changed=1; fi
+text = text.replace(line, "  var POSITIONS = " + json.dumps(positions, sort_keys=True) + ";", 1)
+line = "  var NAMES = {};"
+assert line in text
+names = dict(p.split("=", 1) for p in sys.argv[4].split())
+sys.stdout.write(text.replace(line, "  var NAMES = " + json.dumps(names, sort_keys=True) + ";", 1))
+' "$here/files/home-button.js" "$home_button_name" "$home_positions" "$home_names"); then home_changed=1; fi
     # Its version in the page's link, so browsers fetch it again whenever it changes.
     home_version="$(sha256sum "$FAYA_ROOT$home_script" | cut -c1-12)"
     # Kiwix's address on this box, from IIAB's Kiwix section (none if Kiwix isn't installed).
