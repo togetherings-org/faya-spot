@@ -33,5 +33,6 @@
   (`calibreweb_repo_url`), which the second instance needs.
 - A way back home from every app (plans#29): a "Faya Home" tab at the top centre of every app's pages,
   Kiwix's included, and a link in the menus of Moodle, Kolibri, and Nextcloud, each named by its own setting.
-- Nextcloud's menu no longer shows Office, which can't open documents without a document server.
+- Nextcloud's menu no longer shows Office, which can't open documents without a document server, and gains
+  Notes, Calendar, Contacts, Tables, and Forms, in a set order that starts with Faya Home and Files.
 - The two Calibre-Webs are titled "Calibre Books" and "Calibre Videos", each a setting.

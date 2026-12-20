@@ -82,9 +82,15 @@ Done:
   menu also get a link in it, also "Faya Home" by default (`FAYA_HOME_LINK_NAME`): Moodle's top menu (its own setting), Kolibri's side menu (a tiny
   plugin of ours, `files/faya_spot_home`), and Nextcloud's menu, through its official External sites app,
   since Nextcloud compresses its pages so nginx can't add the tab.
-- `87-nextcloud-apps.sh` (plans#29): Nextcloud's menu loses apps that can't work on the box, with
-  Nextcloud's own command: Office, which is only an overview page without a document server (Collabora
-  Online or ONLYOFFICE) that IIAB doesn't install. The list is a setting (`FAYA_NEXTCLOUD_HIDE_APPS`).
+- `87-nextcloud-apps.sh` (plans#29): Nextcloud's apps, with Nextcloud's own commands.
+  - Turns off apps that can't work on the box (`FAYA_NEXTCLOUD_HIDE_APPS`): Office, which is only an
+    overview page without a document server (Collabora Online or ONLYOFFICE) that IIAB doesn't install.
+  - Adds light apps that work offline (`FAYA_NEXTCLOUD_ADD_APPS`): Text, Notes, Calendar, Contacts,
+    Tables, and Forms, from Nextcloud's app store, so the internet is needed the first time.
+  - Orders the menu (`FAYA_NEXTCLOUD_APP_ORDER`): Faya Home, Files, Photos, Notes, Calendar, Contacts,
+    Tables, Forms, Activity, and Dashboard. Nextcloud keeps a menu order for each account only, so a
+    timer of ours (`files/nextcloud-app-order.php`, every 15 minutes) gives it to new accounts too.
+    Accounts that arranged their own menu keep it, and people still land on Files after signing in.
 
 Next, in plans#35's order of work:
 
