@@ -87,3 +87,66 @@ else
     if remove_file "$home_script"; then home_removed=1; fi
     if [[ $home_removed -eq 0 ]]; then echo "  turned off"; fi
 fi
+
+# Nextcloud compresses its own pages, so nginx can't add the button there. Instead, Nextcloud's
+# official External sites app puts a "Home" link in Nextcloud's own menu and on its sign-in page.
+# The step installs the app (from Nextcloud's app store, so it needs the internet the first
+# time) and adds its two links beside any sites an admin added; turning the step off takes ours out.
+home_occ=/library/www/nextcloud/occ
+if [[ -z $FAYA_ROOT && -f $home_occ ]]; then
+    home_nc() { (cd "$(dirname "$home_occ")" && sudo -u www-data php occ "$@"); }
+    home_sites="$(home_nc config:app:get external sites 2>/dev/null || true)"
+    if step_enabled HOME_BUTTON; then
+        if ! home_nc app:list --enabled 2>/dev/null | grep -q '^  - external:'; then
+            if home_nc app:install external >/dev/null 2>&1 || home_nc app:enable external >/dev/null 2>&1; then
+                echo "  Nextcloud: added its External sites app"
+                FAYA_CHANGED=$((FAYA_CHANGED + 1))
+            else
+                echo "  Nextcloud: couldn't add its External sites app (it needs the internet the first time), skipped"
+            fi
+        fi
+        home_want=on
+    else
+        home_want=off
+    fi
+    # Our links are the ones going to /home/; anyone else's stay as they are.
+    if home_new="$(python3 - "$home_want" "$home_sites" <<'PY'
+import json, sys
+want, raw = sys.argv[1], sys.argv[2]
+try:
+    sites = json.loads(raw) if raw.strip() else {}
+except ValueError:
+    sites = {}
+if not isinstance(sites, dict):
+    sites = {}
+ours = {k: v for k, v in sites.items() if isinstance(v, dict) and v.get("url") == "/home/"}
+others = {k: v for k, v in sites.items() if k not in ours}
+links = []
+if want == "on":
+    for kind in ("link", "guest"):
+        links.append({"name": "Home", "url": "/home/", "lang": "", "type": kind, "device": "",
+                      "icon": "external.svg", "groups": [], "redirect": True})
+if sorted(json.dumps(dict(v, id=0), sort_keys=True) for v in ours.values()) == \
+   sorted(json.dumps(dict(v, id=0), sort_keys=True) for v in links):
+    sys.exit(1)
+next_id = max([int(k) for k in others if str(k).isdigit()] + [0]) + 1
+for link in links:
+    others[str(next_id)] = dict(link, id=next_id)
+    next_id += 1
+print(json.dumps(others))
+PY
+)"; then
+        if [[ $home_want == off && -z $home_sites ]]; then
+            :
+        else
+            home_nc config:app:set external sites --value="$home_new" >/dev/null
+            if [[ $home_want == on ]]; then
+                home_nc config:app:set external max_site --value="$(python3 -c 'import json,sys; print(max(map(int, json.loads(sys.argv[1]) or [0])))' "$home_new")" >/dev/null
+                echo "  Nextcloud: Home link in its menu and on its sign-in page"
+            else
+                echo "  Nextcloud: took out its Home links"
+            fi
+            FAYA_CHANGED=$((FAYA_CHANGED + 1))
+        fi
+    fi
+fi
