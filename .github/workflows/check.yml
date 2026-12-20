@@ -266,10 +266,54 @@ jobs:
           if ./install.sh; then echo "port 8083 is IIAB's Calibre-Web and should stop the recipe"; exit 1; fi
           rm "$FAYA_ROOT/etc/faya-spot/settings.conf"
           ./install.sh
+      - name: "Home button (plans#29): our script on every page, with the page's nonce"
+        run: |
+          test -f "$FAYA_ROOT/usr/local/share/faya-spot/home-button.js"
+          node --check "$FAYA_ROOT/usr/local/share/faya-spot/home-button.js"
+          # Behind a real nginx, with the nonce map at http level as on the box, and a stand-in app.
+          rm -f web/conf.d/*.conf
+          sed "s|/usr/local/share/faya-spot/|$FAYA_ROOT/usr/local/share/faya-spot/|" \
+            "$FAYA_ROOT/etc/nginx/conf.d/faya-spot-home-button.conf" > web/conf.d/home.conf
+          sed -i "s|include $PWD/web/server.conf;|include $FAYA_ROOT/etc/nginx/sites-enabled/faya-spot-home-button-nonce.conf;\n    include $PWD/web/server.conf;|" web/nginx.conf
+          printf 'location /app/ {\n    proxy_pass http://127.0.0.1:8085;\n}\n' > web/conf.d/app.conf
+          cat > app.py <<'EOF'
+          from http.server import BaseHTTPRequestHandler, HTTPServer
+          class Handler(BaseHTTPRequestHandler):
+              def do_GET(self):
+                  self.send_response(200)
+                  self.send_header("Content-Type", "text/html")
+                  self.send_header("Content-Security-Policy", "script-src 'nonce-abc123+/='")
+                  self.end_headers()
+                  self.wfile.write(b"<html><body>an app</body></html>")
+          HTTPServer(("127.0.0.1", 8085), Handler).serve_forever()
+          EOF
+          python3 app.py &
+          sleep 1
+          chmod -R a+rX "$FAYA_ROOT/usr/local/share/faya-spot"
+          sudo nginx -t -c "$PWD/web/nginx.conf"
+          sudo nginx -c "$PWD/web/nginx.conf"
+          curl -s -H 'Host: faya.spot' http://127.0.0.1:8080/app/ | grep -qF '<script src="/faya-spot/home-button.js" nonce="abc123+/=" defer></script></body>'
+          test "$(curl -s -o /dev/null -w '%{http_code}' -H 'Host: faya.spot' http://127.0.0.1:8080/faya-spot/home-button.js)" = 200
+          sudo nginx -s stop -c "$PWD/web/nginx.conf"
+          kill %1
+          # Kiwix's two top pages, only where IIAB's Kiwix section is there.
+          ! grep -q "location = /kiwix/" "$FAYA_ROOT/etc/nginx/conf.d/faya-spot-home-button.conf"
+          printf 'location ^~ /kiwix {\n    proxy_pass http://127.0.0.1:3000;\n}\n' > "$FAYA_ROOT/etc/nginx/conf.d/kiwix-nginx.conf"
+          ./install.sh
+          grep -q "location = /kiwix/viewer" "$FAYA_ROOT/etc/nginx/conf.d/faya-spot-home-button.conf"
+          grep -q "proxy_pass http://127.0.0.1:3000;" "$FAYA_ROOT/etc/nginx/conf.d/faya-spot-home-button.conf"
+          rm "$FAYA_ROOT/etc/nginx/conf.d/kiwix-nginx.conf"
+          ./install.sh
+          # The link's name is checked.
+          mkdir -p "$FAYA_ROOT/etc/faya-spot"
+          echo 'FAYA_HOME_LINK_NAME="a|b"' > "$FAYA_ROOT/etc/faya-spot/settings.conf"
+          if ./install.sh; then echo "a | in the link's name should stop the recipe"; exit 1; fi
+          rm "$FAYA_ROOT/etc/faya-spot/settings.conf"
+          ./install.sh
       - name: Turning the steps off takes them out
         run: |
           mkdir -p "$FAYA_ROOT/etc/faya-spot"
-          printf 'FAYA_DNS=no\nFAYA_WEB_NAME=no\nFAYA_LOG_IN_MEMORY=no\nFAYA_RESTART=no\nFAYA_KOLIBRI_CONTENT_PORT=no\nFAYA_IPV6_RELAY=no\nFAYA_TIME_FROM_DEVICES=no\nFAYA_CALIBRE_WEB_VIDEOS=no\n' > "$FAYA_ROOT/etc/faya-spot/settings.conf"
+          printf 'FAYA_DNS=no\nFAYA_WEB_NAME=no\nFAYA_LOG_IN_MEMORY=no\nFAYA_RESTART=no\nFAYA_KOLIBRI_CONTENT_PORT=no\nFAYA_IPV6_RELAY=no\nFAYA_TIME_FROM_DEVICES=no\nFAYA_CALIBRE_WEB_VIDEOS=no\nFAYA_CALIBRE_WEB_BOOKS=no\nFAYA_HOME_BUTTON=no\n' > "$FAYA_ROOT/etc/faya-spot/settings.conf"
           ./install.sh
           test ! -e "$FAYA_ROOT/etc/systemd/journald.conf.d/faya-spot.conf"
           test -z "$(find "$FAYA_ROOT/etc/systemd/system" -name faya-spot-restart.conf)"
@@ -284,6 +328,9 @@ jobs:
           test ! -e "$FAYA_ROOT/usr/local/lib/faya-spot/time-from-devices.py"
           test ! -e "$FAYA_ROOT/etc/systemd/system/faya-spot-calibre-web-videos.service"
           test ! -e "$FAYA_ROOT/etc/nginx/conf.d/faya-spot-calibre-web-videos.conf"
+          test ! -e "$FAYA_ROOT/etc/nginx/conf.d/faya-spot-home-button.conf"
+          test ! -e "$FAYA_ROOT/etc/nginx/sites-enabled/faya-spot-home-button-nonce.conf"
+          test ! -e "$FAYA_ROOT/usr/local/share/faya-spot/home-button.js"
 
   # The name a "Protect main" ruleset asks for: it passes only when every job above passed.
   # Add new jobs to "needs".

@@ -31,3 +31,6 @@
 - A second Calibre-Web for videos at `/videos` (talking-pages#20), with its own library, settings, users, and
   session cookie, run from IIAB's installed Calibre-Web. IIAB's settings now install our Calibre-Web fork
   (`calibreweb_repo_url`), which the second instance needs.
+- A way back home from every app (plans#29): a "Home" tab at the top centre of every app's pages, Kiwix's
+  included, and a "Faya Home" link (a setting) in the menus of Moodle, Kolibri, and Nextcloud.
+- The two Calibre-Webs are titled "Calibre Books" and "Calibre Videos", each a setting.

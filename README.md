@@ -63,6 +63,9 @@ Done:
   bundle (`FAYA_EDUGAME_HUB_VERSION`, checked against the release's checksums), with the release's Server
   Games (Wiki BLAZE and Smoke Signals). Wiki BLAZE uses the Wikipedia for Schools file Kiwix already
   serves, unless an administrator chose another on the hub's Setup page. Skipped on boxes without Kolibri.
+- `75-calibre-web-books.sh` (plans#29): IIAB's Calibre-Web is titled "Calibre Books" (the logo text at the
+  top of its pages) instead of "Internet in a Box", as a setting (`FAYA_CALIBRE_WEB_BOOKS_TITLE`). Turning it
+  off puts back the title it had.
 - `80-calibre-web-videos.sh` ([talking-pages#20](https://github.com/togetherings-org/talking-pages/issues/20)):
   a second Calibre-Web at `/videos`, so videos get their own library instead of mixing with the books at
   `/books`. It runs IIAB's installed Calibre-Web a second time, with its own library
@@ -70,7 +73,15 @@ Done:
   in to both at once. Its admin is "Admin", with a random password kept on the box in
   `/etc/faya-spot/calibre-web-videos-admin`. It needs our [Calibre-Web fork](https://github.com/togetherings-org/calibre-web),
   which `local_vars.example.yml` has IIAB install (`calibreweb_repo_url`); the fork can also sign people in
-  with Kolibri or another OpenID Connect provider. Turning the step off keeps the library.
+  with Kolibri or another OpenID Connect provider. Turning the step off keeps the library. Its title is
+  "Calibre Videos" (`FAYA_CALIBRE_WEB_VIDEOS_TITLE`).
+- `85-home-button.sh` ([plans#29](https://github.com/togetherings-org/plans/issues/29)): a way back to the
+  home page from every app. nginx adds our small script to every page, which draws a "Home" tab at the top
+  centre (not inside frames, so not in each Kolibri lesson). Kiwix's library and reader get it too: our nginx
+  file asks Kiwix for those two pages uncompressed. Apps with a menu also get a link in it, named
+  "Faya Home" (`FAYA_HOME_LINK_NAME`): Moodle's top menu (its own setting), Kolibri's side menu (a tiny
+  plugin of ours, `files/faya_spot_home`), and Nextcloud's menu, through its official External sites app,
+  since Nextcloud compresses its pages so nginx can't add the tab.
 
 Next, in plans#35's order of work:
 
