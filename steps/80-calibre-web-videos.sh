@@ -15,12 +15,15 @@
 # - our own nginx file: /videos, and an internal location nginx streams its videos from.
 # It needs our Calibre-Web fork (calibreweb_repo_url in local_vars.yml, see README), which can
 # stream a second library's videos; with IIAB's own, the step says so and does nothing.
-# Settings: FAYA_CALIBRE_WEB_VIDEOS_URL (/videos), FAYA_CALIBRE_WEB_VIDEOS_PORT (8084).
+# Settings: FAYA_CALIBRE_WEB_VIDEOS_URL (/videos), FAYA_CALIBRE_WEB_VIDEOS_PORT (8084), and
+# FAYA_CALIBRE_WEB_VIDEOS_TITLE, the logo text at the top of its pages ("Calibre Videos"; empty
+# leaves it to Admin > Edit UI Configuration > Title). The step sets it again if it differs.
 # shellcheck shell=bash
 
 echo "Calibre-Web for videos:"
 cwv_url="${FAYA_CALIBRE_WEB_VIDEOS_URL:-/videos}"
 cwv_port="${FAYA_CALIBRE_WEB_VIDEOS_PORT:-8084}"
+cwv_title="${FAYA_CALIBRE_WEB_VIDEOS_TITLE-Calibre Videos}"
 cwv_home=/library/calibre-web-videos
 cwv_downloads=/library/downloads/calibre-web-videos
 cwv_unit=/etc/systemd/system/faya-spot-calibre-web-videos.service
@@ -163,7 +166,6 @@ try:
         db.execute("UPDATE user SET role = ?, sidebar_view = ? WHERE name = ?", (role, sidebar, name))
 except sqlite3.Error:
     pass
-db.execute("UPDATE settings SET config_calibre_web_title = 'Videos'")
 db.commit()
 PY
                 chown root:www-data "$cwv_home/config/app.db"
@@ -172,13 +174,15 @@ PY
                 cwv_changed=1
             fi
 
-            # The settings this step owns: its library, port, and log. Set again if they differ.
+            # The settings this step owns: its library, port, log, and title. Set again if they differ.
             if cwv_fixed="$("$cwv_python" - "$cwv_home/config/app.db" "$cwv_home" "$cwv_port" \
-                "/var/log/calibre-web-$cwv_name.log" <<'PY'
+                "/var/log/calibre-web-$cwv_name.log" "$cwv_title" <<'PY'
 import sqlite3, sys
 db = sqlite3.connect(sys.argv[1])
 want = {"config_calibre_dir": sys.argv[2], "config_port": int(sys.argv[3]),
         "config_external_port": int(sys.argv[3]), "config_logfile": sys.argv[4]}
+if sys.argv[5]:
+    want["config_calibre_web_title"] = sys.argv[5]
 have = dict(zip(want, db.execute("SELECT " + ", ".join(want) + " FROM settings").fetchone()))
 wrong = [k for k in want if have[k] != want[k]]
 if wrong:
