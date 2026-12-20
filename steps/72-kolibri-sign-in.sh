@@ -66,6 +66,22 @@ location = $ksi_prefix/.well-known/openid-configuration {
     proxy_set_header X-Script-Name   $ksi_prefix;
     proxy_pass http://127.0.0.1:$ksi_port;
 }
+
+# For programs on the box that send browsers to the addresses the discovery document names (Nextcloud):
+# the document as the box itself reaches Kolibri, with the two browser addresses made name-free, so
+# signing in works at whatever name people use (faya.spot, box.lan, faya.local), as with Calibre-Web.
+location = /faya-spot/kolibri-openid-configuration {
+    allow 127.0.0.1;
+    allow ::1;
+    deny all;
+    proxy_set_header Host            127.0.0.1:$ksi_port;
+    proxy_set_header Accept-Encoding "";
+    proxy_pass http://127.0.0.1:$ksi_port$ksi_prefix/.well-known/openid-configuration;
+    sub_filter_types application/json;
+    sub_filter_once off;
+    sub_filter '"authorization_endpoint": "http://127.0.0.1:$ksi_port$ksi_prefix/' '"authorization_endpoint": "$ksi_prefix/';
+    sub_filter '"end_session_endpoint": "http://127.0.0.1:$ksi_port$ksi_prefix/' '"end_session_endpoint": "$ksi_prefix/';
+}
 EOF
 
     if [[ -z $FAYA_ROOT ]]; then

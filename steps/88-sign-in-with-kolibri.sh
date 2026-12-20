@@ -6,10 +6,9 @@
 # - Calibre-Web for books (/books) and for videos (/videos): our fork's OpenID Connect sign-in,
 #   in each one's settings database (as Admin > Edit Basic Configuration would set it).
 # - Nextcloud: its official OpenID Connect app (user_oidc), from Nextcloud's app store, so it needs
-#   the internet the first time. Nextcloud reads Kolibri's discovery document at
-#   http://FAYA_SIGN_IN_WITH_KOLIBRI_ADDRESS/kolibri/ (faya.spot, which the box itself answers), so
-#   people are sent to Kolibri's sign-in page there: Nextcloud's "Log in with Kolibri" works where
-#   that name works (on the box's Wi-Fi). The app is allowed to work over the box's plain HTTP. A Kolibri account whose username is already a Nextcloud
+#   the internet the first time. It reads Kolibri's discovery document from the copy step 72's nginx
+#   file makes, whose browser addresses have no name in them, so signing in works at whatever name
+#   people use, as with Calibre-Web. The app is allowed to work over the box's plain HTTP. A Kolibri account whose username is already a Nextcloud
 #   account (like Admin) can't take it over: it can't sign in with Kolibri.
 # Each program gets its own client in Kolibri, with a random secret that only the box keeps
 # (/etc/faya-spot/kolibri-clients/), and its sign-in return addresses at every name in
@@ -22,7 +21,6 @@ echo "Sign in with Kolibri:"
 swk_before=$FAYA_CHANGED
 swk_apps=" ${FAYA_SIGN_IN_WITH_KOLIBRI_APPS-books videos nextcloud} "
 swk_hosts="${FAYA_SIGN_IN_WITH_KOLIBRI_HOSTS:-faya.spot box.lan faya.local}"
-swk_address="${FAYA_SIGN_IN_WITH_KOLIBRI_ADDRESS:-faya.spot}"
 swk_kolibri_home=/library/kolibri
 swk_secrets=/etc/faya-spot/kolibri-clients
 swk_state=/var/lib/faya-spot
@@ -251,7 +249,7 @@ if [[ -f $swk_occ ]]; then
                 swk_nc config:system:set user_oidc enrich_login_id_token_with_userinfo --value=true --type=boolean >/dev/null
                 FAYA_CHANGED=$((FAYA_CHANGED + 1))
             fi
-            swk_discovery="http://$swk_address/kolibri/.well-known/openid-configuration"
+            swk_discovery="http://127.0.0.1/faya-spot/kolibri-openid-configuration"
             swk_sig="$( { echo "$swk_discovery"; sha256sum "$swk_secrets/nextcloud" | cut -c1-16; echo v1; } | sha256sum | cut -c1-16)"
             if [[ "$(cat "$swk_nc_applied" 2>/dev/null)" != "$swk_sig" ]] \
                 || ! swk_nc user_oidc:providers --output=json 2>/dev/null | grep -q '"identifier": *"Kolibri"'; then
