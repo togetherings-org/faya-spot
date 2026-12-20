@@ -305,8 +305,13 @@ jobs:
           grep -q "proxy_pass http://127.0.0.1:3000;" "$FAYA_ROOT/etc/nginx/conf.d/faya-spot-home-button.conf"
           rm "$FAYA_ROOT/etc/nginx/conf.d/kiwix-nginx.conf"
           ./install.sh
-          # The link's name is checked.
+          # The tab's own name, written safely into the script.
           mkdir -p "$FAYA_ROOT/etc/faya-spot"
+          echo "FAYA_HOME_BUTTON_NAME='Back \"home\"'" > "$FAYA_ROOT/etc/faya-spot/settings.conf"
+          ./install.sh
+          grep -qF 'var LABEL = "Back \"home\"";' "$FAYA_ROOT/usr/local/share/faya-spot/home-button.js"
+          node --check "$FAYA_ROOT/usr/local/share/faya-spot/home-button.js"
+          # The link's name is checked.
           echo 'FAYA_HOME_LINK_NAME="a|b"' > "$FAYA_ROOT/etc/faya-spot/settings.conf"
           if ./install.sh; then echo "a | in the link's name should stop the recipe"; exit 1; fi
           rm "$FAYA_ROOT/etc/faya-spot/settings.conf"

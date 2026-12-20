@@ -1,11 +1,11 @@
 // faya-spot (github.com/togetherings-org/faya-spot): the Home button (plans#29).
 // nginx adds this script to every page the box serves (steps/85-home-button.sh). It draws a small
-// tab at the top centre that goes back to the home page, named by FAYA_HOME_LINK_NAME. It stays off the home page itself
+// tab at the top centre that goes back to the home page, named by FAYA_HOME_BUTTON_NAME. It stays off the home page itself
 // and out of frames (Kolibri shows lessons and games in frames), and is styled from here, so it
 // works within each app's own security rules.
 (function () {
   "use strict";
-  var LABEL = "Faya Home"; // the recipe writes FAYA_HOME_LINK_NAME here
+  var LABEL = "Faya Home"; // the recipe writes FAYA_HOME_BUTTON_NAME here
   if (window.top !== window.self) return;
   var path = window.location.pathname;
   if (path === "/" || path === "/home" || path.indexOf("/home/") === 0) return;

@@ -3,7 +3,7 @@
 # Apps have no way back to the home page except the browser's back button. IIAB sends every app
 # through one nginx server, and loads our nginx files inside it, so one file of ours tells nginx
 # to add our script (files/home-button.js) to the end of every page. The script draws a small
-# tab at the top centre, named like the menu links below. IIAB's files stay as they are.
+# tab at the top centre, named by FAYA_HOME_BUTTON_NAME ("Faya Home"). IIAB's files stay as they are.
 # - nginx can only change pages it gets uncompressed. Every app sends them that way except Kiwix,
 #   so our file also passes Kiwix's two top pages (its library and its reader) to Kiwix itself,
 #   asking for them uncompressed. Kiwix's articles show in a frame inside the reader, so they
@@ -20,6 +20,11 @@ if [[ ${#home_link_name} -gt 30 || $home_link_name == *[\|\"\\]* ]]; then
     echo "FAYA_HOME_LINK_NAME must be 30 characters or fewer, without | \" or \\." >&2
     exit 1
 fi
+home_button_name="${FAYA_HOME_BUTTON_NAME:-Faya Home}"
+if [[ ${#home_button_name} -gt 30 ]]; then
+    echo "FAYA_HOME_BUTTON_NAME must be 30 characters or fewer." >&2
+    exit 1
+fi
 home_script=/usr/local/share/faya-spot/home-button.js
 home_nginx=/etc/nginx/conf.d/faya-spot-home-button.conf
 home_nonce=/etc/nginx/sites-enabled/faya-spot-home-button-nonce.conf
@@ -27,14 +32,14 @@ home_nonce=/etc/nginx/sites-enabled/faya-spot-home-button-nonce.conf
 if step_enabled HOME_BUTTON; then
     home_changed=0
     # shellcheck disable=SC2154 # $here is install.sh's folder
-    # The script, with the link's name written in.
+    # The script, with the tab's name written in.
     if put_file "$home_script" 644 < <(python3 -c '
 import json, sys
 text = open(sys.argv[1]).read()
 line = "  var LABEL = \"Faya Home\";"
 assert line in text
 sys.stdout.write(text.replace(line, "  var LABEL = " + json.dumps(sys.argv[2]) + ";", 1))
-' "$here/files/home-button.js" "$home_link_name"); then home_changed=1; fi
+' "$here/files/home-button.js" "$home_button_name"); then home_changed=1; fi
     # Its version in the page's link, so browsers fetch it again whenever it changes.
     home_version="$(sha256sum "$FAYA_ROOT$home_script" | cut -c1-12)"
     # Kiwix's address on this box, from IIAB's Kiwix section (none if Kiwix isn't installed).

@@ -32,5 +32,5 @@
   session cookie, run from IIAB's installed Calibre-Web. IIAB's settings now install our Calibre-Web fork
   (`calibreweb_repo_url`), which the second instance needs.
 - A way back home from every app (plans#29): a "Faya Home" tab at the top centre of every app's pages,
-  Kiwix's included, and a link in the menus of Moodle, Kolibri, and Nextcloud, both named by one setting.
+  Kiwix's included, and a link in the menus of Moodle, Kolibri, and Nextcloud, each named by its own setting.
 - The two Calibre-Webs are titled "Calibre Books" and "Calibre Videos", each a setting.
