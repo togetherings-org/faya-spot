@@ -89,7 +89,8 @@ else
 fi
 
 # Nextcloud compresses its own pages, so nginx can't add the button there. Instead, Nextcloud's
-# official External sites app puts a "Home" link in Nextcloud's own menu and on its sign-in page.
+# official External sites app puts a "Home" link in Nextcloud's own menu (once signed in) and at
+# the foot of pages shared by link. Nextcloud's sign-in page has no place for one.
 # The step installs the app (from Nextcloud's app store, so it needs the internet the first
 # time) and adds its two links beside any sites an admin added; turning the step off takes ours out.
 home_occ=/library/www/nextcloud/occ
@@ -142,7 +143,7 @@ PY
             home_nc config:app:set external sites --value="$home_new" >/dev/null
             if [[ $home_want == on ]]; then
                 home_nc config:app:set external max_site --value="$(python3 -c 'import json,sys; print(max(map(int, json.loads(sys.argv[1]) or [0])))' "$home_new")" >/dev/null
-                echo "  Nextcloud: Home link in its menu and on its sign-in page"
+                echo "  Nextcloud: Home link in its menu and on shared pages"
             else
                 echo "  Nextcloud: took out its Home links"
             fi
