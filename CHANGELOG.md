@@ -37,4 +37,9 @@
 - Nextcloud's menu no longer shows Office, which can't open documents without a document server, and gains
   Talk (chat only: calls need HTTPS), Notes, Calendar, Contacts, Tables, and Forms, in a set order that starts
   with Faya Home and Files.
+- Kolibri as the box's sign-in provider (plans#25): its OpenID Connect plugin, its signing key, and nginx
+  fixes for its sign-in page and its discovery document (for testing on the Pi).
+- The Faya Home tab is on Nextcloud's pages too, shows who is signed in with a menu to sign out of the program
+  and Kolibri together, and signs a program out when the person signed in to Kolibri changes, signs out, or
+  times out unused.
 - The two Calibre-Webs are titled "Calibre Books" and "Calibre Videos", each a setting.
