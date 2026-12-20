@@ -55,7 +55,7 @@
   // Kolibri's answers: who is signed in there ({id: null} if nobody), or null if we can't tell.
   function kolibri(what, active, done) {
     var request = new XMLHttpRequest();
-    request.open("POST", KOLIBRI + "/faya-spot/" + what + "/");
+    request.open("POST", KOLIBRI + "/faya-spot/api/" + what + "/");
     request.setRequestHeader("X-Faya-Spot", "1");
     request.setRequestHeader("Content-Type", "application/x-www-form-urlencoded");
     request.onload = function () {

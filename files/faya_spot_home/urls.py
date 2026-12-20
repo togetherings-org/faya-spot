@@ -1,9 +1,9 @@
 """Who is signed in to Kolibri, for the Faya Home tab on the box's other pages (#13).
 
-- POST <Kolibri>/faya-spot/who/: {"id", "username", "full_name"} of the person signed in, or
+- POST <Kolibri>/faya-spot/api/who/: {"id", "username", "full_name"} of the person signed in, or
   {"id": null}. With active=1, it also counts as activity, so Kolibri's sign-in doesn't time out
   while someone is using another program on the box.
-- POST <Kolibri>/faya-spot/sign-out/: signs out of Kolibri.
+- POST <Kolibri>/faya-spot/api/sign-out/: signs out of Kolibri.
 
 Both answer only requests that carry the X-Faya-Spot header, which a page can only send to its own
 server (browsers ask first before sending it elsewhere), so other sites can't use them; that stands
