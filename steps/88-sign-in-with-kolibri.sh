@@ -9,7 +9,7 @@
 #   the internet the first time. Nextcloud reads Kolibri's discovery document at
 #   http://FAYA_SIGN_IN_WITH_KOLIBRI_ADDRESS/kolibri/ (faya.spot, which the box itself answers), so
 #   people are sent to Kolibri's sign-in page there: Nextcloud's "Log in with Kolibri" works where
-#   that name works (on the box's Wi-Fi). A Kolibri account whose username is already a Nextcloud
+#   that name works (on the box's Wi-Fi). The app is allowed to work over the box's plain HTTP. A Kolibri account whose username is already a Nextcloud
 #   account (like Admin) can't take it over: it can't sign in with Kolibri.
 # Each program gets its own client in Kolibri, with a random secret that only the box keeps
 # (/etc/faya-spot/kolibri-clients/), and its sign-in return addresses at every name in
@@ -235,6 +235,11 @@ if [[ -f $swk_occ ]]; then
                 swk_nc config:system:set allow_local_remote_servers --value=true --type=boolean >/dev/null
                 FAYA_CHANGED=$((FAYA_CHANGED + 1))
             fi
+            # The box serves plain HTTP: the app refuses it unless allowed.
+            if [[ "$(swk_nc config:app:get user_oidc allow_insecure_http 2>/dev/null || true)" != 1 ]]; then
+                swk_nc config:app:set user_oidc allow_insecure_http --value=1 --type=boolean --lazy >/dev/null
+                FAYA_CHANGED=$((FAYA_CHANGED + 1))
+            fi
             # A Kolibri account never takes over a Nextcloud account of the same name.
             if [[ "$(swk_nc config:system:get user_oidc soft_auto_provision 2>/dev/null || true)" != false ]]; then
                 swk_nc config:system:set user_oidc soft_auto_provision --value=false --type=boolean >/dev/null
@@ -271,6 +276,9 @@ if [[ -f $swk_occ ]]; then
             FAYA_CHANGED=$((FAYA_CHANGED + 1))
         fi
         rm -f "$swk_nc_applied"
+        if swk_nc config:app:get user_oidc allow_insecure_http >/dev/null 2>&1; then
+            swk_nc config:app:delete user_oidc allow_insecure_http >/dev/null 2>&1 || true
+        fi
         if [[ -f $swk_nc_added ]]; then
             swk_nc app:disable user_oidc >/dev/null 2>&1 || true
             rm -f "$swk_nc_added"
