@@ -75,7 +75,7 @@
     request.send(active ? "active=1" : "");
   }
 
-  var tab, label, nameButton, nameText, nameWord, nameWordText, menu, menuName, menuWhere;
+  var tab, label, nameButton, nameText, nameWord, nameWordText, menu, menuSignedIn, menuName, menuWhere, menuHere, menuOut;
 
   function draw() {
     if (!document.body || document.getElementById("faya-spot-home")) return;
@@ -198,7 +198,7 @@
       padding: "10px 12px", background: "#ffffff", color: "#202124", "border-radius": "8px",
       "box-shadow": "0 2px 10px rgba(0, 0, 0, 0.3)", "text-align": "left", font: "400 14px/1.4 " + FONT
     });
-    var signedIn = document.createElement("div");
+    var signedIn = menuSignedIn = document.createElement("div");
     signedIn.textContent = "Signed in as";
     css(signedIn, { color: "#5f6368", "font-size": "13px" });
     menuName = document.createElement("div");
@@ -214,9 +214,19 @@
       "border-radius": "6px", background: BLUE, color: "#ffffff", font: "600 14px/1.2 " + FONT, cursor: "pointer"
     });
     out.addEventListener("click", signOutEverywhere);
+    menuOut = out;
+    // Signed in to Kolibri but not to this program: a link to sign in here with that account.
+    menuHere = document.createElement("a");
+    menuHere.setAttribute("role", "menuitem");
+    menuHere.textContent = "Sign in here with Kolibri";
+    css(menuHere, {
+      display: "none", "margin-top": "10px", padding: "6px 10px", "border-radius": "6px", "text-align": "center",
+      background: BLUE, color: "#ffffff", font: "600 14px/1.2 " + FONT, "text-decoration": "none"
+    });
     menu.appendChild(signedIn);
     menu.appendChild(menuName);
     menu.appendChild(menuWhere);
+    menu.appendChild(menuHere);
     menu.appendChild(out);
     menu.addEventListener("click", function (event) { event.stopPropagation(); });
     tab.appendChild(menu);
@@ -232,9 +242,38 @@
     nameButton.setAttribute("aria-expanded", open ? "true" : "false");
   }
 
-  // Show who is signed in: the program's own account, or else Kolibri's.
+  // This program's "Sign in with Kolibri" address, if it has one: a link on the page, Nextcloud's
+  // sign-in choices, or Calibre-Web's (when its page links to its own sign-in page).
+  function kolibriSignIn() {
+    var links = document.querySelectorAll("a[href]");
+    for (var i = 0; i < links.length; i++) {
+      if (/\/login\/oidc(\?|$)|\/user_oidc\/login\//.test(links[i].getAttribute("href"))) return links[i].href;
+    }
+    var choices = document.getElementById("initial-state-core-alternativeLogins");
+    if (choices) {
+      try {
+        var list = JSON.parse(window.atob(choices.value));
+        for (var j = 0; j < list.length; j++) {
+          if (/kolibri/i.test(list[j].name) && list[j].href) return list[j].href;
+        }
+      } catch (e) { /* not what we expect */ }
+    }
+    for (var k = 0; k < links.length; k++) {
+      var href = links[k].getAttribute("href").split("?")[0];
+      if (href === area + "/login" && document.getElementById("top_user")) { // Calibre-Web, browsing unsigned
+        return area + "/login/oidc?next=" + encodeURIComponent(window.location.pathname + window.location.search);
+      }
+    }
+    return "";
+  }
+
+  // Show who is signed in: the program's own account (with Kolibri's full name when it's the same
+  // person, since Calibre-Web only knows usernames), or else Kolibri's.
   function showName(prog, person) {
-    var name = prog && prog.name ? prog.name : person && person.id ? person.full_name || person.username : "";
+    var kolibriName = person && person.id ? person.full_name || person.username : "";
+    var same = prog && prog.user && person && person.id && person.username &&
+      String(prog.user).toLowerCase() === String(person.username).toLowerCase();
+    var name = prog && prog.name ? (same ? kolibriName : prog.name) : kolibriName;
     if (!name) {
       if (nameButton) { css(nameButton, { display: "none" }); showMenu(false); }
       if (onHome) css(tab, { display: "none" });
@@ -247,9 +286,16 @@
     var first = Array.from(name.trim().split(/\s+/)[0] || name);
     nameWordText.textContent = first.length > FIRST_NAME_MAX ? first.slice(0, FIRST_NAME_MAX - 1).join("") + "\u2026" : first.join("");
     narrow();
-    nameButton.setAttribute("aria-label", "Signed in as " + name);
+    var onlyKolibri = !prog && !onKolibri && !onHome;
+    nameButton.setAttribute("aria-label", (onlyKolibri ? "Signed in to Kolibri as " : "Signed in as ") + name);
     menuName.textContent = name;
-    menuWhere.textContent = prog || onKolibri || onHome ? "" : "in Kolibri";
+    var here = onlyKolibri ? kolibriSignIn() : "";
+    menuSignedIn.textContent = onlyKolibri ? "Signed in to Kolibri as" : "Signed in as";
+    menuWhere.textContent = "";
+    if (here) menuHere.href = here;
+    css(menuHere, { display: here ? "block" : "none" });
+    // Beside the sign-in link, Sign out is the second choice.
+    css(menuOut, here ? { background: "transparent", color: BLUE, border: "1px solid " + BLUE } : { background: BLUE, color: "#ffffff", border: "0" });
   }
 
   // Sign out of Kolibri, then of the page's program, which ends on its own sign-in page.

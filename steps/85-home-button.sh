@@ -27,7 +27,7 @@ if [[ ${#home_button_name} -gt 30 ]]; then
 fi
 # Where the tab sits on each app's pages: "app=left:N" or "app=right:N" (N in % or px), the app being
 # the first part of its address (nextcloud, books, videos, moodle, kolibri...); the centre otherwise.
-home_positions="${FAYA_HOME_BUTTON_POSITIONS-}"
+home_positions="${FAYA_HOME_BUTTON_POSITIONS-nextcloud=right:10%}"
 for home_pos in $home_positions; do
     if ! [[ $home_pos =~ ^[a-z0-9_-]+=(left|right):[0-9]+(\.[0-9]+)?(%|px)$ ]]; then
         echo "FAYA_HOME_BUTTON_POSITIONS: \"$home_pos\" isn't like nextcloud=right:20% or moodle=left:120px." >&2
