@@ -270,6 +270,7 @@ jobs:
         run: |
           test -f "$FAYA_ROOT/usr/local/share/faya-spot/home-button.js"
           node --check "$FAYA_ROOT/usr/local/share/faya-spot/home-button.js"
+          grep -q 'var LABEL = "Faya Home";' "$FAYA_ROOT/usr/local/share/faya-spot/home-button.js"
           # Behind a real nginx, with the nonce map at http level as on the box, and a stand-in app.
           rm -f web/conf.d/*.conf
           sed "s|/usr/local/share/faya-spot/|$FAYA_ROOT/usr/local/share/faya-spot/|" \

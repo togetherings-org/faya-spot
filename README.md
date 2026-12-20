@@ -76,10 +76,10 @@ Done:
   with Kolibri or another OpenID Connect provider. Turning the step off keeps the library. Its title is
   "Calibre Videos" (`FAYA_CALIBRE_WEB_VIDEOS_TITLE`).
 - `85-home-button.sh` ([plans#29](https://github.com/togetherings-org/plans/issues/29)): a way back to the
-  home page from every app. nginx adds our small script to every page, which draws a "Home" tab at the top
-  centre (not inside frames, so not in each Kolibri lesson). Kiwix's library and reader get it too: our nginx
-  file asks Kiwix for those two pages uncompressed. Apps with a menu also get a link in it, named
-  "Faya Home" (`FAYA_HOME_LINK_NAME`): Moodle's top menu (its own setting), Kolibri's side menu (a tiny
+  home page from every app. nginx adds our small script to every page, which draws a "Faya Home" tab at the
+  top centre (not inside frames, so not in each Kolibri lesson). Kiwix's library and reader get it too: our nginx
+  file asks Kiwix for those two pages uncompressed. Apps with a menu also get a link in it, with the same
+  name (`FAYA_HOME_LINK_NAME`): Moodle's top menu (its own setting), Kolibri's side menu (a tiny
   plugin of ours, `files/faya_spot_home`), and Nextcloud's menu, through its official External sites app,
   since Nextcloud compresses its pages so nginx can't add the tab.
 

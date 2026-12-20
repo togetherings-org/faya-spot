@@ -3,7 +3,7 @@
 # Apps have no way back to the home page except the browser's back button. IIAB sends every app
 # through one nginx server, and loads our nginx files inside it, so one file of ours tells nginx
 # to add our script (files/home-button.js) to the end of every page. The script draws a small
-# "Home" tab at the top centre. IIAB's files stay as they are.
+# tab at the top centre, named like the menu links below. IIAB's files stay as they are.
 # - nginx can only change pages it gets uncompressed. Every app sends them that way except Kiwix,
 #   so our file also passes Kiwix's two top pages (its library and its reader) to Kiwix itself,
 #   asking for them uncompressed. Kiwix's articles show in a frame inside the reader, so they
@@ -27,7 +27,14 @@ home_nonce=/etc/nginx/sites-enabled/faya-spot-home-button-nonce.conf
 if step_enabled HOME_BUTTON; then
     home_changed=0
     # shellcheck disable=SC2154 # $here is install.sh's folder
-    if put_file "$home_script" 644 < "$here/files/home-button.js"; then home_changed=1; fi
+    # The script, with the link's name written in.
+    if put_file "$home_script" 644 < <(python3 -c '
+import json, sys
+text = open(sys.argv[1]).read()
+line = "  var LABEL = \"Faya Home\";"
+assert line in text
+sys.stdout.write(text.replace(line, "  var LABEL = " + json.dumps(sys.argv[2]) + ";", 1))
+' "$here/files/home-button.js" "$home_link_name"); then home_changed=1; fi
     # Kiwix's address on this box, from IIAB's Kiwix section (none if Kiwix isn't installed).
     home_kiwix="$(sed -n 's|^[[:space:]]*proxy_pass \(http://127\.0\.0\.1:[0-9]*\);.*|\1|p' \
         "$FAYA_ROOT/etc/nginx/conf.d/kiwix-nginx.conf" 2>/dev/null | head -n 1)"
