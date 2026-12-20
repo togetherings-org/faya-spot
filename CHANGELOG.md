@@ -40,6 +40,7 @@
   unused. On the home page it shows only the account menu, and its place on each app's pages is a setting
   (Nextcloud's: 10% from the right). On Calibre-Web's and Nextcloud's sign-in pages, "Sign in with Kolibri"
   comes first, and the name and password form folds away under "Sign in as an admin".
+  The toolbar leaves Maps' map files alone (nginx now knows their type), so the map shows again.
 - The plan and the recipe's task issues now live in this repository (#18), and the notes link to them.
 - Nextcloud's menu no longer shows Office, which can't open documents without a document server, and gains
   Talk (chat only: calls need HTTPS), Notes, Calendar, Contacts, Tables, and Forms, in a set order that starts

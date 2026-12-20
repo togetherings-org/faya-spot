@@ -278,8 +278,13 @@ jobs:
           chmod -R a+rX /tmp/faya-share
           sed "s|/usr/local/share/faya-spot/|/tmp/faya-share/|" \
             "$FAYA_ROOT/etc/nginx/conf.d/faya-spot-box-toolbar.conf" > web/conf.d/home.conf
-          sed -i "s|include $PWD/web/server.conf;|include $FAYA_ROOT/etc/nginx/sites-enabled/faya-spot-box-toolbar-nonce.conf;\n    include $PWD/web/server.conf;|" web/nginx.conf
+          # Like IIAB's nginx.conf: the usual file types, and a page for any type nginx doesn't know.
+          sed -i "s|include $PWD/web/server.conf;|include /etc/nginx/mime.types;\n    default_type text/html;\n    include $FAYA_ROOT/etc/nginx/sites-enabled/faya-spot-box-toolbar-nonce.conf;\n    include $PWD/web/server.conf;|" web/nginx.conf
           printf 'location /app/ {\n    proxy_pass http://127.0.0.1:8085;\n}\n' > web/conf.d/app.conf
+          # A map file and a style sheet, as Maps and the apps serve them.
+          mkdir -p /tmp/faya-maps && head -c 4096 /dev/urandom > /tmp/faya-maps/world.pmtiles
+          echo "body { color: black; }" > /tmp/faya-maps/style.css && chmod -R a+rX /tmp/faya-maps
+          printf 'location /maps/ {\n    alias /tmp/faya-maps/;\n}\n' > web/conf.d/maps.conf
           cat > app.py <<'EOF'
           from http.server import BaseHTTPRequestHandler, HTTPServer
           class Handler(BaseHTTPRequestHandler):
@@ -297,6 +302,14 @@ jobs:
           sudo nginx -c "$PWD/web/nginx.conf"
           curl -s -H 'Host: faya.spot' http://127.0.0.1:8080/app/ | grep -qE '<script src="/faya-spot/box-toolbar.js\?v=[0-9a-f]{12}" nonce="abc123\+/=" defer></script></body>'
           test "$(curl -s -o /dev/null -w '%{http_code}' -H 'Host: faya.spot' http://127.0.0.1:8080/faya-spot/box-toolbar.js)" = 200
+          # Maps' map files are left alone: the map reads them by byte ranges, with their size.
+          tiles="$(curl -s -o /dev/null -D - -H 'Host: faya.spot' -H 'Range: bytes=0-15' http://127.0.0.1:8080/maps/world.pmtiles | tr -d '\r')"
+          echo "$tiles"
+          grep -q '^HTTP/1.1 206' <<<"$tiles"
+          grep -qi '^Content-Length: 16$' <<<"$tiles"
+          grep -qi '^Content-Range: bytes 0-15/4096$' <<<"$tiles"
+          # Naming that type adds to nginx's list of types, rather than replacing it.
+          test "$(curl -s -o /dev/null -w '%{content_type}' -H 'Host: faya.spot' http://127.0.0.1:8080/maps/style.css)" = text/css
           sudo nginx -s stop -c "$PWD/web/nginx.conf"
           kill %1
           # Kiwix's two top pages, only where IIAB's Kiwix section is there.
