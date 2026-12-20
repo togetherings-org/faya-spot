@@ -273,7 +273,10 @@ jobs:
           grep -q 'var LABEL = "Faya Home";' "$FAYA_ROOT/usr/local/share/faya-spot/home-button.js"
           # Behind a real nginx, with the nonce map at http level as on the box, and a stand-in app.
           rm -f web/conf.d/*.conf
-          sed "s|/usr/local/share/faya-spot/|$FAYA_ROOT/usr/local/share/faya-spot/|" \
+          # nginx's workers can't read the runner's home folder, so the script goes in /tmp for them.
+          mkdir -p /tmp/faya-share && cp "$FAYA_ROOT/usr/local/share/faya-spot/home-button.js" /tmp/faya-share/
+          chmod -R a+rX /tmp/faya-share
+          sed "s|/usr/local/share/faya-spot/|/tmp/faya-share/|" \
             "$FAYA_ROOT/etc/nginx/conf.d/faya-spot-home-button.conf" > web/conf.d/home.conf
           sed -i "s|include $PWD/web/server.conf;|include $FAYA_ROOT/etc/nginx/sites-enabled/faya-spot-home-button-nonce.conf;\n    include $PWD/web/server.conf;|" web/nginx.conf
           printf 'location /app/ {\n    proxy_pass http://127.0.0.1:8085;\n}\n' > web/conf.d/app.conf
@@ -290,7 +293,6 @@ jobs:
           EOF
           python3 app.py &
           sleep 1
-          chmod -R a+rX "$FAYA_ROOT/usr/local/share/faya-spot"
           sudo nginx -t -c "$PWD/web/nginx.conf"
           sudo nginx -c "$PWD/web/nginx.conf"
           curl -s -H 'Host: faya.spot' http://127.0.0.1:8080/app/ | grep -qE '<script src="/faya-spot/home-button.js\?v=[0-9a-f]{12}" nonce="abc123\+/=" defer></script></body>'
