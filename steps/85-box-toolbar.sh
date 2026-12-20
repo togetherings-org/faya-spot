@@ -112,6 +112,13 @@ map $sent_http_content_security_policy $faya_spot_nonce {
     default "";
     "~nonce-(?<faya_spot_n>[A-Za-z0-9+/=_-]+)" $faya_spot_n;
 }
+
+# Our script is added only to pages (text/html), and nginx calls a file of a type it doesn't know
+# a page. Maps' map files (.pmtiles) are one: treated as pages, they lose the byte ranges and
+# size the map needs, and the map stays blank. Naming their type keeps them out.
+types {
+    application/vnd.pmtiles pmtiles;
+}
 EOF
     then
         home_changed=1
