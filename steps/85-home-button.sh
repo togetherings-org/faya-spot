@@ -44,7 +44,7 @@ sys.stdout.write(text.replace(line, "  var LABEL = " + json.dumps(sys.argv[2]) +
     home_version="$(sha256sum "$FAYA_ROOT$home_script" | cut -c1-12)"
     # Kiwix's address on this box, from IIAB's Kiwix section (none if Kiwix isn't installed).
     home_kiwix="$(sed -n 's|^[[:space:]]*proxy_pass \(http://127\.0\.0\.1:[0-9]*\);.*|\1|p' \
-        "$FAYA_ROOT/etc/nginx/conf.d/kiwix-nginx.conf" 2>/dev/null | head -n 1)"
+        "$FAYA_ROOT/etc/nginx/conf.d/kiwix-nginx.conf" 2>/dev/null | head -n 1 || true)"
     home_kiwix_section=""
     if [[ -n $home_kiwix ]]; then
         for page in /kiwix/ /kiwix/viewer; do
