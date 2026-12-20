@@ -62,7 +62,7 @@ swk_uris() {
 
 if [[ -n $FAYA_ROOT ]]; then
     echo "  (test mode: no programs to change)"
-    return 0 2>/dev/null || true
+    return 0
 fi
 if [[ $swk_provider -eq 0 ]] && step_enabled SIGN_IN_WITH_KOLIBRI; then
     echo "  Kolibri isn't a sign-in provider here (FAYA_KOLIBRI_SIGN_IN): turning it off in the programs"

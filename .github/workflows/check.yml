@@ -372,12 +372,15 @@ jobs:
           sudo nginx -c "$PWD/web/nginx.conf"
           get() { curl -s -o /dev/null -w '%{http_code} %{redirect_url}' -H "Host: $1" "http://127.0.0.1:8080$2"; }
           # The provider's sign-in address, sent on to Kolibri's sign-in page with the return address whole.
-          test "$(get faya.spot '/user/?next=/a%26b')" = "302 http://faya.spot/kolibri/auth/?next=/a%26b"
+          # (nginx adds the test server's port to the address.)
+          user="$(get faya.spot '/user/?next=/a%26b')"; echo "/user/: $user"
+          [[ $user =~ ^302\ http://faya\.spot(:8080)?/kolibri/auth/\?next=/a%26b$ ]]
           # The discovery document at the public address, past IIAB's rule against paths with /.
           curl -s -H 'Host: faya.spot' http://127.0.0.1:8080/kolibri/.well-known/openid-configuration \
             | grep -qF '"issuer": "http://faya.spot/kolibri"'
           # The box's own copy: as the box reaches Kolibri, with the browser addresses made name-free.
           doc="$(curl -s -H 'Host: faya.spot' http://127.0.0.1:8080/faya-spot/kolibri-openid-configuration)"
+          echo "copy: $doc"
           grep -qF '"issuer": "http://127.0.0.1:8009/kolibri"' <<< "$doc"
           grep -qF '"authorization_endpoint": "/kolibri/oidc_provider/authorize"' <<< "$doc"
           grep -qF '"end_session_endpoint": "/kolibri/oidc_provider/end-session"' <<< "$doc"
