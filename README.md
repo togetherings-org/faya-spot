@@ -82,6 +82,9 @@ Done:
   menu also get a link in it, also "Faya Home" by default (`FAYA_HOME_LINK_NAME`): Moodle's top menu (its own setting), Kolibri's side menu (a tiny
   plugin of ours, `files/faya_spot_home`), and Nextcloud's menu, through its official External sites app,
   since Nextcloud compresses its pages so nginx can't add the tab.
+- `87-nextcloud-apps.sh` (plans#29): Nextcloud's menu loses apps that can't work on the box, with
+  Nextcloud's own command: Office, which is only an overview page without a document server (Collabora
+  Online or ONLYOFFICE) that IIAB doesn't install. The list is a setting (`FAYA_NEXTCLOUD_HIDE_APPS`).
 
 Next, in plans#35's order of work:
 
