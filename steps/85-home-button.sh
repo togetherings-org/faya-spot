@@ -35,6 +35,8 @@ line = "  var LABEL = \"Faya Home\";"
 assert line in text
 sys.stdout.write(text.replace(line, "  var LABEL = " + json.dumps(sys.argv[2]) + ";", 1))
 ' "$here/files/home-button.js" "$home_link_name"); then home_changed=1; fi
+    # Its version in the page's link, so browsers fetch it again whenever it changes.
+    home_version="$(sha256sum "$FAYA_ROOT$home_script" | cut -c1-12)"
     # Kiwix's address on this box, from IIAB's Kiwix section (none if Kiwix isn't installed).
     home_kiwix="$(sed -n 's|^[[:space:]]*proxy_pass \(http://127\.0\.0\.1:[0-9]*\);.*|\1|p' \
         "$FAYA_ROOT/etc/nginx/conf.d/kiwix-nginx.conf" 2>/dev/null | head -n 1)"
@@ -75,7 +77,7 @@ EOF
     if put_file "$home_nginx" 644 <<EOF
 # faya-spot (github.com/togetherings-org/faya-spot): written by install.sh, don't edit.
 # The Home button (plans#29): our script at the end of every page in this server.
-sub_filter '</body>' '<script src="/faya-spot/home-button.js" nonce="\$faya_spot_nonce" defer></script></body>';
+sub_filter '</body>' '<script src="/faya-spot/home-button.js?v=$home_version" nonce="\$faya_spot_nonce" defer></script></body>';
 sub_filter_once on;
 
 location = /faya-spot/home-button.js {

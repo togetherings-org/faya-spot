@@ -293,7 +293,7 @@ jobs:
           chmod -R a+rX "$FAYA_ROOT/usr/local/share/faya-spot"
           sudo nginx -t -c "$PWD/web/nginx.conf"
           sudo nginx -c "$PWD/web/nginx.conf"
-          curl -s -H 'Host: faya.spot' http://127.0.0.1:8080/app/ | grep -qF '<script src="/faya-spot/home-button.js" nonce="abc123+/=" defer></script></body>'
+          curl -s -H 'Host: faya.spot' http://127.0.0.1:8080/app/ | grep -qE '<script src="/faya-spot/home-button.js\?v=[0-9a-f]{12}" nonce="abc123\+/=" defer></script></body>'
           test "$(curl -s -o /dev/null -w '%{http_code}' -H 'Host: faya.spot' http://127.0.0.1:8080/faya-spot/home-button.js)" = 200
           sudo nginx -s stop -c "$PWD/web/nginx.conf"
           kill %1
