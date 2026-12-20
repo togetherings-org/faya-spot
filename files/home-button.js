@@ -206,7 +206,7 @@
     menu = document.createElement("div");
     menu.setAttribute("role", "menu");
     css(menu, {
-      display: "none", position: "absolute", top: "100%", right: "0", "margin-top": "4px", "min-width": "12em",
+      display: "none", position: "absolute", top: "100%", right: "0", "margin-top": "4px", "min-width": "15em",
       padding: "10px 12px", background: "#ffffff", color: "#202124", "border-radius": "8px",
       "box-shadow": "0 2px 10px rgba(0, 0, 0, 0.3)", "text-align": "left", font: "400 14px/1.4 " + FONT,
       "max-height": "calc(100vh - 40px)", "overflow-y": "auto"
@@ -234,7 +234,7 @@
     menuHere.textContent = "Sign in here with Kolibri";
     css(menuHere, {
       display: "none", "margin-top": "10px", padding: "6px 10px", "border-radius": "6px", "text-align": "center",
-      background: BLUE, color: "#ffffff", font: "600 14px/1.2 " + FONT, "text-decoration": "none"
+      background: BLUE, color: "#ffffff", font: "600 14px/1.2 " + FONT, "text-decoration": "none", "white-space": "nowrap"
     });
     menuApps = document.createElement("div");
     css(menuApps, { display: "none" });
@@ -484,6 +484,7 @@
       drop = [alt.closest(".login-box__alternative-logins")];
       var h = form.querySelector(".login-form__headline");
       heading = h ? h.textContent.trim() : "";
+      drop.push(h); // the panel shows it
     } else {
       var cw = document.getElementById("oidc_login"); // Calibre-Web
       if (!cw || !form.contains(cw)) return;
