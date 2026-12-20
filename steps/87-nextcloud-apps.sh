@@ -33,7 +33,8 @@ else
     nca_changed=0
     # Back on: apps this step turned off that are no longer to be hidden.
     if [[ -f $nca_saved ]]; then
-        for app in $(cat "$nca_saved"); do
+        mapfile -t nca_saved_apps < "$nca_saved"
+        for app in "${nca_saved_apps[@]}"; do
             if [[ $nca_want != *" $app "* ]]; then
                 nca app:enable "$app" >/dev/null 2>&1 && echo "  turned $app back on"
                 sed -i "/^$app\$/d" "$nca_saved"
