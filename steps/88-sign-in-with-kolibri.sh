@@ -238,11 +238,17 @@ if [[ -f $swk_occ ]]; then
             # The box serves plain HTTP: the app refuses it unless allowed.
             if [[ "$(swk_nc config:app:get user_oidc allow_insecure_http 2>/dev/null || true)" != 1 ]]; then
                 swk_nc config:app:set user_oidc allow_insecure_http --value=1 --type=boolean --lazy >/dev/null
+                echo "  Nextcloud: its sign-in app may use the box's plain HTTP"
                 FAYA_CHANGED=$((FAYA_CHANGED + 1))
             fi
             # A Kolibri account never takes over a Nextcloud account of the same name.
             if [[ "$(swk_nc config:system:get user_oidc soft_auto_provision 2>/dev/null || true)" != false ]]; then
                 swk_nc config:system:set user_oidc soft_auto_provision --value=false --type=boolean >/dev/null
+                FAYA_CHANGED=$((FAYA_CHANGED + 1))
+            fi
+            # Kolibri puts people's usernames and names in its user info, not in the sign-in token.
+            if [[ "$(swk_nc config:system:get user_oidc enrich_login_id_token_with_userinfo 2>/dev/null || true)" != true ]]; then
+                swk_nc config:system:set user_oidc enrich_login_id_token_with_userinfo --value=true --type=boolean >/dev/null
                 FAYA_CHANGED=$((FAYA_CHANGED + 1))
             fi
             swk_discovery="http://$swk_address/kolibri/.well-known/openid-configuration"
