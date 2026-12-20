@@ -35,5 +35,6 @@
   Kiwix's included, and a link in the menus of Moodle, Kolibri, and Nextcloud, each named by its own setting.
 - The plan and the recipe's task issues now live in this repository (#18), and the notes link to them.
 - Nextcloud's menu no longer shows Office, which can't open documents without a document server, and gains
-  Notes, Calendar, Contacts, Tables, and Forms, in a set order that starts with Faya Home and Files.
+  Talk (chat only: calls need HTTPS), Notes, Calendar, Contacts, Tables, and Forms, in a set order that starts
+  with Faya Home and Files.
 - The two Calibre-Webs are titled "Calibre Books" and "Calibre Videos", each a setting.

@@ -11,9 +11,13 @@
 #   ids in order, with faya_home for the Home link of 85-home-button.sh. Nextcloud keeps a menu order
 #   per account only, so a timer gives it to new accounts too, every 15 minutes
 #   (files/nextcloud-app-order.php). People can still arrange their own menus, and those are kept.
+# - Talk (spreed): chat works over the box's plain HTTP, but browsers only allow the camera and
+#   microphone on HTTPS pages, so calls would fail. FAYA_NEXTCLOUD_TALK_CALLS=no (the default) sets
+#   Talk's "who can start a call" to nobody; yes (or the step off) puts back the value it found.
 # Turning the step off (or taking an app out of a setting) undoes what it did: the apps it hid come
 # back, the apps it added are turned off, and accounts with our order go back to Nextcloud's.
-# What it did is kept in /var/lib/faya-spot/nextcloud-hidden-apps and nextcloud-added-apps.
+# What it did is kept in /var/lib/faya-spot/nextcloud-hidden-apps, nextcloud-added-apps, and
+# nextcloud-talk-start-calls.
 # shellcheck shell=bash disable=SC2154 # $here is install.sh's folder
 
 echo "Nextcloud's apps:"
@@ -25,8 +29,14 @@ nca_script=/usr/local/share/faya-spot/nextcloud-app-order.php
 nca_order_file=/etc/faya-spot/nextcloud-app-order.json
 nca_unit=/etc/systemd/system/faya-spot-nextcloud-app-order
 nca_hide="${FAYA_NEXTCLOUD_HIDE_APPS-office}"
-nca_add="${FAYA_NEXTCLOUD_ADD_APPS-text notes calendar contacts tables forms}"
-nca_order="${FAYA_NEXTCLOUD_APP_ORDER-faya_home files photos notes calendar contacts tables forms activity dashboard}"
+nca_add="${FAYA_NEXTCLOUD_ADD_APPS-text spreed notes calendar contacts tables forms}"
+nca_order="${FAYA_NEXTCLOUD_APP_ORDER-faya_home files spreed photos notes calendar contacts tables forms activity dashboard}"
+nca_talk_saved=/var/lib/faya-spot/nextcloud-talk-start-calls
+nca_talk_calls="${FAYA_NEXTCLOUD_TALK_CALLS:-no}"
+if [[ ! $nca_talk_calls =~ ^(yes|no)$ ]]; then
+    echo "FAYA_NEXTCLOUD_TALK_CALLS must be yes or no." >&2
+    exit 1
+fi
 
 for app in $nca_hide $nca_add $nca_order; do
     if [[ ! $app =~ ^[a-z0-9_]+$ ]]; then
@@ -122,6 +132,32 @@ else
             nca_changed=1
         fi
     done
+
+    # Talk's calls: off (nobody may start one) unless wanted; the value found first is kept.
+    nca_enabled_now=" $(nca app:list --enabled --output=json 2>/dev/null \
+        | python3 -c 'import json, sys; print(" ".join(json.load(sys.stdin).get("enabled", {})))' || true) "
+    if step_enabled NEXTCLOUD_APPS && [[ $nca_talk_calls == no && $nca_enabled_now == *" spreed "* ]]; then
+        nca_calls="$(nca config:app:get spreed start_calls 2>/dev/null || true)"
+        if [[ $nca_calls != 3 ]]; then
+            if [[ ! -f $nca_talk_saved ]]; then
+                mkdir -p "$(dirname "$nca_talk_saved")"
+                echo "${nca_calls:-unset}" > "$nca_talk_saved"
+            fi
+            nca config:app:set spreed start_calls --value=3 >/dev/null
+            echo "  turned off calls in Talk"
+            nca_changed=1
+        fi
+    elif [[ -f $nca_talk_saved ]]; then
+        nca_calls_before="$(cat "$nca_talk_saved")"
+        if [[ $nca_calls_before == unset ]]; then
+            nca config:app:delete spreed start_calls >/dev/null 2>&1 || true
+        else
+            nca config:app:set spreed start_calls --value="$nca_calls_before" >/dev/null 2>&1 || true
+        fi
+        rm -f "$nca_talk_saved"
+        echo "  put back Talk's calls setting"
+        nca_changed=1
+    fi
 
     # The menu order: ids for each account's "apporder", with our Home link's id for faya_home.
     nca_home_id="$(nca config:app:get external sites 2>/dev/null | python3 -c '

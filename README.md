@@ -85,9 +85,11 @@ Done:
 - `87-nextcloud-apps.sh` (#13): Nextcloud's apps, with Nextcloud's own commands.
   - Turns off apps that can't work on the box (`FAYA_NEXTCLOUD_HIDE_APPS`): Office, which is only an
     overview page without a document server (Collabora Online or ONLYOFFICE) that IIAB doesn't install.
-  - Adds light apps that work offline (`FAYA_NEXTCLOUD_ADD_APPS`): Text, Notes, Calendar, Contacts,
-    Tables, and Forms, from Nextcloud's app store, so the internet is needed the first time.
-  - Orders the menu (`FAYA_NEXTCLOUD_APP_ORDER`): Faya Home, Files, Photos, Notes, Calendar, Contacts,
+  - Adds light apps that work offline (`FAYA_NEXTCLOUD_ADD_APPS`): Text, Talk, Notes, Calendar,
+    Contacts, Tables, and Forms, from Nextcloud's app store, so the internet is needed the first time.
+  - Turns off calls in Talk (`FAYA_NEXTCLOUD_TALK_CALLS`): its chat works over the box's plain HTTP, but
+    browsers only allow the camera and microphone on HTTPS pages, so calls would fail.
+  - Orders the menu (`FAYA_NEXTCLOUD_APP_ORDER`): Faya Home, Files, Talk, Photos, Notes, Calendar, Contacts,
     Tables, Forms, Activity, and Dashboard. Nextcloud keeps a menu order for each account only, so a
     timer of ours (`files/nextcloud-app-order.php`, every 15 minutes) gives it to new accounts too.
     Accounts that arranged their own menu keep it, and people still land on Files after signing in.
