@@ -6,7 +6,7 @@ looks for (build/faya_spot_home.side_nav_stats.json), so it needs no build step.
 and address are in link.json, written by faya-spot's recipe. If a future Kolibri changes how menu
 entries work, the script does nothing.
 
-It also tells the Faya Home tab on other programs' pages who is signed in to Kolibri, and signs
+It also tells the box toolbar on other programs' pages who is signed in to Kolibri, and signs
 out of Kolibri from there (urls.py), since Kolibri's own session address needs a token those pages
 can't read.
 """

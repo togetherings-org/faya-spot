@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-# faya-spot (github.com/togetherings-org/faya-spot): used by steps/85-home-button.sh.
+# faya-spot (github.com/togetherings-org/faya-spot): used by steps/85-box-toolbar.sh.
 # Prints an nginx section that serves Nextcloud's pages (/nextcloud/index.php...) as IIAB's Nextcloud
-# section does, but asks Nextcloud for them uncompressed, so nginx can add the Home button's script
+# section does, but asks Nextcloud for them uncompressed, so nginx can add the box toolbar's script
 # and then compress them itself. It's built from IIAB's own section each time the recipe runs, so it
 # follows IIAB's changes. Prints nothing if IIAB's section isn't what we expect.
 import re
@@ -40,7 +40,7 @@ if not php or not any(l.startswith("fastcgi_pass ") for l in php):
     sys.exit(0)
 
 print("# Nextcloud's pages, served as IIAB's Nextcloud section serves them (copied from it by the recipe),")
-print("# but asked for uncompressed so the Home button's script can be added; nginx compresses them.")
+print("# but asked for uncompressed so the box toolbar's script can be added; nginx compresses them.")
 print("location ^~ /nextcloud/index.php {")
 for l in outer + php:
     print("    " + l)

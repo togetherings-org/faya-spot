@@ -75,13 +75,23 @@ Done:
   which `local_vars.example.yml` has IIAB install (`calibreweb_repo_url`); the fork can also sign people in
   with Kolibri or another OpenID Connect provider. Turning the step off keeps the library. Its title is
   "Calibre Videos" (`FAYA_CALIBRE_WEB_VIDEOS_TITLE`).
-- `85-home-button.sh` ([#13](https://github.com/togetherings-org/faya-spot/issues/13)): a way back to the
-  home page from every app. nginx adds our small script to every page, which draws a "Faya Home" tab at the
-  top centre (not inside frames, so not in each Kolibri lesson). Kiwix's library and reader get it too: our nginx
-  file asks Kiwix for those two pages uncompressed (the tab's name is `FAYA_HOME_BUTTON_NAME`). Apps with a
-  menu also get a link in it, also "Faya Home" by default (`FAYA_HOME_LINK_NAME`): Moodle's top menu (its own setting), Kolibri's side menu (a tiny
-  plugin of ours, `files/faya_spot_home`), and Nextcloud's menu, through its official External sites app,
-  since Nextcloud compresses its pages so nginx can't add the tab.
+- `72-kolibri-sign-in.sh` ([plans#25](https://github.com/togetherings-org/plans/issues/25)): Kolibri becomes
+  the box's sign-in provider (OpenID Connect), so people sign in to other apps with their Kolibri account.
+  It installs Learning Equality's provider plugin and the library it needs, at pinned versions, makes
+  Kolibri's signing key once, and adds nginx sections for Kolibri's discovery address.
+- `85-box-toolbar.sh` ([#13](https://github.com/togetherings-org/faya-spot/issues/13)): the box toolbar, a
+  small toolbar at the top of every app's pages (not inside frames, so not in each Kolibri lesson), added by
+  nginx through our small script.
+  - A link home, "Faya Home" by default (`FAYA_BOX_TOOLBAR_HOME_NAME`). Apps with a menu also get a link in it
+    (`FAYA_HOME_LINK_NAME`): Moodle's top menu (its own setting), Kolibri's side menu (a tiny plugin of ours,
+    `files/faya_spot_home`), and Nextcloud's menu, through its official External sites app.
+  - The account menu: who is signed in, by first name or initial (`FAYA_BOX_TOOLBAR_NAMES`), which apps
+    that sign in with Kolibri they're signed in to, and Sign out, which signs out of the app and Kolibri
+    together. When someone else signs in to Kolibri, it signs the app out too.
+  - On Calibre-Web's and Nextcloud's sign-in pages, "Sign in with Kolibri" comes first, and the name and
+    password form folds away for admins.
+  - Kiwix and Nextcloud compress their own pages, so our nginx file asks them for their pages uncompressed,
+    built from IIAB's own sections. Where it sits on each app's pages is `FAYA_BOX_TOOLBAR_POSITIONS`.
 - `87-nextcloud-apps.sh` (#13): Nextcloud's apps, with Nextcloud's own commands.
   - Turns off apps that can't work on the box (`FAYA_NEXTCLOUD_HIDE_APPS`): Office, which is only an
     overview page without a document server (Collabora Online or ONLYOFFICE) that IIAB doesn't install.
@@ -93,19 +103,26 @@ Done:
     Tables, Forms, Activity, and Dashboard. Nextcloud keeps a menu order for each account only, so a
     timer of ours (`files/nextcloud-app-order.php`, every 15 minutes) gives it to new accounts too.
     Accounts that arranged their own menu keep it, and people still land on Files after signing in.
+- `88-sign-in-with-kolibri.sh` ([plans#25](https://github.com/togetherings-org/plans/issues/25)): Calibre
+  Books, Calibre Videos, and Nextcloud get "Sign in with Kolibri" (`FAYA_SIGN_IN_WITH_KOLIBRI_APPS`). It adds
+  each as a client in Kolibri, with a random secret it keeps in `/etc/faya-spot/kolibri-clients/` (readable
+  by root only), at every name the box answers to (`FAYA_SIGN_IN_WITH_KOLIBRI_HOSTS`).
+  - Calibre-Web: our fork's own sign-in settings. Nextcloud: its official OpenID Connect app (user_oidc),
+    which makes an account the first time someone signs in, named by their Kolibri username, with their
+    Kolibri full name as its display name.
+  - Kolibri runs its commands only when its clients need changing, then restarts: a Kolibri command
+    running beside the Kolibri server can wipe its cache.
 
 Next, in #18's order of work:
 
 1. The rest of surviving power cuts (plans#22): a pull-the-plug test, and a battery board once the hardware
    is chosen.
-2. Sign in with Kolibri ([plans#25](https://github.com/togetherings-org/plans/issues/25)) for both Calibre-Web
-   instances.
-3. The rest of the Edugame Hub: a Games item on the IIAB home page, and the standalone hub at `/games/` for
+2. The rest of the Edugame Hub: a Games item on the IIAB home page, and the standalone hub at `/games/` for
    boxes without Kolibri ([edugame-hub#29](https://github.com/togetherings-org/edugame-hub/issues/29),
    [#30](https://github.com/togetherings-org/edugame-hub/issues/30)).
-4. A clearer home page ([#13](https://github.com/togetherings-org/faya-spot/issues/13)). Until then, new apps
+3. A clearer home page ([#13](https://github.com/togetherings-org/faya-spot/issues/13)). Until then, new apps
    get menu items IIAB's own way.
-5. Sharing between phones and a local app store
+4. Sharing between phones and a local app store
    ([plans#27](https://github.com/togetherings-org/plans/issues/27)).
 
 ## The box's names

@@ -1,4 +1,4 @@
-"""Who is signed in to Kolibri, for the Faya Home tab on the box's other pages (#13).
+"""Who is signed in to Kolibri, for the box toolbar on the box's other pages (#13).
 
 - POST <Kolibri>/faya-spot/api/who/: {"id", "username", "full_name"} of the person signed in, or
   {"id": null}. With active=1, it also counts as activity, so Kolibri's sign-in doesn't time out

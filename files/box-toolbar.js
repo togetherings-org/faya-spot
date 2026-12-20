@@ -1,25 +1,30 @@
-// faya-spot (github.com/togetherings-org/faya-spot): the Home button (#13).
-// nginx adds this script to every page the box serves (steps/85-home-button.sh). It draws a small
-// tab at the top centre that goes back to the home page, named by FAYA_HOME_BUTTON_NAME. It stays off the home page itself
-// and out of frames (Kolibri shows lessons and games in frames), and is styled from here, so it
-// works within each app's own security rules.
+// faya-spot (github.com/togetherings-org/faya-spot): the box toolbar (#13).
+// nginx adds this script to every page the box serves (steps/85-box-toolbar.sh). It draws a small
+// toolbar at the top of each app's pages, which ties the box's apps together. It stays out of frames
+// (Kolibri shows lessons and games in frames), and is styled from here, so it works within each
+// app's own security rules.
 //
-// When someone is signed in, the tab also shows their first name (what comes before a space, cut off
-// if long), or only its first letter in a circle where FAYA_HOME_BUTTON_NAMES says "initial", with a
-// menu that shows the whole name and signs out of the program and Kolibri together. On the home
-// page itself, only the name shows, at the top right. Where the tab sits on each app's pages is set
-// by FAYA_HOME_BUTTON_POSITIONS; on narrow screens it shows only the house and the initial. People sign in to the box's programs with Kolibri (togetherings-org/plans#25),
-// but each program keeps its own sign-in, so the tab also keeps them in step with Kolibri: when the
-// person signed in to Kolibri changes (someone else signs in, they sign out, or Kolibri's sign-in
-// times out after a while unused), it signs the page's program out too. While someone uses any
-// program, it tells Kolibri, so Kolibri's sign-in doesn't time out under them. Kolibri's side is in
-// files/faya_spot_home/urls.py; without it, the tab only shows the program's own name.
+// - A link back to the home page, named by FAYA_BOX_TOOLBAR_HOME_NAME (not on the home page itself).
+// - The account menu: who is signed in, by their first name (what comes before a space, cut off if
+//   long), or only its initial in a circle where FAYA_BOX_TOOLBAR_NAMES says "initial" and on phones.
+//   It shows the whole name, which of the box's apps that sign in with Kolibri they're signed in to
+//   (with a link to sign in to the others), and Sign out, which signs out of the app and Kolibri
+//   together. With nobody signed in, an arrow opens it. On the home page, only this shows.
+// - On Calibre-Web's and Nextcloud's sign-in pages, "Sign in with Kolibri" comes first, and the name
+//   and password form folds away for admins.
+// Where the toolbar sits on each app's pages is set by FAYA_BOX_TOOLBAR_POSITIONS.
+//
+// People sign in to the box's apps with Kolibri (togetherings-org/plans#25), but each app keeps its
+// own sign-in, so the toolbar also keeps them in step with Kolibri: when the person signed in to
+// Kolibri changes (someone else signs in, they sign out, or Kolibri's sign-in times out after a while
+// unused), it signs the page's app out too. While someone uses any app, it tells Kolibri, so
+// Kolibri's sign-in doesn't time out under them. Kolibri's side is in files/faya_spot_home/urls.py;
+// without it, the toolbar only shows the app's own name.
 (function () {
   "use strict";
-  var LABEL = "Faya Home"; // the recipe writes FAYA_HOME_BUTTON_NAME here
-  var POSITIONS = {}; // the recipe writes FAYA_HOME_BUTTON_POSITIONS here, as {"nextcloud": "right:20%"}
-  var NAMES = {}; // the recipe writes FAYA_HOME_BUTTON_NAMES here, as {"nextcloud": "initial"}
-  var APPS = []; // the recipe writes FAYA_HOME_BUTTON_APPS here, as [{"path": "books", "name": "Calibre Books"}]
+  var LABEL = "Faya Home"; // the recipe writes FAYA_BOX_TOOLBAR_HOME_NAME here
+  var POSITIONS = {}; // the recipe writes FAYA_BOX_TOOLBAR_POSITIONS here, as {"nextcloud": "right:20%"}
+  var NAMES = {}; // the recipe writes FAYA_BOX_TOOLBAR_NAMES here, as {"nextcloud": "initial"}
   var FIRST_NAME_MAX = 12; // characters of the first name before it's cut off
   var KOLIBRI = "/kolibri";
   var BLUE = "#174ea6";
@@ -76,15 +81,15 @@
     request.send(active ? "active=1" : "");
   }
 
-  var tab, label, nameButton, nameText, nameWord, nameWordText, nameNone, menu, menuSignedIn, menuName, menuWhere, menuHere, menuApps, menuOut;
-  var nobody = false; // nobody signed in: the tab's menu only lists the apps
+  var bar, label, nameButton, nameText, nameWord, nameWordText, nameNone, menu, menuSignedIn, menuName, menuWhere, menuHere, menuApps, menuOut;
+  var nobody = false; // nobody signed in: the account menu only lists the apps
   var lastPerson = null; // Kolibri's last answer
 
   function draw() {
-    if (!document.body || document.getElementById("faya-spot-home")) return;
-    tab = document.createElement("div");
-    tab.id = "faya-spot-home";
-    css(tab, {
+    if (!document.body || document.getElementById("box-toolbar")) return;
+    bar = document.createElement("div");
+    bar.id = "box-toolbar";
+    css(bar, {
       position: "fixed", top: "0", "z-index": "2147483000",
       display: "flex", "align-items": "stretch", margin: "0", padding: "0",
       "border-radius": "0 0 12px 12px", background: BLUE, color: "#ffffff",
@@ -92,13 +97,13 @@
       "box-shadow": "0 1px 4px rgba(0, 0, 0, 0.3)", opacity: "0.92"
     });
     place();
-    tab.addEventListener("mouseenter", function () { css(tab, { opacity: "1" }); });
-    tab.addEventListener("mouseleave", function () { css(tab, { opacity: "0.92" }); });
+    bar.addEventListener("mouseenter", function () { css(bar, { opacity: "1" }); });
+    bar.addEventListener("mouseleave", function () { css(bar, { opacity: "0.92" }); });
 
     if (onHome) {
       // Home already: no link, only the signed-in circle (when someone is), at the top right.
-      css(tab, { display: "none" });
-      document.body.appendChild(tab);
+      css(bar, { display: "none" });
+      document.body.appendChild(bar);
       refresh();
       return;
     }
@@ -116,8 +121,8 @@
       color: "#ffffff", font: "inherit", "text-decoration": "none", "border-radius": "0 0 12px 12px"
     });
     focusRing(link);
-    tab.appendChild(link);
-    document.body.appendChild(tab);
+    bar.appendChild(link);
+    document.body.appendChild(bar);
     narrow();
     if (window.matchMedia && !onHome) {
       var media = window.matchMedia("(max-width: 480px)");
@@ -126,15 +131,15 @@
     refresh();
   }
 
-  // Where the tab sits: FAYA_HOME_BUTTON_POSITIONS for this app ("left:N" or "right:N", in % or
+  // Where the toolbar sits: FAYA_BOX_TOOLBAR_POSITIONS for this app ("left:N" or "right:N", in % or
   // px), or the centre; on the home page, the top right.
   function place() {
     var where = onHome ? "right:12px" : POSITIONS[area.slice(1)] || "";
     var m = /^(left|right):(\d+(?:\.\d+)?(?:%|px))$/.exec(where);
     if (m) {
-      css(tab, { left: m[1] === "left" ? m[2] : "auto", right: m[1] === "right" ? m[2] : "auto", transform: "none" });
+      css(bar, { left: m[1] === "left" ? m[2] : "auto", right: m[1] === "right" ? m[2] : "auto", transform: "none" });
     } else {
-      css(tab, { left: "50%", right: "auto", transform: "translateX(-50%)" });
+      css(bar, { left: "50%", right: "auto", transform: "translateX(-50%)" });
     }
   }
 
@@ -153,11 +158,11 @@
   }
 
   function focusRing(el) {
-    el.addEventListener("focus", function () { css(el, { outline: "3px solid #f9ab00" }); css(tab, { opacity: "1" }); });
+    el.addEventListener("focus", function () { css(el, { outline: "3px solid #f9ab00" }); css(bar, { opacity: "1" }); });
     el.addEventListener("blur", function () { el.style.removeProperty("outline"); });
   }
 
-  // The name part of the tab, and its menu, made the first time someone is signed in.
+  // The account part of the toolbar, and its menu, made the first time someone is signed in.
   function drawName() {
     if (nameButton) return;
     nameButton = document.createElement("button");
@@ -201,7 +206,7 @@
       event.stopPropagation();
       showMenu(menu.style.display === "none");
     });
-    tab.appendChild(nameButton);
+    bar.appendChild(nameButton);
 
     menu = document.createElement("div");
     menu.setAttribute("role", "menu");
@@ -245,7 +250,7 @@
     menu.appendChild(menuApps);
     menu.appendChild(out);
     menu.addEventListener("click", function (event) { event.stopPropagation(); });
-    tab.appendChild(menu);
+    bar.appendChild(menu);
     document.addEventListener("click", function () { showMenu(false); });
     document.addEventListener("keydown", function (event) {
       if (event.key === "Escape" && menu.style.display !== "none") { showMenu(false); nameButton.focus(); }
@@ -259,17 +264,16 @@
     if (open) showApps();
   }
 
-  // The box's apps (FAYA_HOME_BUTTON_APPS), each a link, and where people sign in with Kolibri,
-  // whether they're signed in to it, with a link to sign in if not. The box lists which apps sign in
-  // with Kolibri, and how, in /faya-spot/sign-in-with-kolibri.json (88-sign-in-with-kolibri.sh).
+  // The box's apps that people sign in to with Kolibri, and whether they're signed in to each, with
+  // a link to sign in if not. The box lists them, and how they sign in, in
+  // /faya-spot/sign-in-with-kolibri.json (88-sign-in-with-kolibri.sh); Kolibri itself comes first.
   var signIns = null;
   function showApps() {
-    if (!APPS.length) return;
     if (signIns === null) {
-      signIns = {};
+      signIns = [];
       window.fetch("/faya-spot/sign-in-with-kolibri.json", { credentials: "same-origin" })
-        .then(function (r) { return r.ok ? r.json() : {}; })
-        .then(function (list) { signIns = list || {}; drawApps(); }, function () { drawApps(); });
+        .then(function (r) { return r.ok ? r.json() : []; })
+        .then(function (list) { signIns = Array.isArray(list) ? list : []; drawApps(); }, function () { drawApps(); });
     }
     drawApps();
   }
@@ -281,7 +285,8 @@
     heading.textContent = "Apps";
     css(heading, { color: "#5f6368", "font-size": "13px", "margin-bottom": "2px" });
     menuApps.appendChild(heading);
-    APPS.forEach(function (app) {
+    [{ path: "kolibri", name: "Kolibri", kind: "kolibri", signIn: KOLIBRI + "/auth/" }].concat(signIns || []).forEach(function (app) {
+      if (!app || !app.path || !app.name) return;
       var row = document.createElement("div");
       css(row, { display: "flex", "align-items": "center", "justify-content": "space-between", gap: "12px", padding: "3px 0" });
       var link = document.createElement("a");
@@ -293,26 +298,23 @@
       css(link, { color: "#202124", "text-decoration": "none", "font-weight": here ? "700" : "400", "white-space": "nowrap" });
       focusRing(link);
       row.appendChild(link);
-      var how = app.path === "kolibri" ? { kind: "kolibri", signIn: KOLIBRI + "/auth/" } : signIns && signIns[app.path];
-      if (how && how.kind) {
-        var status = document.createElement("span");
-        css(status, { "font-size": "13px", color: "#5f6368", "white-space": "nowrap" });
-        row.appendChild(status);
-        signedInTo(app.path, how.kind, function (yes) {
-          if (yes === true) {
-            status.textContent = "\u2713 Signed in";
-            css(status, { color: "#137333" });
-          } else if (yes === false && how.signIn) {
-            var go = document.createElement("a");
-            go.setAttribute("role", "menuitem");
-            go.href = how.signIn;
-            go.textContent = "Sign in";
-            css(go, { color: BLUE, "font-weight": "600", "text-decoration": "underline" });
-            focusRing(go);
-            status.appendChild(go);
-          }
-        });
-      }
+      var status = document.createElement("span");
+      css(status, { "font-size": "13px", color: "#5f6368", "white-space": "nowrap" });
+      row.appendChild(status);
+      signedInTo(app.path, app.kind, function (yes) {
+        if (yes === true) {
+          status.textContent = "\u2713 Signed in";
+          css(status, { color: "#137333" });
+        } else if (yes === false && app.signIn) {
+          var go = document.createElement("a");
+          go.setAttribute("role", "menuitem");
+          go.href = app.signIn;
+          go.textContent = "Sign in";
+          css(go, { color: BLUE, "font-weight": "600", "text-decoration": "underline" });
+          focusRing(go);
+          status.appendChild(go);
+        }
+      });
       menuApps.appendChild(row);
     });
   }
@@ -365,16 +367,16 @@
     var same = prog && prog.user && person && person.id && person.username &&
       String(prog.user).toLowerCase() === String(person.username).toLowerCase();
     var name = prog && prog.name ? (same ? kolibriName : prog.name) : kolibriName;
-    if (!name && (onHome || !APPS.length)) {
+    if (!name && onHome) {
       if (nameButton) { css(nameButton, { display: "none" }); showMenu(false); }
-      if (onHome) css(tab, { display: "none" });
+      if (onHome) css(bar, { display: "none" });
       return;
     }
     drawName();
     css(nameButton, { display: "flex" });
     nobody = !name;
     if (nobody) {
-      // Nobody signed in: the arrow opens the apps menu, with a way to sign in with Kolibri.
+      // Nobody signed in: the arrow opens the account menu, with ways to sign in with Kolibri.
       narrow();
       nameButton.setAttribute("aria-label", "Apps");
       css(menuSignedIn, { display: "none" });
@@ -392,7 +394,7 @@
     css(menuWhere, { display: "block" });
     css(menuOut, { display: "block" });
     css(menuHere, { "margin-bottom": "0" });
-    if (onHome) css(tab, { display: "flex" });
+    if (onHome) css(bar, { display: "flex" });
     nameText.textContent = (Array.from(name.trim())[0] || "?").toUpperCase();
     var first = Array.from(name.trim().split(/\s+/)[0] || name);
     nameWordText.textContent = first.length > FIRST_NAME_MAX ? first.slice(0, FIRST_NAME_MAX - 1).join("") + "\u2026" : first.join("");
@@ -421,7 +423,7 @@
   }
 
   // What Kolibri said when the program's current sign-in was first seen, per program on this device.
-  var key = "faya-spot-sign-in:" + area;
+  var key = "box-toolbar-sign-in:" + area;
   function remembered() {
     try { return JSON.parse(window.localStorage.getItem(key) || "null"); } catch (e) { return null; }
   }
@@ -434,7 +436,7 @@
 
   var signingOut = false;
   function refresh() {
-    if (signingOut || !tab) return;
+    if (signingOut || !bar) return;
     var prog = onKolibri || onHome ? null : program();
     kolibri("who", false, function (person) {
       lastPerson = person;
@@ -468,7 +470,7 @@
   // On a program's sign-in page (Calibre-Web's, Nextcloud's), Kolibri comes first: a "Sign in with
   // Kolibri" button for learners and teachers, and the name and password form folded away under
   // "Sign in as an admin". It opens by itself after an admin's try, so they can see what went wrong.
-  var adminKey = "faya-spot-admin-sign-in:" + area;
+  var adminKey = "box-toolbar-admin-sign-in:" + area;
   function kolibriFirst() {
     if (onKolibri || onHome || document.getElementById("faya-spot-sign-in")) return;
     var password = document.querySelector("input[type=password]");

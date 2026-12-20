@@ -204,7 +204,7 @@ elif row[0]:
 PY
 }
 
-# Where each program signs in with Kolibri, for the Faya Home tab's apps menu ("path kind address").
+# Where each program signs in with Kolibri, for the box toolbar's account menu ("path|name|kind|address").
 swk_list=""
 for app in books videos; do
     if [[ $app == books ]]; then
@@ -219,7 +219,7 @@ for app in books videos; do
         FAYA_CHANGED=$((FAYA_CHANGED + 1))
         if systemctl is-enabled -q "$unit" 2>/dev/null; then restart_service "$unit"; fi
     fi
-    if [[ $want == on ]]; then swk_list+="$app calibre-web /$app/login/oidc"$'\n'; fi
+    if [[ $want == on ]]; then swk_list+="$app|$label|calibre-web|/$app/login/oidc"$'\n'; fi
 done
 
 # --- Nextcloud -----------------------------------------------------------------------------------
@@ -296,7 +296,7 @@ for p in data if isinstance(data, list) else [data]:
         print(p.get("id", ""))
 ' || true)"
             if [[ $swk_nc_id =~ ^[0-9]+$ ]]; then
-                swk_list+="nextcloud nextcloud /nextcloud/apps/user_oidc/login/$swk_nc_id"$'\n'
+                swk_list+="nextcloud|Nextcloud|nextcloud|/nextcloud/apps/user_oidc/login/$swk_nc_id"$'\n'
             fi
         fi
     else
@@ -329,22 +329,22 @@ for p in data if isinstance(data, list) else [data]:
     fi
 fi
 
-# --- The list for the Faya Home tab ---------------------------------------------------------------
+# --- The list for the box toolbar ----------------------------------------------------------------
 swk_list_file=/usr/local/share/faya-spot/sign-in-with-kolibri.json
 swk_list_nginx=/etc/nginx/conf.d/faya-spot-sign-in-with-kolibri.conf
 swk_nginx_changed=0
 if [[ -n $swk_list ]]; then
     put_file "$swk_list_file" 644 < <(SWK_LIST="$swk_list" python3 -c '
 import json, os
-out = {}
+out = []
 for line in os.environ["SWK_LIST"].splitlines():
     if line.strip():
-        path, kind, address = line.split()
-        out[path] = {"kind": kind, "signIn": address}
-print(json.dumps(out, indent=2, sort_keys=True))
+        path, name, kind, address = line.split("|")
+        out.append({"path": path, "name": name, "kind": kind, "signIn": address})
+print(json.dumps(out, indent=2))
 ') || true
     if put_file "$swk_list_nginx" 644 <<EOF
-# faya-spot (steps/88-sign-in-with-kolibri.sh): which programs sign in with Kolibri, for the Faya Home tab.
+# faya-spot (steps/88-sign-in-with-kolibri.sh): which programs sign in with Kolibri, for the box toolbar.
 location = /faya-spot/sign-in-with-kolibri.json {
     alias $swk_list_file;
     default_type application/json;

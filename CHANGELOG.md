@@ -31,23 +31,22 @@
 - A second Calibre-Web for videos at `/videos` (talking-pages#20), with its own library, settings, users, and
   session cookie, run from IIAB's installed Calibre-Web. IIAB's settings now install our Calibre-Web fork
   (`calibreweb_repo_url`), which the second instance needs.
-- A way back home from every app (#13): a "Faya Home" tab at the top centre of every app's pages,
-  Kiwix's included, and a link in the menus of Moodle, Kolibri, and Nextcloud, each named by its own setting.
+- The box toolbar (#13): a small toolbar at the top of every app's pages, Kiwix's and Nextcloud's included,
+  with a "Faya Home" link, and a link home in the menus of Moodle, Kolibri, and Nextcloud, each named by its
+  own setting. Its account menu shows who is signed in (their first name, or its initial by app and on
+  phones; Kolibri's full name for accounts made with Kolibri), which apps that sign in with Kolibri they're
+  signed in to, with a link to sign in to the others, and Sign out, which signs out of the app and Kolibri
+  together. It signs an app out when the person signed in to Kolibri changes, signs out, or times out
+  unused. On the home page it shows only the account menu, and its place on each app's pages is a setting
+  (Nextcloud's: 10% from the right). On Calibre-Web's and Nextcloud's sign-in pages, "Sign in with Kolibri"
+  comes first, and the name and password form folds away under "Sign in as an admin".
 - The plan and the recipe's task issues now live in this repository (#18), and the notes link to them.
 - Nextcloud's menu no longer shows Office, which can't open documents without a document server, and gains
   Talk (chat only: calls need HTTPS), Notes, Calendar, Contacts, Tables, and Forms, in a set order that starts
   with Faya Home and Files.
 - Kolibri as the box's sign-in provider (plans#25): its OpenID Connect plugin, its signing key, and nginx
-  fixes for its sign-in page and its discovery document (for testing on the Pi).
-- The Faya Home tab is on Nextcloud's pages too, shows who is signed in (their first name, or its initial by
-  app, with a menu for the whole name and signing out of the program and Kolibri together), and signs a program out when
-  the person signed in to Kolibri changes, signs out, or times out unused. On the home page it shows only the
-  name; on phones only the house and the initial; and its place on each app's pages is a setting
-  (Nextcloud's: 10% from the right). It shows Kolibri's full name for accounts made with Kolibri, and when
-  someone is signed in to Kolibri but not to the app, a link to sign in there with Kolibri.
-  Its menu lists the box's apps (`FAYA_HOME_BUTTON_APPS`), marking those that sign in with Kolibri as
-  signed in or not, with a link to sign in; with nobody signed in, an arrow opens it. On Calibre-Web's and
-  Nextcloud's sign-in pages, "Sign in with Kolibri" comes first, and the name and password form folds
-  away under "Sign in as an admin".
-- "Sign in with Kolibri" in Calibre Books, Calibre Videos, and Nextcloud (for testing on the Pi).
+  fixes for its sign-in page and its discovery document.
+- "Sign in with Kolibri" in Calibre Books, Calibre Videos, and Nextcloud (plans#25), at every name the box
+  answers to. Kolibri's commands run only when something changes, then Kolibri restarts, since a command
+  beside the running Kolibri can wipe its cache.
 - The two Calibre-Webs are titled "Calibre Books" and "Calibre Videos", each a setting.

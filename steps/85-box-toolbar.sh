@@ -1,9 +1,11 @@
-# A Home button on every app's pages (#13). Sourced by install.sh. Switch: FAYA_HOME_BUTTON.
+# The box toolbar on every app's pages (#13). Sourced by install.sh. Switch: FAYA_BOX_TOOLBAR.
 #
-# Apps have no way back to the home page except the browser's back button. IIAB sends every app
-# through one nginx server, and loads our nginx files inside it, so one file of ours tells nginx
-# to add our script (files/home-button.js) to the end of every page. The script draws a small
-# tab at the top centre, named by FAYA_HOME_BUTTON_NAME ("Faya Home"). IIAB's files stay as they are.
+# Apps have no way back to the home page except the browser's back button, and each keeps its own
+# sign-in. IIAB sends every app through one nginx server, and loads our nginx files inside it, so
+# one file of ours tells nginx to add our script (files/box-toolbar.js) to the end of every page.
+# The script draws a small toolbar at the top: a link home, named by FAYA_BOX_TOOLBAR_HOME_NAME
+# ("Faya Home"), and the account menu (who is signed in, and where). IIAB's files stay as they are.
+# - The recipe's earlier name for it was the home button: its old files are taken out.
 # - nginx can only change pages it gets uncompressed. Every app sends them that way except Kiwix,
 #   so our file also passes Kiwix's two top pages (its library and its reader) to Kiwix itself,
 #   asking for them uncompressed. Kiwix's articles show in a frame inside the reader, so they
@@ -14,59 +16,49 @@
 # so it isn't mistaken for the app's own "Home": Nextcloud, Moodle, and Kolibri (below).
 # shellcheck shell=bash
 
-echo "Home button:"
+echo "Box toolbar:"
 home_link_name="${FAYA_HOME_LINK_NAME:-Faya Home}"
 if [[ ${#home_link_name} -gt 30 || $home_link_name == *[\|\"\\]* ]]; then
     echo "FAYA_HOME_LINK_NAME must be 30 characters or fewer, without | \" or \\." >&2
     exit 1
 fi
-home_button_name="${FAYA_HOME_BUTTON_NAME:-Faya Home}"
-if [[ ${#home_button_name} -gt 30 ]]; then
-    echo "FAYA_HOME_BUTTON_NAME must be 30 characters or fewer." >&2
+toolbar_home_name="${FAYA_BOX_TOOLBAR_HOME_NAME:-Faya Home}"
+if [[ ${#toolbar_home_name} -gt 30 ]]; then
+    echo "FAYA_BOX_TOOLBAR_HOME_NAME must be 30 characters or fewer." >&2
     exit 1
 fi
-# Where the tab sits on each app's pages: "app=left:N" or "app=right:N" (N in % or px), the app being
+# Where the toolbar sits on each app's pages: "app=left:N" or "app=right:N" (N in % or px), the app being
 # the first part of its address (nextcloud, books, videos, moodle, kolibri...); the centre otherwise.
-home_positions="${FAYA_HOME_BUTTON_POSITIONS-nextcloud=right:10%}"
+home_positions="${FAYA_BOX_TOOLBAR_POSITIONS-nextcloud=right:10%}"
 for home_pos in $home_positions; do
     if ! [[ $home_pos =~ ^[a-z0-9_-]+=(left|right):[0-9]+(\.[0-9]+)?(%|px)$ ]]; then
-        echo "FAYA_HOME_BUTTON_POSITIONS: \"$home_pos\" isn't like nextcloud=right:20% or moodle=left:120px." >&2
+        echo "FAYA_BOX_TOOLBAR_POSITIONS: \"$home_pos\" isn't like nextcloud=right:20% or moodle=left:120px." >&2
         exit 1
     fi
 done
-# Whether the tab shows the signed-in person's first name (the default) or only its initial, by app,
+# Whether the toolbar shows the signed-in person's first name (the default) or only its initial, by app,
 # with "home" for the home page: "app=name" or "app=initial". Phones always show the initial.
-home_names="${FAYA_HOME_BUTTON_NAMES-}"
+home_names="${FAYA_BOX_TOOLBAR_NAMES-}"
 for home_n in $home_names; do
     if ! [[ $home_n =~ ^[a-z0-9_-]+=(name|initial)$ ]]; then
-        echo "FAYA_HOME_BUTTON_NAMES: \"$home_n\" isn't like nextcloud=initial or home=name." >&2
+        echo "FAYA_BOX_TOOLBAR_NAMES: \"$home_n\" isn't like nextcloud=initial or home=name." >&2
         exit 1
     fi
 done
-# The apps the tab's menu lists, in order: "path=Name" entries separated by commas, the path being the
-# first part of the app's address. Apps not on this box (no nginx section for them) are left out.
-home_apps="${FAYA_HOME_BUTTON_APPS-kolibri=Kolibri, books=Calibre Books, videos=Calibre Videos, kiwix=Kiwix, maps=Maps, nextcloud=Nextcloud, moodle=Moodle, sugarizer=Sugarizer}"
-home_apps_on=""
-IFS=',' read -r -a home_app_list <<< "$home_apps"
-for home_app in "${home_app_list[@]}"; do
-    home_app="$(echo "$home_app" | sed 's/^[[:space:]]*//; s/[[:space:]]*$//')"
-    [[ -z $home_app ]] && continue
-    if ! [[ $home_app =~ ^[a-z0-9_-]+=[^\"\\|]{1,30}$ ]]; then
-        echo "FAYA_HOME_BUTTON_APPS: \"$home_app\" isn't like books=Calibre Books (a name of 30 characters or fewer)." >&2
-        exit 1
-    fi
-    if grep -rqsE "location[^{]*/${home_app%%=*}([/ {]|$)" "$FAYA_ROOT/etc/nginx/conf.d/" "$FAYA_ROOT/etc/nginx/sites-enabled/"; then
-        home_apps_on+="$home_app|"
-    fi
+home_script=/usr/local/share/faya-spot/box-toolbar.js
+home_nginx=/etc/nginx/conf.d/faya-spot-box-toolbar.conf
+home_nonce=/etc/nginx/sites-enabled/faya-spot-box-toolbar-nonce.conf
+# The files of the recipe's earlier name for the toolbar (the home button).
+home_old_removed=0
+for home_old in /usr/local/share/faya-spot/home-button.js /etc/nginx/conf.d/faya-spot-home-button.conf \
+    /etc/nginx/sites-enabled/faya-spot-home-button-nonce.conf; do
+    if remove_file "$home_old"; then home_old_removed=1; fi
 done
-home_script=/usr/local/share/faya-spot/home-button.js
-home_nginx=/etc/nginx/conf.d/faya-spot-home-button.conf
-home_nonce=/etc/nginx/sites-enabled/faya-spot-home-button-nonce.conf
 
-if step_enabled HOME_BUTTON; then
-    home_changed=0
+if step_enabled BOX_TOOLBAR; then
+    home_changed=$home_old_removed
     # shellcheck disable=SC2154 # $here is install.sh's folder
-    # The script, with the tab's name written in.
+    # The script, with the settings written in.
     if put_file "$home_script" 644 < <(python3 -c '
 import json, sys
 text = open(sys.argv[1]).read()
@@ -80,12 +72,8 @@ text = text.replace(line, "  var POSITIONS = " + json.dumps(positions, sort_keys
 line = "  var NAMES = {};"
 assert line in text
 names = dict(p.split("=", 1) for p in sys.argv[4].split())
-text = text.replace(line, "  var NAMES = " + json.dumps(names, sort_keys=True) + ";", 1)
-line = "  var APPS = [];"
-assert line in text
-apps = [{"path": a.split("=", 1)[0], "name": a.split("=", 1)[1]} for a in sys.argv[5].split("|") if a]
-sys.stdout.write(text.replace(line, "  var APPS = " + json.dumps(apps) + ";", 1))
-' "$here/files/home-button.js" "$home_button_name" "$home_positions" "$home_names" "$home_apps_on"); then home_changed=1; fi
+sys.stdout.write(text.replace(line, "  var NAMES = " + json.dumps(names, sort_keys=True) + ";", 1))
+' "$here/files/box-toolbar.js" "$toolbar_home_name" "$home_positions" "$home_names"); then home_changed=1; fi
     # Its version in the page's link, so browsers fetch it again whenever it changes.
     home_version="$(sha256sum "$FAYA_ROOT$home_script" | cut -c1-12)"
     # Kiwix's address on this box, from IIAB's Kiwix section (none if Kiwix isn't installed).
@@ -119,7 +107,7 @@ location = $page {
     # sites-enabled there, while conf.d is read inside IIAB's server.
     if put_file "$home_nonce" 644 <<'EOF'
 # faya-spot (github.com/togetherings-org/faya-spot): written by install.sh, don't edit.
-# The Home button (#13): the nonce in a page's security rules, for our script's tag.
+# The Box toolbar (#13): the nonce in a page's security rules, for our script's tag.
 map $sent_http_content_security_policy $faya_spot_nonce {
     default "";
     "~nonce-(?<faya_spot_n>[A-Za-z0-9+/=_-]+)" $faya_spot_n;
@@ -130,11 +118,11 @@ EOF
     fi
     if put_file "$home_nginx" 644 <<EOF
 # faya-spot (github.com/togetherings-org/faya-spot): written by install.sh, don't edit.
-# The Home button (#13): our script at the end of every page in this server.
-sub_filter '</body>' '<script src="/faya-spot/home-button.js?v=$home_version" nonce="\$faya_spot_nonce" defer></script></body>';
+# The Box toolbar (#13): our script at the end of every page in this server.
+sub_filter '</body>' '<script src="/faya-spot/box-toolbar.js?v=$home_version" nonce="\$faya_spot_nonce" defer></script></body>';
 sub_filter_once on;
 
-location = /faya-spot/home-button.js {
+location = /faya-spot/box-toolbar.js {
     alias $home_script;
     default_type application/javascript;
     expires 1h;
@@ -156,7 +144,7 @@ EOF
         echo "  up to date"
     fi
 else
-    home_removed=0
+    home_removed=$home_old_removed
     if remove_file "$home_nginx"; then home_removed=1; fi
     if remove_file "$home_nonce"; then home_removed=1; fi
     if [[ $home_removed -eq 1 ]]; then reload_service nginx; fi
@@ -172,7 +160,7 @@ home_occ=/library/www/nextcloud/occ
 if [[ -z $FAYA_ROOT && -f $home_occ ]]; then
     home_nc() { (cd "$(dirname "$home_occ")" && sudo -u www-data php occ "$@"); }
     home_sites="$(home_nc config:app:get external sites 2>/dev/null || true)"
-    if step_enabled HOME_BUTTON; then
+    if step_enabled BOX_TOOLBAR; then
         if ! home_nc app:list --enabled 2>/dev/null | grep -q '^  - external:'; then
             if home_nc app:install external >/dev/null 2>&1 || home_nc app:enable external >/dev/null 2>&1; then
                 echo "  Nextcloud: added its External sites app"
@@ -234,7 +222,7 @@ if [[ -z $FAYA_ROOT && -f $home_moodle/admin/cli/cfg.php ]]; then
     home_mcfg() { sudo -u www-data php "$home_moodle/admin/cli/cfg.php" "$@"; }
     home_items="$(home_mcfg --name=custommenuitems 2>/dev/null || true)"
     home_others="$(printf '%s\n' "$home_items" | grep -v '|/home/[[:space:]]*$' || true)"
-    if step_enabled HOME_BUTTON; then
+    if step_enabled BOX_TOOLBAR; then
         home_wanted="$home_link_name|/home/"
         if [[ -n ${home_others//[[:space:]]/} ]]; then home_wanted="$home_wanted"$'\n'"$home_others"; fi
     else
@@ -242,7 +230,7 @@ if [[ -z $FAYA_ROOT && -f $home_moodle/admin/cli/cfg.php ]]; then
     fi
     if [[ "$home_items" != "$home_wanted" ]]; then
         home_mcfg --name=custommenuitems --set="$home_wanted" >/dev/null
-        if step_enabled HOME_BUTTON; then
+        if step_enabled BOX_TOOLBAR; then
             echo "  Moodle: \"$home_link_name\" in its top menu"
         else
             echo "  Moodle: took out its home link"
@@ -260,7 +248,7 @@ if [[ -z $FAYA_ROOT ]] && systemctl cat kolibri.service >/dev/null 2>&1; then
     home_plugin="$home_site/faya_spot_home"
     home_kolibri() { runuser -u kolibri -- env KOLIBRI_HOME="$home_kolibri_home" kolibri "$@" >/dev/null 2>&1; }
     home_kchanged=0
-    if step_enabled HOME_BUTTON; then
+    if step_enabled BOX_TOOLBAR; then
         for file in __init__.py kolibri_plugin.py urls.py build/faya_spot_home.side_nav_stats.json \
             static/faya_spot_home.side_nav/side_nav.js; do
             if put_file "$home_plugin/$file" 644 < "$here/files/faya_spot_home/$file"; then home_kchanged=1; fi

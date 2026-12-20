@@ -8,7 +8,7 @@
 # - Adds light apps that work offline, from Nextcloud's app store (so the internet is needed the
 #   first time). Setting: FAYA_NEXTCLOUD_ADD_APPS.
 # - Orders the menu for every account that hasn't arranged its own: FAYA_NEXTCLOUD_APP_ORDER, menu
-#   ids in order, with faya_home for the Home link of 85-home-button.sh. Nextcloud keeps a menu order
+#   ids in order, with faya_home for the Home link of 85-box-toolbar.sh. Nextcloud keeps a menu order
 #   per account only, so a timer gives it to new accounts too, every 15 minutes
 #   (files/nextcloud-app-order.php). People can still arrange their own menus, and those are kept.
 # - Talk (spreed): chat works over the box's plain HTTP, but browsers only allow the camera and
