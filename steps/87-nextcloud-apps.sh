@@ -1,4 +1,4 @@
-# Nextcloud's apps: which ones are on, and the order of its menu (plans#29). Sourced by install.sh.
+# Nextcloud's apps: which ones are on, and the order of its menu (#13). Sourced by install.sh.
 # Switch: FAYA_NEXTCLOUD_APPS.
 #
 # - Hides apps that can't work on the box, with Nextcloud's own command, so their entries leave the

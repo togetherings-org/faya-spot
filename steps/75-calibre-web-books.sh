@@ -1,4 +1,4 @@
-# IIAB's Calibre-Web, the books one: its title (plans#29). Sourced by install.sh.
+# IIAB's Calibre-Web, the books one: its title (#13). Sourced by install.sh.
 # Switch: FAYA_CALIBRE_WEB_BOOKS.
 #
 # Calibre-Web shows its title as the logo text at the top of every page. IIAB's starting settings

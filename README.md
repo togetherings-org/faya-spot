@@ -4,7 +4,7 @@ Everything Togetherings adds to a stock [Internet-in-a-Box](https://internet-in-
 Faya Spot, as one recipe that sets up a box and repairs it after IIAB updates. It adds to IIAB and never edits
 IIAB's own files. The name comes from the box's address, `faya.spot`, and is a play on "hotspot".
 
-The plan is in [plans#35](https://github.com/togetherings-org/plans/issues/35).
+The plan is in [#18](https://github.com/togetherings-org/faya-spot/issues/18).
 
 ## How it fits together
 
@@ -27,10 +27,10 @@ there; running `install.sh` again then takes that step's changes out.
 
 Done:
 
-- `10-dns.sh`, reaching the box by name ([plans#36](https://github.com/togetherings-org/plans/issues/36)): the
+- `10-dns.sh`, reaching the box by name ([#14](https://github.com/togetherings-org/faya-spot/issues/14)): the
   box's DNS answers `faya.spot` and `box.lan` with the box's address, and Firefox's canary name
   `use-application-dns.net` gets "no such name", so Firefox keeps using the box's DNS.
-- `20-web-name.sh`, the address bar always shows `faya.spot` (plans#36): any `box.lan` address goes to the same
+- `20-web-name.sh`, the address bar always shows `faya.spot` (#14): any `box.lan` address goes to the same
   page on `faya.spot`. It only works when IIAB's own name for the box is `faya.spot` (see below), and skips
   itself otherwise.
 - `30-log-in-memory.sh`, writing less to the SD card
@@ -63,7 +63,7 @@ Done:
   bundle (`FAYA_EDUGAME_HUB_VERSION`, checked against the release's checksums), with the release's Server
   Games (Wiki BLAZE and Smoke Signals). Wiki BLAZE uses the Wikipedia for Schools file Kiwix already
   serves, unless an administrator chose another on the hub's Setup page. Skipped on boxes without Kolibri.
-- `75-calibre-web-books.sh` (plans#29): IIAB's Calibre-Web is titled "Calibre Books" (the logo text at the
+- `75-calibre-web-books.sh` (#13): IIAB's Calibre-Web is titled "Calibre Books" (the logo text at the
   top of its pages) instead of "Internet in a Box", as a setting (`FAYA_CALIBRE_WEB_BOOKS_TITLE`). Turning it
   off puts back the title it had.
 - `80-calibre-web-videos.sh` ([talking-pages#20](https://github.com/togetherings-org/talking-pages/issues/20)):
@@ -75,14 +75,14 @@ Done:
   which `local_vars.example.yml` has IIAB install (`calibreweb_repo_url`); the fork can also sign people in
   with Kolibri or another OpenID Connect provider. Turning the step off keeps the library. Its title is
   "Calibre Videos" (`FAYA_CALIBRE_WEB_VIDEOS_TITLE`).
-- `85-home-button.sh` ([plans#29](https://github.com/togetherings-org/plans/issues/29)): a way back to the
+- `85-home-button.sh` ([#13](https://github.com/togetherings-org/faya-spot/issues/13)): a way back to the
   home page from every app. nginx adds our small script to every page, which draws a "Faya Home" tab at the
   top centre (not inside frames, so not in each Kolibri lesson). Kiwix's library and reader get it too: our nginx
   file asks Kiwix for those two pages uncompressed (the tab's name is `FAYA_HOME_BUTTON_NAME`). Apps with a
   menu also get a link in it, also "Faya Home" by default (`FAYA_HOME_LINK_NAME`): Moodle's top menu (its own setting), Kolibri's side menu (a tiny
   plugin of ours, `files/faya_spot_home`), and Nextcloud's menu, through its official External sites app,
   since Nextcloud compresses its pages so nginx can't add the tab.
-- `87-nextcloud-apps.sh` (plans#29): Nextcloud's apps, with Nextcloud's own commands.
+- `87-nextcloud-apps.sh` (#13): Nextcloud's apps, with Nextcloud's own commands.
   - Turns off apps that can't work on the box (`FAYA_NEXTCLOUD_HIDE_APPS`): Office, which is only an
     overview page without a document server (Collabora Online or ONLYOFFICE) that IIAB doesn't install.
   - Adds light apps that work offline (`FAYA_NEXTCLOUD_ADD_APPS`): Text, Notes, Calendar, Contacts,
@@ -92,7 +92,7 @@ Done:
     timer of ours (`files/nextcloud-app-order.php`, every 15 minutes) gives it to new accounts too.
     Accounts that arranged their own menu keep it, and people still land on Files after signing in.
 
-Next, in plans#35's order of work:
+Next, in #18's order of work:
 
 1. The rest of surviving power cuts (plans#22): a pull-the-plug test, and a battery board once the hardware
    is chosen.
@@ -101,7 +101,7 @@ Next, in plans#35's order of work:
 3. The rest of the Edugame Hub: a Games item on the IIAB home page, and the standalone hub at `/games/` for
    boxes without Kolibri ([edugame-hub#29](https://github.com/togetherings-org/edugame-hub/issues/29),
    [#30](https://github.com/togetherings-org/edugame-hub/issues/30)).
-4. A clearer home page ([plans#29](https://github.com/togetherings-org/plans/issues/29)). Until then, new apps
+4. A clearer home page ([#13](https://github.com/togetherings-org/faya-spot/issues/13)). Until then, new apps
    get menu items IIAB's own way.
 5. Sharing between phones and a local app store
    ([plans#27](https://github.com/togetherings-org/plans/issues/27)).

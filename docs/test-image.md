@@ -1,10 +1,10 @@
 # The known good test image
 
-The starting point for every test of the faya-spot recipe on the test Raspberry Pi. The rule: the image holds what IIAB and the hardware need; faya-spot holds what we change, so every test proves the recipe works. See plans#35.
+The starting point for every test of the faya-spot recipe on the test Raspberry Pi. The rule: the image holds what IIAB and the hardware need; faya-spot holds what we change, so every test proves the recipe works. See #18.
 
 Each test notes which image it ran on, by file name and SHA-256.
 
-The image is private, kept by the owner and never published: it holds the Pi's SSH host keys, password hashes, IIAB's default passwords, and the owner's SSH key. A public ready-made image, if we make one, would be built separately without them (plans#35).
+The image is private, kept by the owner and never published: it holds the Pi's SSH host keys, password hashes, IIAB's default passwords, and the owner's SSH key. A public ready-made image, if we make one, would be built separately without them (#18).
 
 ## Image 2026-12-17
 
@@ -44,7 +44,7 @@ On, from medium:
 | AWStats | Counting visits (lighter than Matomo) |
 | Nextcloud | One option for sharing files between phones (plans#27) |
 | Sugarizer | Activities for younger children, if we keep it on real boxes |
-| Captive portal | Installed in medium; turned on here to test plans#36 |
+| Captive portal | Installed in medium; turned on here to test #14 |
 
 On, from large:
 
@@ -105,16 +105,16 @@ With everything running and the content above: 15 GB of the card used (43 GB fre
 
 Not in the image file: copy it to a restored card by hand.
 
-- **Kiwix:** Wikipedia for Schools, `wikipedia_en_for-schools_maxi_2026-12.zim` (1.31 GB, 1,313,967,448 bytes; SHA-256 `7383b735c793b40d66b922f74ffcc3942a15e40bcab595d11a69fbdbdfe4b25c`). It has 10,234 articles from SolarSPELL's Wikipedia for Schools list, with pictures, plus SolarSPELL's 36 landing pages as its home page. Built on 2026-12-18 with openZIM's mwoffliner 2.1.1; the release `zim-wikipedia-for-schools-2026-12` has the file, the build command, and the licence. Added on 2026-12-18: copied to `/library/zims/content/`, then `sudo iiab-make-kiwix-lib`. From a computer and a phone on the hotspot, articles opened in about a quarter of a second and a search in under a second. With it, 17 GB of the card is used (42 GB free). It's rebuilt about once a year: see plans#35.
+- **Kiwix:** Wikipedia for Schools, `wikipedia_en_for-schools_maxi_2026-12.zim` (1.31 GB, 1,313,967,448 bytes; SHA-256 `7383b735c793b40d66b922f74ffcc3942a15e40bcab595d11a69fbdbdfe4b25c`). It has 10,234 articles from SolarSPELL's Wikipedia for Schools list, with pictures, plus SolarSPELL's 36 landing pages as its home page. Built on 2026-12-18 with openZIM's mwoffliner 2.1.1; the release `zim-wikipedia-for-schools-2026-12` has the file, the build command, and the licence. Added on 2026-12-18: copied to `/library/zims/content/`, then `sudo iiab-make-kiwix-lib`. From a computer and a phone on the hotspot, articles opened in about a quarter of a second and a search in under a second. With it, 17 GB of the card is used (42 GB free). It's rebuilt about once a year: see #18.
 
 ### Known problems in this image
 
 These are IIAB's, not ours; the recipe doesn't fix them.
 
 - MediaWiki and Internet Archive are broken (see above), so they're turned off.
-- The home page menu still links the old maps (`en-osm_viewer_v2`) and lists MediaWiki, Internet Archive, and IIAB's test items. The new maps are at `box.lan/maps/`. The home page is plans#29's job.
-- HTTPS (port 443) isn't refused quickly: a browser waits instead of falling back to HTTP (plans#36).
-- Phones with mobile data on send traffic over mobile data, because the hotspot has no internet, so `box.lan` and `10.10.10.10` don't open until mobile data is off (plans#36).
+- The home page menu still links the old maps (`en-osm_viewer_v2`) and lists MediaWiki, Internet Archive, and IIAB's test items. The new maps are at `box.lan/maps/`. The home page is #13's job.
+- HTTPS (port 443) isn't refused quickly: a browser waits instead of falling back to HTTP (#14).
+- Phones with mobile data on send traffic over mobile data, because the hotspot has no internet, so `box.lan` and `10.10.10.10` don't open until mobile data is off (#14).
 
 ## Restoring it
 

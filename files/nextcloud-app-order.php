@@ -1,5 +1,5 @@
 <?php
-// Faya Spot: Nextcloud's menu order for accounts that haven't arranged their own (plans#29).
+// Faya Spot: Nextcloud's menu order for accounts that haven't arranged their own (#13).
 // Run as www-data by steps/87-nextcloud-apps.sh and by its timer, so new accounts get it too:
 //   php nextcloud-app-order.php <Nextcloud's folder> <settings file>
 // The settings file is JSON: {"order": <the "apporder" value to give, or null to take ours away>,

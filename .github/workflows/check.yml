@@ -62,7 +62,7 @@ jobs:
         run: ./install.sh | tee second-run.txt && grep -q "Nothing to change" second-run.txt
       - name: "Edugame Hub (edugame-hub#30): skipped where Kolibri isn't installed"
         run: grep -q "Kolibri isn't here, skipped" second-run.txt
-      - name: "DNS (plans#36): faya.spot and Firefox's canary name"
+      - name: "DNS (#14): faya.spot and Firefox's canary name"
         run: |
           # IIAB's captive portal catch-all, to show our answers win over it.
           mkdir dns && cp "$FAYA_ROOT/etc/dnsmasq.d/faya-spot.conf" dns/
@@ -74,7 +74,7 @@ jobs:
           test "$(dig +short @127.0.0.1 -p 5354 box.lan A)" = "10.10.10.10"
           dig @127.0.0.1 -p 5354 use-application-dns.net A | grep -q "status: NXDOMAIN"
           test "$(dig +short @127.0.0.1 -p 5354 example.org A)" = "192.0.2.1"
-      - name: "Web name (plans#36): box.lan goes to faya.spot"
+      - name: "Web name (#14): box.lan goes to faya.spot"
         run: |
           site="$FAYA_ROOT/etc/nginx/conf.d/faya-spot-name.conf"
           test -f "$site"
@@ -266,7 +266,7 @@ jobs:
           if ./install.sh; then echo "port 8083 is IIAB's Calibre-Web and should stop the recipe"; exit 1; fi
           rm "$FAYA_ROOT/etc/faya-spot/settings.conf"
           ./install.sh
-      - name: "Home button (plans#29): our script on every page, with the page's nonce"
+      - name: "Home button (#13): our script on every page, with the page's nonce"
         run: |
           test -f "$FAYA_ROOT/usr/local/share/faya-spot/home-button.js"
           node --check "$FAYA_ROOT/usr/local/share/faya-spot/home-button.js"
@@ -318,7 +318,7 @@ jobs:
           if ./install.sh; then echo "a | in the link's name should stop the recipe"; exit 1; fi
           rm "$FAYA_ROOT/etc/faya-spot/settings.conf"
           ./install.sh
-      - name: "Nextcloud's apps (plans#29): the menu order script and its timer"
+      - name: "Nextcloud's apps (#13): the menu order script and its timer"
         run: |
           php -l "$FAYA_ROOT/usr/local/share/faya-spot/nextcloud-app-order.php"
           grep -q "OnUnitActiveSec=15min" "$FAYA_ROOT/etc/systemd/system/faya-spot-nextcloud-app-order.timer"

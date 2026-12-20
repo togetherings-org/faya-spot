@@ -1,4 +1,4 @@
-# Kolibri's resources from the wired network (plans#35). Sourced by install.sh. Switch: FAYA_KOLIBRI_CONTENT_PORT.
+# Kolibri's resources from the wired network (#18). Sourced by install.sh. Switch: FAYA_KOLIBRI_CONTENT_PORT.
 #
 # Kolibri shows HTML5 apps, PDFs, exercises and the like from a second address on its own port,
 # kept apart from the main app for safety. Unless told otherwise it picks a random free port at

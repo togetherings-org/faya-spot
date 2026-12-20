@@ -1,4 +1,4 @@
-"""A link back to the Faya Spot home page in Kolibri's side menu (plans#29).
+"""A link back to the Faya Spot home page in Kolibri's side menu (#13).
 
 Kolibri builds menu entries with its JavaScript build tools; like the Edugame Hub plugin, this
 ships a small hand-written script (static/faya_spot_home.side_nav/) and the build-info file Kolibri

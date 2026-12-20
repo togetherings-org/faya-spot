@@ -8,12 +8,12 @@
 - GitHub checks the shell scripts (ShellCheck) and the YAML files (yamllint), and runs `install.sh`
   twice in test mode on Ubuntu.
 - Each step can be turned off in `/etc/faya-spot/settings.conf` (see `settings.example.conf`).
-- First step, reaching the box by name (plans#36): the box's DNS answers `faya.spot`, and Firefox's
+- First step, reaching the box by name (#14): the box's DNS answers `faya.spot`, and Firefox's
   canary name gets "no such name", so Firefox keeps using the box's DNS.
 - IIAB's settings: the box's own name is `faya.spot` (`iiab_hostname: faya`, `iiab_domain: spot`), the
   Wi-Fi is named "Faya Spot", and the captive portal page lists `faya.spot`, then `box.lan`.
 - The DNS step also answers `box.lan`, and a second step sends `box.lan` addresses to `faya.spot`, so the
-  address bar always shows `faya.spot` (plans#36).
+  address bar always shows `faya.spot` (#14).
 - Surviving power cuts (plans#22): the system log stays in memory, and Kolibri, Calibre-Web, Kiwix, the
   hotspot, the captive portal, and a few other services restart by themselves if they crash. A shutdown
   button can be turned on, with its pin as a setting. Moodle, Sugarizer, and Munin
@@ -31,8 +31,9 @@
 - A second Calibre-Web for videos at `/videos` (talking-pages#20), with its own library, settings, users, and
   session cookie, run from IIAB's installed Calibre-Web. IIAB's settings now install our Calibre-Web fork
   (`calibreweb_repo_url`), which the second instance needs.
-- A way back home from every app (plans#29): a "Faya Home" tab at the top centre of every app's pages,
+- A way back home from every app (#13): a "Faya Home" tab at the top centre of every app's pages,
   Kiwix's included, and a link in the menus of Moodle, Kolibri, and Nextcloud, each named by its own setting.
+- The plan and the recipe's task issues now live in this repository (#18), and the notes link to them.
 - Nextcloud's menu no longer shows Office, which can't open documents without a document server, and gains
   Notes, Calendar, Contacts, Tables, and Forms, in a set order that starts with Faya Home and Files.
 - The two Calibre-Webs are titled "Calibre Books" and "Calibre Videos", each a setting.

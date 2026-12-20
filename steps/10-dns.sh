@@ -1,4 +1,4 @@
-# Reaching the box by name (plans#36). Sourced by install.sh. Switch: FAYA_DNS.
+# Reaching the box by name (#14). Sourced by install.sh. Switch: FAYA_DNS.
 #
 # - The box's DNS answers faya.spot with the box's address, as the public record does. Without
 #   this, faya.spot reaches the box only while IIAB's captive portal answers every name.
@@ -19,7 +19,7 @@ if step_enabled DNS; then
     lan_ip="$(iiab_env LAN_IP 10.10.10.10)"
     if put_file "$dns_conf" 644 <<EOF
 # faya-spot (github.com/togetherings-org/faya-spot): written by install.sh, don't edit.
-# The box's own name, the same on every box (plans#36).
+# The box's own name, the same on every box (#14).
 address=/faya.spot/$lan_ip
 # IIAB's usual name, which older posters and habits use.
 address=/box.lan/$lan_ip

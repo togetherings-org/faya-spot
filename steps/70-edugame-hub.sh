@@ -1,4 +1,4 @@
-# The Edugame Hub in Kolibri (plans#35, edugame-hub#30). Sourced by install.sh. Switch: FAYA_EDUGAME_HUB.
+# The Edugame Hub in Kolibri (#18, edugame-hub#30). Sourced by install.sh. Switch: FAYA_EDUGAME_HUB.
 #
 # Installs a pinned release of the Edugame Hub's Kolibri plugin with the hub's own installer, from
 # its offline bundle (all its Python packages, checked against the release's SHA256SUMS), so every

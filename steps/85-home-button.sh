@@ -1,4 +1,4 @@
-# A Home button on every app's pages (plans#29). Sourced by install.sh. Switch: FAYA_HOME_BUTTON.
+# A Home button on every app's pages (#13). Sourced by install.sh. Switch: FAYA_HOME_BUTTON.
 #
 # Apps have no way back to the home page except the browser's back button. IIAB sends every app
 # through one nginx server, and loads our nginx files inside it, so one file of ours tells nginx
@@ -70,7 +70,7 @@ location = $page {
     # sites-enabled there, while conf.d is read inside IIAB's server.
     if put_file "$home_nonce" 644 <<'EOF'
 # faya-spot (github.com/togetherings-org/faya-spot): written by install.sh, don't edit.
-# The Home button (plans#29): the nonce in a page's security rules, for our script's tag.
+# The Home button (#13): the nonce in a page's security rules, for our script's tag.
 map $sent_http_content_security_policy $faya_spot_nonce {
     default "";
     "~nonce-(?<faya_spot_n>[A-Za-z0-9+/=_-]+)" $faya_spot_n;
@@ -81,7 +81,7 @@ EOF
     fi
     if put_file "$home_nginx" 644 <<EOF
 # faya-spot (github.com/togetherings-org/faya-spot): written by install.sh, don't edit.
-# The Home button (plans#29): our script at the end of every page in this server.
+# The Home button (#13): our script at the end of every page in this server.
 sub_filter '</body>' '<script src="/faya-spot/home-button.js?v=$home_version" nonce="\$faya_spot_nonce" defer></script></body>';
 sub_filter_once on;
 
