@@ -33,6 +33,11 @@ location = $page {
     proxy_set_header X-Real-IP \$remote_addr;
     proxy_set_header Host      \$http_host;
     proxy_set_header Accept-Encoding \"\";
+    # Always the whole page: a browser's copy from before the button would otherwise come back as
+    # \"not modified\" and stay without it.
+    proxy_set_header If-None-Match \"\";
+    proxy_set_header If-Modified-Since \"\";
+    proxy_hide_header ETag;
     proxy_http_version 1.1;
     proxy_set_header Connection \"\";
     proxy_pass $home_kiwix;
