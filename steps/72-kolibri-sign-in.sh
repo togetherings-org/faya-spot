@@ -11,6 +11,8 @@
 # - The plugin turned on, its database tables made, and its signing key made once.
 # - Until the plugin is fixed, it sends people to Kolibri's sign-in page at /user/, without IIAB's
 #   /kolibri/ prefix. An nginx file of ours sends them on to /kolibri/auth/, keeping the return address.
+#   It also passes on Kolibri's discovery document (/kolibri/.well-known/openid-configuration), which
+#   IIAB's nginx refuses like any path with "/.", so programs can find the provider at its public address.
 # Turning it off turns the plugin off, removes the packages it installed and the nginx file, and
 # restarts Kolibri; Kolibri's database keeps the plugin's (empty) tables.
 # shellcheck shell=bash
@@ -26,6 +28,8 @@ ksi_prefix="$(systemctl show kolibri -p Environment 2>/dev/null | grep -o 'KOLIB
 ksi_prefix="/${ksi_prefix#/}"
 ksi_prefix="${ksi_prefix%/}"
 [[ $ksi_prefix == / || -z $ksi_prefix ]] && ksi_prefix=/kolibri
+ksi_port="$(systemctl show kolibri -p Environment 2>/dev/null | grep -o 'KOLIBRI_HTTP_PORT=[0-9]*' | cut -d= -f2 || true)"
+ksi_port="${ksi_port:-8009}"
 ksi_changed=0
 ksi_nginx_changed=0
 
@@ -51,6 +55,16 @@ if step_enabled KOLIBRI_SIGN_IN && [[ $ksi_kolibri -eq 1 ]]; then
 # Not $ksi_prefix/ itself: it would add the return address without encoding it, losing all after its first &.
 location = /user/ {
     return 302 $ksi_prefix/auth/\$is_args\$args;
+}
+
+# Kolibri's OpenID Connect discovery document, which IIAB's rule against paths with /. would refuse,
+# so programs can find the provider at its public address.
+location = $ksi_prefix/.well-known/openid-configuration {
+    proxy_set_header Host            \$http_host;
+    proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
+    proxy_set_header X-Scheme        \$scheme;
+    proxy_set_header X-Script-Name   $ksi_prefix;
+    proxy_pass http://127.0.0.1:$ksi_port;
 }
 EOF
 
