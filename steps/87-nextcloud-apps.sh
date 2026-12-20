@@ -14,7 +14,7 @@
 # Turning the step off (or taking an app out of a setting) undoes what it did: the apps it hid come
 # back, the apps it added are turned off, and accounts with our order go back to Nextcloud's.
 # What it did is kept in /var/lib/faya-spot/nextcloud-hidden-apps and nextcloud-added-apps.
-# shellcheck shell=bash
+# shellcheck shell=bash disable=SC2154 # $here is install.sh's folder
 
 echo "Nextcloud's apps:"
 nca_before=$FAYA_CHANGED
