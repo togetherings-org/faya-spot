@@ -4,8 +4,10 @@
 // and out of frames (Kolibri shows lessons and games in frames), and is styled from here, so it
 // works within each app's own security rules.
 //
-// When someone is signed in, the tab also shows their name, with a menu to sign out of the program
-// and Kolibri together. People sign in to the box's programs with Kolibri (togetherings-org/plans#25),
+// When someone is signed in, the tab also shows the first letter of their name in a circle, with a
+// menu that shows the whole name and signs out of the program and Kolibri together. On the home
+// page itself, only that circle shows, at the top right. Where the tab sits on each app's pages is
+// set by FAYA_HOME_BUTTON_POSITIONS; on narrow screens it shows only the house. People sign in to the box's programs with Kolibri (togetherings-org/plans#25),
 // but each program keeps its own sign-in, so the tab also keeps them in step with Kolibri: when the
 // person signed in to Kolibri changes (someone else signs in, they sign out, or Kolibri's sign-in
 // times out after a while unused), it signs the page's program out too. While someone uses any
@@ -14,12 +16,13 @@
 (function () {
   "use strict";
   var LABEL = "Faya Home"; // the recipe writes FAYA_HOME_BUTTON_NAME here
+  var POSITIONS = {}; // the recipe writes FAYA_HOME_BUTTON_POSITIONS here, as {"nextcloud": "right:20%"}
   var KOLIBRI = "/kolibri";
   var BLUE = "#174ea6";
   var FONT = "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
   if (window.top !== window.self) return;
   var path = window.location.pathname;
-  if (path === "/" || path === "/home" || path.indexOf("/home/") === 0) return;
+  var onHome = path === "/" || path === "/home" || path.indexOf("/home/") === 0;
   var onKolibri = path === KOLIBRI || path.indexOf(KOLIBRI + "/") === 0;
   var area = "/" + (path.split("/")[1] || "");
 
@@ -69,22 +72,30 @@
     request.send(active ? "active=1" : "");
   }
 
-  var tab, nameButton, nameText, menu, menuName, menuWhere;
+  var tab, label, nameButton, nameText, menu, menuName, menuWhere;
 
   function draw() {
     if (!document.body || document.getElementById("faya-spot-home")) return;
     tab = document.createElement("div");
     tab.id = "faya-spot-home";
     css(tab, {
-      position: "fixed", top: "0", left: "50%", transform: "translateX(-50%)", "z-index": "2147483000",
+      position: "fixed", top: "0", "z-index": "2147483000",
       display: "flex", "align-items": "stretch", margin: "0", padding: "0",
       "border-radius": "0 0 12px 12px", background: BLUE, color: "#ffffff",
       font: "600 14px/1.2 " + FONT,
       "box-shadow": "0 1px 4px rgba(0, 0, 0, 0.3)", opacity: "0.92"
     });
+    place();
     tab.addEventListener("mouseenter", function () { css(tab, { opacity: "1" }); });
     tab.addEventListener("mouseleave", function () { css(tab, { opacity: "0.92" }); });
 
+    if (onHome) {
+      // Home already: no link, only the signed-in circle (when someone is), at the top right.
+      css(tab, { display: "none" });
+      document.body.appendChild(tab);
+      refresh();
+      return;
+    }
     var link = document.createElement("a");
     link.href = "/home/";
     link.setAttribute("aria-label", LABEL + " (home page)");
@@ -93,6 +104,7 @@
       'stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">' +
       '<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg><span></span>';
     link.lastChild.textContent = LABEL;
+    label = link.lastChild;
     css(link, {
       display: "flex", "align-items": "center", gap: "5px", padding: "3px 14px 5px", margin: "0",
       color: "#ffffff", font: "inherit", "text-decoration": "none", "border-radius": "0 0 12px 12px"
@@ -100,7 +112,31 @@
     focusRing(link);
     tab.appendChild(link);
     document.body.appendChild(tab);
+    narrow();
+    if (window.matchMedia) {
+      var media = window.matchMedia("(max-width: 480px)");
+      if (media.addEventListener) media.addEventListener("change", narrow);
+    }
     refresh();
+  }
+
+  // Where the tab sits: FAYA_HOME_BUTTON_POSITIONS for this app ("left:N" or "right:N", in % or
+  // px), or the centre; on the home page, the top right.
+  function place() {
+    var where = onHome ? "right:12px" : POSITIONS[area.slice(1)] || "";
+    var m = /^(left|right):(\d+(?:\.\d+)?(?:%|px))$/.exec(where);
+    if (m) {
+      css(tab, { left: m[1] === "left" ? m[2] : "auto", right: m[1] === "right" ? m[2] : "auto", transform: "none" });
+    } else {
+      css(tab, { left: "50%", right: "auto", transform: "translateX(-50%)" });
+    }
+  }
+
+  // On narrow screens (phones), only the house.
+  function narrow() {
+    if (!label) return;
+    var small = window.matchMedia && window.matchMedia("(max-width: 480px)").matches;
+    css(label, { display: small ? "none" : "inline" });
   }
 
   function focusRing(el) {
@@ -115,19 +151,19 @@
     nameButton.type = "button";
     nameButton.setAttribute("aria-haspopup", "true");
     nameButton.setAttribute("aria-expanded", "false");
-    nameButton.innerHTML =
-      '<svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="14" height="14" fill="none" ' +
-      'stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">' +
-      '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg><span></span>' +
-      '<svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="12" height="12" fill="none" ' +
-      'stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
-    nameText = nameButton.childNodes[1];
+    nameText = document.createElement("span");
+    nameText.setAttribute("aria-hidden", "true");
+    nameButton.appendChild(nameText);
     css(nameButton, {
-      display: "flex", "align-items": "center", gap: "5px", padding: "3px 12px 5px", margin: "0",
-      border: "0", "border-left": "1px solid rgba(255, 255, 255, 0.4)", "border-radius": "0 0 12px 0",
+      display: "flex", "align-items": "center", padding: "2px 10px 4px", margin: "0", border: "0",
+      "border-left": onHome ? "0" : "1px solid rgba(255, 255, 255, 0.4)",
+      "border-radius": onHome ? "0 0 12px 12px" : "0 0 12px 0",
       background: "transparent", color: "#ffffff", font: "inherit", cursor: "pointer"
     });
-    css(nameText, { "max-width": "11em", overflow: "hidden", "text-overflow": "ellipsis", "white-space": "nowrap" });
+    css(nameText, {
+      display: "flex", "align-items": "center", "justify-content": "center", width: "20px", height: "20px",
+      "border-radius": "50%", background: "#ffffff", color: BLUE, font: "700 12px/1 " + FONT
+    });
     focusRing(nameButton);
     nameButton.addEventListener("click", function (event) {
       event.stopPropagation();
@@ -181,19 +217,21 @@
     var name = prog && prog.name ? prog.name : person && person.id ? person.full_name || person.username : "";
     if (!name) {
       if (nameButton) { css(nameButton, { display: "none" }); showMenu(false); }
+      if (onHome) css(tab, { display: "none" });
       return;
     }
     drawName();
     css(nameButton, { display: "flex" });
-    nameText.textContent = name;
+    if (onHome) css(tab, { display: "flex" });
+    nameText.textContent = (Array.from(name.trim())[0] || "?").toUpperCase();
     nameButton.setAttribute("aria-label", "Signed in as " + name);
     menuName.textContent = name;
-    menuWhere.textContent = prog || onKolibri ? "" : "in Kolibri";
+    menuWhere.textContent = prog || onKolibri || onHome ? "" : "in Kolibri";
   }
 
   // Sign out of Kolibri, then of the page's program, which ends on its own sign-in page.
   function signOutEverywhere() {
-    var prog = onKolibri ? null : program();
+    var prog = onKolibri || onHome ? null : program();
     kolibri("sign-out", false, function () {
       forget();
       if (prog && prog.signOut) window.location.href = prog.signOut;
@@ -216,10 +254,10 @@
   var signingOut = false;
   function refresh() {
     if (signingOut || !tab) return;
-    var prog = onKolibri ? null : program();
+    var prog = onKolibri || onHome ? null : program();
     kolibri("who", false, function (person) {
       showName(prog, person);
-      if (onKolibri || person === null) return; // Kolibri itself, or we can't tell
+      if (onKolibri || onHome || person === null) return; // Kolibri itself, or we can't tell
       if (!prog || !prog.user) { forget(); return; }
       var seen = remembered();
       if (!seen || seen.user !== prog.user) {

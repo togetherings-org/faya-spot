@@ -25,6 +25,15 @@ if [[ ${#home_button_name} -gt 30 ]]; then
     echo "FAYA_HOME_BUTTON_NAME must be 30 characters or fewer." >&2
     exit 1
 fi
+# Where the tab sits on each app's pages: "app=left:N" or "app=right:N" (N in % or px), the app being
+# the first part of its address (nextcloud, books, videos, moodle, kolibri...); the centre otherwise.
+home_positions="${FAYA_HOME_BUTTON_POSITIONS-}"
+for home_pos in $home_positions; do
+    if ! [[ $home_pos =~ ^[a-z0-9_-]+=(left|right):[0-9]+(\.[0-9]+)?(%|px)$ ]]; then
+        echo "FAYA_HOME_BUTTON_POSITIONS: \"$home_pos\" isn't like nextcloud=right:20% or moodle=left:120px." >&2
+        exit 1
+    fi
+done
 home_script=/usr/local/share/faya-spot/home-button.js
 home_nginx=/etc/nginx/conf.d/faya-spot-home-button.conf
 home_nonce=/etc/nginx/sites-enabled/faya-spot-home-button-nonce.conf
@@ -38,8 +47,12 @@ import json, sys
 text = open(sys.argv[1]).read()
 line = "  var LABEL = \"Faya Home\";"
 assert line in text
-sys.stdout.write(text.replace(line, "  var LABEL = " + json.dumps(sys.argv[2]) + ";", 1))
-' "$here/files/home-button.js" "$home_button_name"); then home_changed=1; fi
+text = text.replace(line, "  var LABEL = " + json.dumps(sys.argv[2]) + ";", 1)
+line = "  var POSITIONS = {};"
+assert line in text
+positions = dict(p.split("=", 1) for p in sys.argv[3].split())
+sys.stdout.write(text.replace(line, "  var POSITIONS = " + json.dumps(positions, sort_keys=True) + ";", 1))
+' "$here/files/home-button.js" "$home_button_name" "$home_positions"); then home_changed=1; fi
     # Its version in the page's link, so browsers fetch it again whenever it changes.
     home_version="$(sha256sum "$FAYA_ROOT$home_script" | cut -c1-12)"
     # Kiwix's address on this box, from IIAB's Kiwix section (none if Kiwix isn't installed).
