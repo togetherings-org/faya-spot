@@ -1,4 +1,4 @@
-# The address bar always shows faya.spot (plans#36). Sourced by install.sh. Switch: FAYA_WEB_NAME.
+# The address bar always shows faya.spot (#14). Sourced by install.sh. Switch: FAYA_WEB_NAME.
 #
 # IIAB's own name for the box is faya.spot (iiab_hostname: faya and iiab_domain: spot in
 # local_vars.yml), so IIAB serves everything under faya.spot. IIAB's web server also always
@@ -26,7 +26,7 @@ fi
 if step_enabled WEB_NAME && [[ $fqdn == faya.spot ]]; then
     if put_file "$web_conf" 644 <<'EOF'
 # faya-spot (github.com/togetherings-org/faya-spot): written by install.sh, don't edit.
-# Send box.lan addresses to the same page on faya.spot, the box's own name (plans#36).
+# Send box.lan addresses to the same page on faya.spot, the box's own name (#14).
 if ($host ~* ^box(\.lan)?$) {
     return 301 http://faya.spot$request_uri;
 }

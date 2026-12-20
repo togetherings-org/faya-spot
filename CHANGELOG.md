@@ -8,12 +8,12 @@
 - GitHub checks the shell scripts (ShellCheck) and the YAML files (yamllint), and runs `install.sh`
   twice in test mode on Ubuntu.
 - Each step can be turned off in `/etc/faya-spot/settings.conf` (see `settings.example.conf`).
-- First step, reaching the box by name (plans#36): the box's DNS answers `faya.spot`, and Firefox's
+- First step, reaching the box by name (#14): the box's DNS answers `faya.spot`, and Firefox's
   canary name gets "no such name", so Firefox keeps using the box's DNS.
 - IIAB's settings: the box's own name is `faya.spot` (`iiab_hostname: faya`, `iiab_domain: spot`), the
   Wi-Fi is named "Faya Spot", and the captive portal page lists `faya.spot`, then `box.lan`.
 - The DNS step also answers `box.lan`, and a second step sends `box.lan` addresses to `faya.spot`, so the
-  address bar always shows `faya.spot` (plans#36).
+  address bar always shows `faya.spot` (#14).
 - Surviving power cuts (plans#22): the system log stays in memory, and Kolibri, Calibre-Web, Kiwix, the
   hotspot, the captive portal, and a few other services restart by themselves if they crash. A shutdown
   button can be turned on, with its pin as a setting. Moodle, Sugarizer, and Munin
@@ -31,3 +31,23 @@
 - A second Calibre-Web for videos at `/videos` (talking-pages#20), with its own library, settings, users, and
   session cookie, run from IIAB's installed Calibre-Web. IIAB's settings now install our Calibre-Web fork
   (`calibreweb_repo_url`), which the second instance needs.
+- The box toolbar (#13): a small toolbar at the top of every app's pages, Kiwix's and Nextcloud's included,
+  with a "Faya Home" link, and a link home in the menus of Moodle, Kolibri, and Nextcloud, each named by its
+  own setting. Its account menu shows who is signed in (their first name, or its initial by app and on
+  phones; Kolibri's full name for accounts made with Kolibri), which apps that sign in with Kolibri they're
+  signed in to, with a link to sign in to the others, and Sign out, which signs out of the app and Kolibri
+  together. It signs an app out when the person signed in to Kolibri changes, signs out, or times out
+  unused. On the home page it shows only the account menu, and its place on each app's pages is a setting
+  (Nextcloud's: 10% from the right). On Calibre-Web's and Nextcloud's sign-in pages, "Sign in with Kolibri"
+  comes first, and the name and password form folds away under "Sign in as an admin".
+  The toolbar leaves Maps' map files alone (nginx now knows their type), so the map shows again.
+- The plan and the recipe's task issues now live in this repository (#18), and the notes link to them.
+- Nextcloud's menu no longer shows Office, which can't open documents without a document server, and gains
+  Talk (chat only: calls need HTTPS), Notes, Calendar, Contacts, Tables, and Forms, in a set order that starts
+  with Faya Home and Files.
+- Kolibri as the box's sign-in provider (plans#25): its OpenID Connect plugin, its signing key, and nginx
+  fixes for its sign-in page and its discovery document.
+- "Sign in with Kolibri" in Calibre Books, Calibre Videos, and Nextcloud (plans#25), at every name the box
+  answers to. Kolibri's commands run only when something changes, then Kolibri restarts, since a command
+  beside the running Kolibri can wipe its cache.
+- The two Calibre-Webs are titled "Calibre Books" and "Calibre Videos", each a setting.

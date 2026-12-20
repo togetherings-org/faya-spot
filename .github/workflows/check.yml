@@ -62,7 +62,7 @@ jobs:
         run: ./install.sh | tee second-run.txt && grep -q "Nothing to change" second-run.txt
       - name: "Edugame Hub (edugame-hub#30): skipped where Kolibri isn't installed"
         run: grep -q "Kolibri isn't here, skipped" second-run.txt
-      - name: "DNS (plans#36): faya.spot and Firefox's canary name"
+      - name: "DNS (#14): faya.spot and Firefox's canary name"
         run: |
           # IIAB's captive portal catch-all, to show our answers win over it.
           mkdir dns && cp "$FAYA_ROOT/etc/dnsmasq.d/faya-spot.conf" dns/
@@ -74,7 +74,7 @@ jobs:
           test "$(dig +short @127.0.0.1 -p 5354 box.lan A)" = "10.10.10.10"
           dig @127.0.0.1 -p 5354 use-application-dns.net A | grep -q "status: NXDOMAIN"
           test "$(dig +short @127.0.0.1 -p 5354 example.org A)" = "192.0.2.1"
-      - name: "Web name (plans#36): box.lan goes to faya.spot"
+      - name: "Web name (#14): box.lan goes to faya.spot"
         run: |
           site="$FAYA_ROOT/etc/nginx/conf.d/faya-spot-name.conf"
           test -f "$site"
@@ -266,10 +266,157 @@ jobs:
           if ./install.sh; then echo "port 8083 is IIAB's Calibre-Web and should stop the recipe"; exit 1; fi
           rm "$FAYA_ROOT/etc/faya-spot/settings.conf"
           ./install.sh
+      - name: "Box toolbar (#13): our script on every page, with the page's nonce"
+        run: |
+          test -f "$FAYA_ROOT/usr/local/share/faya-spot/box-toolbar.js"
+          node --check "$FAYA_ROOT/usr/local/share/faya-spot/box-toolbar.js"
+          grep -q 'var LABEL = "Faya Home";' "$FAYA_ROOT/usr/local/share/faya-spot/box-toolbar.js"
+          # Behind a real nginx, with the nonce map at http level as on the box, and a stand-in app.
+          rm -f web/conf.d/*.conf
+          # nginx's workers can't read the runner's home folder, so the script goes in /tmp for them.
+          mkdir -p /tmp/faya-share && cp "$FAYA_ROOT/usr/local/share/faya-spot/box-toolbar.js" /tmp/faya-share/
+          chmod -R a+rX /tmp/faya-share
+          sed "s|/usr/local/share/faya-spot/|/tmp/faya-share/|" \
+            "$FAYA_ROOT/etc/nginx/conf.d/faya-spot-box-toolbar.conf" > web/conf.d/home.conf
+          # Like IIAB's nginx.conf: the usual file types, and a page for any type nginx doesn't know.
+          sed -i "s|include $PWD/web/server.conf;|include /etc/nginx/mime.types;\n    default_type text/html;\n    include $FAYA_ROOT/etc/nginx/sites-enabled/faya-spot-box-toolbar-nonce.conf;\n    include $PWD/web/server.conf;|" web/nginx.conf
+          printf 'location /app/ {\n    proxy_pass http://127.0.0.1:8085;\n}\n' > web/conf.d/app.conf
+          # A map file and a style sheet, as Maps and the apps serve them.
+          mkdir -p /tmp/faya-maps && head -c 4096 /dev/urandom > /tmp/faya-maps/world.pmtiles
+          echo "body { color: black; }" > /tmp/faya-maps/style.css && chmod -R a+rX /tmp/faya-maps
+          printf 'location /maps/ {\n    alias /tmp/faya-maps/;\n}\n' > web/conf.d/maps.conf
+          cat > app.py <<'EOF'
+          from http.server import BaseHTTPRequestHandler, HTTPServer
+          class Handler(BaseHTTPRequestHandler):
+              def do_GET(self):
+                  self.send_response(200)
+                  self.send_header("Content-Type", "text/html")
+                  self.send_header("Content-Security-Policy", "script-src 'nonce-abc123+/='")
+                  self.end_headers()
+                  self.wfile.write(b"<html><body>an app</body></html>")
+          HTTPServer(("127.0.0.1", 8085), Handler).serve_forever()
+          EOF
+          python3 app.py &
+          sleep 1
+          sudo nginx -t -c "$PWD/web/nginx.conf"
+          sudo nginx -c "$PWD/web/nginx.conf"
+          curl -s -H 'Host: faya.spot' http://127.0.0.1:8080/app/ | grep -qE '<script src="/faya-spot/box-toolbar.js\?v=[0-9a-f]{12}" nonce="abc123\+/=" defer></script></body>'
+          test "$(curl -s -o /dev/null -w '%{http_code}' -H 'Host: faya.spot' http://127.0.0.1:8080/faya-spot/box-toolbar.js)" = 200
+          # Maps' map files are left alone: the map reads them by byte ranges, with their size.
+          tiles="$(curl -s -o /dev/null -D - -H 'Host: faya.spot' -H 'Range: bytes=0-15' http://127.0.0.1:8080/maps/world.pmtiles | tr -d '\r')"
+          echo "$tiles"
+          grep -q '^HTTP/1.1 206' <<<"$tiles"
+          grep -qi '^Content-Length: 16$' <<<"$tiles"
+          grep -qi '^Content-Range: bytes 0-15/4096$' <<<"$tiles"
+          # Naming that type adds to nginx's list of types, rather than replacing it.
+          test "$(curl -s -o /dev/null -w '%{content_type}' -H 'Host: faya.spot' http://127.0.0.1:8080/maps/style.css)" = text/css
+          sudo nginx -s stop -c "$PWD/web/nginx.conf"
+          kill %1
+          # Kiwix's two top pages, only where IIAB's Kiwix section is there.
+          ! grep -q "location = /kiwix/" "$FAYA_ROOT/etc/nginx/conf.d/faya-spot-box-toolbar.conf"
+          printf 'location ^~ /kiwix {\n    proxy_pass http://127.0.0.1:3000;\n}\n' > "$FAYA_ROOT/etc/nginx/conf.d/kiwix-nginx.conf"
+          ./install.sh
+          grep -q "location = /kiwix/viewer" "$FAYA_ROOT/etc/nginx/conf.d/faya-spot-box-toolbar.conf"
+          grep -q "proxy_pass http://127.0.0.1:3000;" "$FAYA_ROOT/etc/nginx/conf.d/faya-spot-box-toolbar.conf"
+          rm "$FAYA_ROOT/etc/nginx/conf.d/kiwix-nginx.conf"
+          ./install.sh
+          # The toolbar's link name, written safely into the script.
+          mkdir -p "$FAYA_ROOT/etc/faya-spot"
+          echo "FAYA_BOX_TOOLBAR_HOME_NAME='Back \"home\"'" > "$FAYA_ROOT/etc/faya-spot/settings.conf"
+          ./install.sh
+          grep -qF 'var LABEL = "Back \"home\"";' "$FAYA_ROOT/usr/local/share/faya-spot/box-toolbar.js"
+          node --check "$FAYA_ROOT/usr/local/share/faya-spot/box-toolbar.js"
+          # The link's name is checked.
+          echo 'FAYA_HOME_LINK_NAME="a|b"' > "$FAYA_ROOT/etc/faya-spot/settings.conf"
+          if ./install.sh; then echo "a | in the link's name should stop the recipe"; exit 1; fi
+          # Where the toolbar sits, and names or initials, by app, written into the script; bad ones stop the recipe.
+          printf 'FAYA_BOX_TOOLBAR_POSITIONS="moodle=left:120px books=right:5%%"\nFAYA_BOX_TOOLBAR_NAMES="home=initial"\n' \
+            > "$FAYA_ROOT/etc/faya-spot/settings.conf"
+          ./install.sh
+          grep -qF 'var POSITIONS = {"books": "right:5%", "moodle": "left:120px"};' "$FAYA_ROOT/usr/local/share/faya-spot/box-toolbar.js"
+          grep -qF 'var NAMES = {"home": "initial"};' "$FAYA_ROOT/usr/local/share/faya-spot/box-toolbar.js"
+          echo 'FAYA_BOX_TOOLBAR_POSITIONS="moodle=top:5%"' > "$FAYA_ROOT/etc/faya-spot/settings.conf"
+          if ./install.sh; then echo "a bad position should stop the recipe"; exit 1; fi
+          echo 'FAYA_BOX_TOOLBAR_NAMES="moodle=full"' > "$FAYA_ROOT/etc/faya-spot/settings.conf"
+          if ./install.sh; then echo "a bad name choice should stop the recipe"; exit 1; fi
+          rm "$FAYA_ROOT/etc/faya-spot/settings.conf"
+          ./install.sh
+          grep -qF 'var POSITIONS = {"nextcloud": "right:10%"};' "$FAYA_ROOT/usr/local/share/faya-spot/box-toolbar.js"
+          # Nextcloud's pages, from IIAB's own Nextcloud section (copied from the test Pi), asked for uncompressed.
+          cp tests/iiab/nextcloud-nginx.conf "$FAYA_ROOT/etc/nginx/conf.d/nextcloud-nginx.conf"
+          ./install.sh
+          section="$(sed -n '/location \^~ \/nextcloud\/index.php/,$p' "$FAYA_ROOT/etc/nginx/conf.d/faya-spot-box-toolbar.conf")"
+          grep -qF 'fastcgi_param HTTP_ACCEPT_ENCODING "";' <<< "$section"
+          grep -qF 'fastcgi_split_path_info' <<< "$section"
+          ./install.sh | grep -q "Nothing to change"
+          rm "$FAYA_ROOT/etc/nginx/conf.d/nextcloud-nginx.conf"
+          ./install.sh
+          if grep -q "/nextcloud/index.php" "$FAYA_ROOT/etc/nginx/conf.d/faya-spot-box-toolbar.conf"; then exit 1; fi
+          # The files of its earlier name (the home button) are taken out.
+          touch "$FAYA_ROOT/usr/local/share/faya-spot/home-button.js" "$FAYA_ROOT/etc/nginx/conf.d/faya-spot-home-button.conf"
+          ./install.sh
+          test ! -e "$FAYA_ROOT/usr/local/share/faya-spot/home-button.js"
+          test ! -e "$FAYA_ROOT/etc/nginx/conf.d/faya-spot-home-button.conf"
+      - name: "Kolibri sign-in (plans#25): our nginx file, with a stand-in Kolibri"
+        run: |
+          grep -q "test mode: Kolibri isn't here, so only our nginx file" second-run.txt
+          grep -q "test mode: no programs to change" second-run.txt
+          conf="$FAYA_ROOT/etc/nginx/conf.d/faya-spot-kolibri-sign-in.conf"
+          rm -f web/conf.d/*.conf
+          cp "$conf" web/conf.d/kolibri.conf
+          cat > kolibri.py <<'EOF'
+          import json
+          from http.server import BaseHTTPRequestHandler, HTTPServer
+          class Handler(BaseHTTPRequestHandler):
+              def do_GET(self):
+                  base = "http://%s/kolibri" % self.headers["Host"]
+                  body = json.dumps({"issuer": base, "authorization_endpoint": base + "/oidc_provider/authorize",
+                                     "end_session_endpoint": base + "/oidc_provider/end-session",
+                                     "token_endpoint": base + "/oidc_provider/token"}).encode()
+                  self.send_response(200 if self.path == "/kolibri/.well-known/openid-configuration" else 404)
+                  self.send_header("Content-Type", "application/json")
+                  self.end_headers()
+                  self.wfile.write(body)
+          HTTPServer(("127.0.0.1", 8009), Handler).serve_forever()
+          EOF
+          python3 kolibri.py &
+          sleep 1
+          sudo nginx -t -c "$PWD/web/nginx.conf"
+          sudo nginx -c "$PWD/web/nginx.conf"
+          get() { curl -s -o /dev/null -w '%{http_code} %{redirect_url}' -H "Host: $1" "http://127.0.0.1:8080$2"; }
+          # The provider's sign-in address, sent on to Kolibri's sign-in page with the return address whole.
+          # (nginx adds the test server's port to the address.)
+          user="$(get faya.spot '/user/?next=/a%26b')"; echo "/user/: $user"
+          [[ $user =~ ^302\ http://faya\.spot(:8080)?/kolibri/auth/\?next=/a%26b$ ]]
+          # The discovery document at the public address, past IIAB's rule against paths with /.
+          curl -s -H 'Host: faya.spot' http://127.0.0.1:8080/kolibri/.well-known/openid-configuration \
+            | grep -qF '"issuer": "http://faya.spot/kolibri"'
+          # The box's own copy: as the box reaches Kolibri, with the browser addresses made name-free.
+          doc="$(curl -s -H 'Host: faya.spot' http://127.0.0.1:8080/faya-spot/kolibri-openid-configuration)"
+          echo "copy: $doc"
+          grep -qF '"issuer": "http://127.0.0.1:8009/kolibri"' <<< "$doc"
+          grep -qF '"authorization_endpoint": "/kolibri/oidc_provider/authorize"' <<< "$doc"
+          grep -qF '"end_session_endpoint": "/kolibri/oidc_provider/end-session"' <<< "$doc"
+          grep -qF '"token_endpoint": "http://127.0.0.1:8009/kolibri/oidc_provider/token"' <<< "$doc"
+          sudo nginx -s stop -c "$PWD/web/nginx.conf"
+          kill %1
+      - name: "Nextcloud's apps (#13): the menu order script and its timer"
+        run: |
+          php -l "$FAYA_ROOT/usr/local/share/faya-spot/nextcloud-app-order.php"
+          grep -q "OnUnitActiveSec=15min" "$FAYA_ROOT/etc/systemd/system/faya-spot-nextcloud-app-order.timer"
+          grep -q "^User=www-data" "$FAYA_ROOT/etc/systemd/system/faya-spot-nextcloud-app-order.service"
+          # An empty order leaves the menu alone: no timer.
+          mkdir -p "$FAYA_ROOT/etc/faya-spot"
+          echo 'FAYA_NEXTCLOUD_APP_ORDER=""' > "$FAYA_ROOT/etc/faya-spot/settings.conf"
+          ./install.sh
+          test ! -e "$FAYA_ROOT/etc/systemd/system/faya-spot-nextcloud-app-order.timer"
+          rm "$FAYA_ROOT/etc/faya-spot/settings.conf"
+          ./install.sh
+          test -e "$FAYA_ROOT/etc/systemd/system/faya-spot-nextcloud-app-order.timer"
       - name: Turning the steps off takes them out
         run: |
           mkdir -p "$FAYA_ROOT/etc/faya-spot"
-          printf 'FAYA_DNS=no\nFAYA_WEB_NAME=no\nFAYA_LOG_IN_MEMORY=no\nFAYA_RESTART=no\nFAYA_KOLIBRI_CONTENT_PORT=no\nFAYA_IPV6_RELAY=no\nFAYA_TIME_FROM_DEVICES=no\nFAYA_CALIBRE_WEB_VIDEOS=no\n' > "$FAYA_ROOT/etc/faya-spot/settings.conf"
+          printf 'FAYA_DNS=no\nFAYA_WEB_NAME=no\nFAYA_LOG_IN_MEMORY=no\nFAYA_RESTART=no\nFAYA_KOLIBRI_CONTENT_PORT=no\nFAYA_IPV6_RELAY=no\nFAYA_TIME_FROM_DEVICES=no\nFAYA_CALIBRE_WEB_VIDEOS=no\nFAYA_CALIBRE_WEB_BOOKS=no\nFAYA_BOX_TOOLBAR=no\nFAYA_NEXTCLOUD_APPS=no\nFAYA_KOLIBRI_SIGN_IN=no\nFAYA_SIGN_IN_WITH_KOLIBRI=no\n' > "$FAYA_ROOT/etc/faya-spot/settings.conf"
           ./install.sh
           test ! -e "$FAYA_ROOT/etc/systemd/journald.conf.d/faya-spot.conf"
           test -z "$(find "$FAYA_ROOT/etc/systemd/system" -name faya-spot-restart.conf)"
@@ -284,6 +431,13 @@ jobs:
           test ! -e "$FAYA_ROOT/usr/local/lib/faya-spot/time-from-devices.py"
           test ! -e "$FAYA_ROOT/etc/systemd/system/faya-spot-calibre-web-videos.service"
           test ! -e "$FAYA_ROOT/etc/nginx/conf.d/faya-spot-calibre-web-videos.conf"
+          test ! -e "$FAYA_ROOT/etc/nginx/conf.d/faya-spot-box-toolbar.conf"
+          test ! -e "$FAYA_ROOT/etc/nginx/sites-enabled/faya-spot-box-toolbar-nonce.conf"
+          test ! -e "$FAYA_ROOT/etc/systemd/system/faya-spot-nextcloud-app-order.timer"
+          test ! -e "$FAYA_ROOT/usr/local/share/faya-spot/nextcloud-app-order.php"
+          test ! -e "$FAYA_ROOT/usr/local/share/faya-spot/box-toolbar.js"
+          test ! -e "$FAYA_ROOT/etc/nginx/conf.d/faya-spot-kolibri-sign-in.conf"
+          test ! -e "$FAYA_ROOT/etc/nginx/conf.d/faya-spot-sign-in-with-kolibri.conf"
 
   # The name a "Protect main" ruleset asks for: it passes only when every job above passed.
   # Add new jobs to "needs".
