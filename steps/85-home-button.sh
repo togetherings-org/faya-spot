@@ -10,9 +10,16 @@
 #   don't need the button, and IIAB's own Kiwix section still serves them.
 # - Apps with strict security rules (Nextcloud) only run scripts carrying the number ("nonce")
 #   their rules name for that page; nginx copies it from the rules onto our script.
+# Apps with a menu of their own also get a link in it, named by FAYA_HOME_LINK_NAME ("Faya Home"),
+# so it isn't mistaken for the app's own "Home": Nextcloud, Moodle, and Kolibri (below).
 # shellcheck shell=bash
 
 echo "Home button:"
+home_link_name="${FAYA_HOME_LINK_NAME:-Faya Home}"
+if [[ ${#home_link_name} -gt 30 || $home_link_name == *[\|\"\\]* ]]; then
+    echo "FAYA_HOME_LINK_NAME must be 30 characters or fewer, without | \" or \\." >&2
+    exit 1
+fi
 home_script=/usr/local/share/faya-spot/home-button.js
 home_nginx=/etc/nginx/conf.d/faya-spot-home-button.conf
 home_nonce=/etc/nginx/sites-enabled/faya-spot-home-button-nonce.conf
@@ -94,7 +101,7 @@ else
 fi
 
 # Nextcloud compresses its own pages, so nginx can't add the button there. Instead, Nextcloud's
-# official External sites app puts a "Home" link in Nextcloud's own menu (once signed in) and at
+# official External sites app puts the home link in Nextcloud's own menu (once signed in) and at
 # the foot of pages shared by link. Nextcloud's sign-in page has no place for one.
 # The step installs the app (from Nextcloud's app store, so it needs the internet the first
 # time) and adds its two links beside any sites an admin added; turning the step off takes ours out.
@@ -116,9 +123,9 @@ if [[ -z $FAYA_ROOT && -f $home_occ ]]; then
         home_want=off
     fi
     # Our links are the ones going to /home/; anyone else's stay as they are.
-    if home_new="$(python3 - "$home_want" "$home_sites" <<'PY'
+    if home_new="$(python3 - "$home_want" "$home_sites" "$home_link_name" <<'PY'
 import json, sys
-want, raw = sys.argv[1], sys.argv[2]
+want, raw, name = sys.argv[1], sys.argv[2], sys.argv[3]
 try:
     sites = json.loads(raw) if raw.strip() else {}
 except ValueError:
@@ -130,7 +137,7 @@ others = {k: v for k, v in sites.items() if k not in ours}
 links = []
 if want == "on":
     for kind in ("link", "guest"):
-        links.append({"name": "Home", "url": "/home/", "lang": "", "type": kind, "device": "",
+        links.append({"name": name, "url": "/home/", "lang": "", "type": kind, "device": "",
                       "icon": "external.svg", "groups": [], "redirect": True})
 if sorted(json.dumps(dict(v, id=0), sort_keys=True) for v in ours.values()) == \
    sorted(json.dumps(dict(v, id=0), sort_keys=True) for v in links):
@@ -148,11 +155,69 @@ PY
             home_nc config:app:set external sites --value="$home_new" >/dev/null
             if [[ $home_want == on ]]; then
                 home_nc config:app:set external max_site --value="$(python3 -c 'import json,sys; print(max(map(int, json.loads(sys.argv[1]) or [0])))' "$home_new")" >/dev/null
-                echo "  Nextcloud: Home link in its menu and on shared pages"
+                echo "  Nextcloud: \"$home_link_name\" in its menu and on shared pages"
             else
-                echo "  Nextcloud: took out its Home links"
+                echo "  Nextcloud: took out its home links"
             fi
             FAYA_CHANGED=$((FAYA_CHANGED + 1))
         fi
     fi
+fi
+
+# Moodle: its own "custom menu items" setting (Site administration > Appearance > Themes), set with
+# Moodle's command-line tool. Our line is the one going to /home/; any others stay as they are.
+home_moodle=/opt/iiab/moodle
+if [[ -z $FAYA_ROOT && -f $home_moodle/admin/cli/cfg.php ]]; then
+    home_mcfg() { sudo -u www-data php "$home_moodle/admin/cli/cfg.php" "$@"; }
+    home_items="$(home_mcfg --name=custommenuitems 2>/dev/null || true)"
+    home_others="$(printf '%s\n' "$home_items" | grep -v '|/home/[[:space:]]*$' || true)"
+    if step_enabled HOME_BUTTON; then
+        home_wanted="$home_link_name|/home/"
+        if [[ -n ${home_others//[[:space:]]/} ]]; then home_wanted="$home_wanted"$'\n'"$home_others"; fi
+    else
+        home_wanted="$home_others"
+    fi
+    if [[ "$home_items" != "$home_wanted" ]]; then
+        home_mcfg --name=custommenuitems --set="$home_wanted" >/dev/null
+        if step_enabled HOME_BUTTON; then
+            echo "  Moodle: \"$home_link_name\" in its top menu"
+        else
+            echo "  Moodle: took out its home link"
+        fi
+        FAYA_CHANGED=$((FAYA_CHANGED + 1))
+    fi
+fi
+
+# Kolibri: a tiny plugin of ours (files/faya_spot_home) adds the link to its side menu, in Kolibri's
+# Python beside the Edugame Hub's plugin. Kolibri reads plugins when it starts, so it restarts when
+# the plugin is added, taken out, or renamed.
+home_kolibri_home=/library/kolibri
+if [[ -z $FAYA_ROOT ]] && systemctl cat kolibri.service >/dev/null 2>&1; then
+    home_site="$(python3 -c 'import site; print(site.getsitepackages()[0])')"
+    home_plugin="$home_site/faya_spot_home"
+    home_kolibri() { runuser -u kolibri -- env KOLIBRI_HOME="$home_kolibri_home" kolibri "$@" >/dev/null 2>&1; }
+    home_kchanged=0
+    if step_enabled HOME_BUTTON; then
+        for file in __init__.py kolibri_plugin.py build/faya_spot_home.side_nav_stats.json \
+            static/faya_spot_home.side_nav/side_nav.js; do
+            if put_file "$home_plugin/$file" 644 < "$here/files/faya_spot_home/$file"; then home_kchanged=1; fi
+        done
+        if put_file "$home_plugin/link.json" 644 < <(python3 -c 'import json, sys; print(json.dumps({"label": sys.argv[1], "url": "/home/"}))' "$home_link_name"); then
+            home_kchanged=1
+        fi
+        if ! grep -q '"faya_spot_home"' "$home_kolibri_home/plugins.json" 2>/dev/null \
+            || python3 -c 'import json, sys; sys.exit("faya_spot_home" not in json.load(open(sys.argv[1])).get("DISABLED_PLUGINS", []))' "$home_kolibri_home/plugins.json" 2>/dev/null; then
+            home_kolibri plugin enable faya_spot_home
+            echo "  Kolibri: \"$home_link_name\" in its side menu"
+            FAYA_CHANGED=$((FAYA_CHANGED + 1))
+            home_kchanged=1
+        fi
+    elif [[ -d $home_plugin ]]; then
+        home_kolibri plugin disable faya_spot_home || true
+        rm -rf "$home_plugin"
+        echo "  Kolibri: took out its home link"
+        FAYA_CHANGED=$((FAYA_CHANGED + 1))
+        home_kchanged=1
+    fi
+    if [[ $home_kchanged -eq 1 ]] && systemctl is-enabled -q kolibri; then restart_service kolibri; fi
 fi
