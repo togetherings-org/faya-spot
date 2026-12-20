@@ -108,6 +108,12 @@ print(json.dumps(want))
 PY
     chown kolibri "$swk_json"
     chmod 600 "$swk_json"
+    # Kolibri's commands can wipe its cache from under the running Kolibri (they clear the cache when
+    # it's busy), so the step only runs one when the clients need changing, and restarts Kolibri after.
+    swk_stamp_file=$swk_state/kolibri-clients-applied
+    swk_stamp="$(sha256sum "$swk_json" | cut -c1-32)"
+    swk_out="SWK-DONE"
+    if [[ "$(cat "$swk_stamp_file" 2>/dev/null)" != "$swk_stamp" ]]; then
     swk_out="$(runuser -u kolibri -- env KOLIBRI_HOME="$swk_kolibri_home" SWK_JSON="$swk_json" kolibri shell 2>/dev/null <<'PY' || true
 import json, os
 from oidc_provider.models import Client, ResponseType
@@ -139,6 +145,12 @@ for cid in want["remove"]:
 print("SWK-DONE")
 PY
 )"
+        if [[ $swk_out == *SWK-DONE* ]]; then
+            mkdir -p "$swk_state"
+            (umask 077 && echo "$swk_stamp" > "$swk_stamp_file")
+        fi
+        if systemctl is-enabled -q kolibri 2>/dev/null; then restart_service kolibri; fi
+    fi
     rm -f "$swk_json"
     if [[ $swk_out != *SWK-DONE* ]]; then
         echo "  couldn't update Kolibri's clients" >&2
