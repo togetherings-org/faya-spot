@@ -98,6 +98,8 @@ Done:
     descriptions.
   - On Calibre-Web's and Nextcloud's sign-in pages, "Sign in with Kolibri" comes first, and the name and
     password form folds away for admins.
+  - AWStats opens in its view without frames, since a page of frames has no place for the toolbar, and our script
+    puts its menu back in a sidebar.
   - Kiwix and Nextcloud compress their own pages, so our nginx file asks them for their pages uncompressed,
     built from IIAB's own sections. Where it sits on each app's pages is `FAYA_BOX_TOOLBAR_POSITIONS`.
 - `89-home-page.sh` ([#13](https://github.com/togetherings-org/faya-spot/issues/13)): our home page at
@@ -111,6 +113,7 @@ Done:
     since, the step leaves it alone. `sudo ./install.sh --reset-home-groups` writes them again, keeping a copy
     of the menu in `/var/lib/faya-spot/home-page/`. IIAB adds an app it doesn't see in its first group to
     that group again, even when it's in another; the step takes those copies out.
+  - Kiwix sites added to the box since go to Library on the next run, while the menu is still the recipe's.
   - Turned off, IIAB's page, menu, and tiles come back as they were, where nobody changed them since.
 - `86-nextcloud-jobs.sh` (#16): runs Nextcloud's background jobs every 5 minutes, on a timer of ours. IIAB
   leaves them to run only while someone has a Nextcloud page open.

@@ -715,7 +715,8 @@
 
   // AWStats opens in its view without frames (85-box-toolbar.sh), where its menu is a few lines at the top.
   // On wide screens, bring back the sidebar it has with frames: AWStats' own menu, asked for on its own,
-  // with links that open in this page. On phones, or if it doesn't come, the menu at the top stays.
+  // with links that open in this page. In narrow windows, or if it doesn't come, the menu
+  // at the top stays. (Phones show AWStats like a wide page, so they get the sidebar.)
   function awstatsSidebar() {
     if (area !== "/awstats" && area !== "/awstats.pl") return;
     if (!window.fetch || !window.DOMParser || !window.URLSearchParams) return;
