@@ -147,6 +147,19 @@ Done:
     Kolibri full name as its display name.
   - Kolibri runs its commands only when its clients need changing, then restarts: a Kolibri command
     running beside the Kolibri server can wipe its cache.
+- `90-admin-passwords.sh` (#17): the apps' own admin passwords. IIAB gives each app one admin account with a
+  password it publishes, and leaves Gitea's and JupyterHub's admin to whoever comes first.
+  - The first time the recipe sees an app, also one that's turned off, its admin gets a random password of four
+    words joined with hyphens (`files/admin-passwords.py`), unless someone already chose another one. It's
+    never changed again after that. They're kept in `/etc/faya-spot/admin-passwords.json`, for root only, and
+    printed when `install.sh` runs in a terminal.
+  - Admins see them on the Passwords page, linked from the Admin Console's menu, with the console's own
+    sign-in. The list travels encrypted, as the console's sign-in does. On plain HTTP that stops someone who
+    listens in, but not someone who can change the page on its way.
+  - `FAYA_ADMIN_PASSWORDS_CHANGED` sets whether apps whose password an admin changed since are listed.
+  - The page's password generator makes a password for changing one by hand. It changes nothing itself.
+  - The Admin Console's own account isn't changed. The page warns while its password is a published one.
+  - The words are the [Electronic Frontier Foundation's long list](https://www.eff.org/dice) (CC BY 3.0 US).
 
 Next, in #18's order of work:
 

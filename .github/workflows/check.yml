@@ -542,10 +542,33 @@ jobs:
           rm "$FAYA_ROOT/etc/faya-spot/settings.conf"
           cp "$RUNNER_TEMP/iiab.env" "$FAYA_ROOT/etc/iiab/iiab.env"
           ./install.sh
+      - name: "Admin passwords (#17): the password maker, the page, and its link in the Admin Console"
+        run: |
+          php -l files/admin-passwords.php
+          php -l files/admin-passwords-mediawiki.php
+          node --check files/admin-passwords.js
+          dir="$FAYA_ROOT/usr/local/share/faya-spot/admin-passwords"
+          for _ in $(seq 20); do
+            python3 "$dir/admin-passwords.py" make | grep -qE '^[a-z]+(-[a-z]+){3}$'
+            test "$(python3 "$dir/admin-passwords.py" make | tr -d '\n' | wc -c)" -gt 15
+          done
+          if grep -q "@VERSION@" "$dir/index.html"; then exit 1; fi
+          grep -q "FAYA_ADMIN_PASSWORDS_CHANGED=show" "$FAYA_ROOT/etc/systemd/system/faya-spot-admin-passwords.service"
+          # The Admin Console keeps the box toolbar beside the new link.
+          grep -q "/admin/passwords/" "$FAYA_ROOT/etc/nginx/conf.d/faya-spot-admin-passwords.conf"
+          grep -q "box-toolbar.js" "$FAYA_ROOT/etc/nginx/conf.d/faya-spot-admin-passwords.conf"
+          mkdir -p "$FAYA_ROOT/etc/faya-spot"
+          echo "FAYA_ADMIN_PASSWORDS_CHANGED=hide" > "$FAYA_ROOT/etc/faya-spot/settings.conf"
+          ./install.sh
+          grep -q "FAYA_ADMIN_PASSWORDS_CHANGED=hide" "$FAYA_ROOT/etc/systemd/system/faya-spot-admin-passwords.service"
+          echo "FAYA_ADMIN_PASSWORDS_CHANGED=maybe" > "$FAYA_ROOT/etc/faya-spot/settings.conf"
+          if ./install.sh; then exit 1; fi
+          rm "$FAYA_ROOT/etc/faya-spot/settings.conf"
+          ./install.sh
       - name: Turning the steps off takes them out
         run: |
           mkdir -p "$FAYA_ROOT/etc/faya-spot"
-          printf 'FAYA_DNS=no\nFAYA_WEB_NAME=no\nFAYA_LOG_IN_MEMORY=no\nFAYA_RESTART=no\nFAYA_KOLIBRI_CONTENT_PORT=no\nFAYA_IPV6_RELAY=no\nFAYA_TIME_FROM_DEVICES=no\nFAYA_CALIBRE_WEB_VIDEOS=no\nFAYA_CALIBRE_WEB_BOOKS=no\nFAYA_BOX_TOOLBAR=no\nFAYA_NEXTCLOUD_APPS=no\nFAYA_KOLIBRI_SIGN_IN=no\nFAYA_SIGN_IN_WITH_KOLIBRI=no\nFAYA_HOME_PAGE=no\nFAYA_LOCAL_NAME_IPV4=no\nFAYA_NEXTCLOUD_JOBS=no\nFAYA_EMAIL=no\n' > "$FAYA_ROOT/etc/faya-spot/settings.conf"
+          printf 'FAYA_DNS=no\nFAYA_WEB_NAME=no\nFAYA_LOG_IN_MEMORY=no\nFAYA_RESTART=no\nFAYA_KOLIBRI_CONTENT_PORT=no\nFAYA_IPV6_RELAY=no\nFAYA_TIME_FROM_DEVICES=no\nFAYA_CALIBRE_WEB_VIDEOS=no\nFAYA_CALIBRE_WEB_BOOKS=no\nFAYA_BOX_TOOLBAR=no\nFAYA_NEXTCLOUD_APPS=no\nFAYA_KOLIBRI_SIGN_IN=no\nFAYA_SIGN_IN_WITH_KOLIBRI=no\nFAYA_HOME_PAGE=no\nFAYA_LOCAL_NAME_IPV4=no\nFAYA_NEXTCLOUD_JOBS=no\nFAYA_EMAIL=no\nFAYA_ADMIN_PASSWORDS=no\n' > "$FAYA_ROOT/etc/faya-spot/settings.conf"
           ./install.sh
           test ! -e "$FAYA_ROOT/etc/systemd/journald.conf.d/faya-spot.conf"
           test -z "$(find "$FAYA_ROOT/etc/systemd/system" -name faya-spot-restart.conf)"
@@ -575,6 +598,8 @@ jobs:
           test ! -e "$FAYA_ROOT/etc/systemd/system/faya-spot-email-accounts.timer"
           test ! -e "$FAYA_ROOT/etc/postfix/main.cf"
           test ! -e "$FAYA_ROOT/etc/faya-spot/email/dovecot.conf"
+          test ! -e "$FAYA_ROOT/etc/nginx/conf.d/faya-spot-admin-passwords.conf"
+          test ! -e "$FAYA_ROOT/usr/local/share/faya-spot/admin-passwords"
 
   # The name a "Protect main" ruleset asks for: it passes only when every job above passed.
   # Add new jobs to "needs".
