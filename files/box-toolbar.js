@@ -83,7 +83,7 @@
     "  max-height: calc(100vh - 70px); overflow-y: auto; padding: 10px 14px 12px; background: var(--surface); color: var(--text);",
     "  border: 1px solid var(--edge); border-radius: 10px; box-shadow: 0 6px 18px var(--shadow);",
     "  font: 400 14px/1.4 " + FONT + "; text-align: left; }",
-    ".menu[hidden] { display: none; }",
+    "[hidden] { display: none !important; }",
     ".apps-menu { left: 0; }",
     ".account-menu { right: 0; }",
     ".menu a { color: var(--accent); }",
