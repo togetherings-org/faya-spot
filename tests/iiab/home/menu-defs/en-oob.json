@@ -1,0 +1,16 @@
+{
+  "name": "en-oob",
+  "lang": "en",
+  "intended_use": "info",
+  "moddir": "",
+  "title": "Add content to this page + use drag-and-drop to re-order it",
+  "logo_url": "hamburger.png",
+  "description": "",
+  "edit_status": "repo",
+  "commit_sha": "7a004fd15f4dce856234f08a3021addc0b10c4f4",
+  "change_ref": "copy from repo",
+  "change_date": "2026-12-17",
+  "upload_flag": false,
+  "download_flag": true,
+  "extra_html": ""
+}

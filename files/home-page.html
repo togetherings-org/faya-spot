@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<!-- faya-spot (github.com/togetherings-org/faya-spot): the home page (#13), written by install.sh
+     (steps/86-home-page.sh). nginx serves it at /home/ in place of IIAB's page, which stays as it is
+     on disk; it reads the same menu as IIAB's page, so the Admin Console's menu editor still sets it. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>{{NAME}}</title>
+<link rel="icon" href="{{LOGO}}">
+<link rel="stylesheet" href="/faya-spot/home-page/home-page.css?v={{VERSION}}">
+<script>
+  // The theme before anything is drawn, so a dark page doesn't flash white.
+  (function () {
+    var t = null;
+    try { t = window.localStorage.getItem("faya-spot-theme"); } catch (e) { /* private mode */ }
+    if (t !== "light" && t !== "dark") {
+      t = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    }
+    document.documentElement.setAttribute("data-theme", t);
+  })();
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the apps</a>
+<header class="top">
+  <a class="brand" href="/home/"><img class="logo" src="{{LOGO}}" alt=""><span class="name">{{NAME}}</span></a>
+  <form class="search" role="search" action="/home/" method="get">
+    <input type="search" name="q" autocomplete="off" aria-label="Search the box" placeholder="Search lessons, books, Wikipedia, maps…">
+    <button type="submit" aria-label="Search">
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg>
+    </button>
+  </form>
+  <div id="box-toolbar-slot"></div>
+</header>
+<main id="main" tabindex="-1">
+  <div id="results" hidden></div>
+  <div id="apps">
+    <p class="tools" hidden><button type="button" data-all="open">Open all</button><button type="button" data-all="close">Close all</button></p>
+    <div id="groups"><p class="loading">Loading the apps…</p></div>
+  </div>
+</main>
+<footer class="bottom">
+  <p class="links">
+    <button type="button" id="feedback-open">Send feedback</button>
+    <a href="/common/html/credits.html">Credits</a>
+    <a id="power-off" href="/js-menu/menu-files/services/power_off.php" hidden>Power off</a>
+  </p>
+  <p>Built on Internet in a Box®</p>
+</footer>
+<dialog id="feedback" aria-labelledby="feedback-title">
+  <form method="dialog" id="feedback-form">
+    <h2 id="feedback-title">Send feedback</h2>
+    <p>Tell the people who look after this box what helps and what could be better.</p>
+    <label for="feedback-name">Your name</label>
+    <input id="feedback-name" name="name" autocomplete="name" required>
+    <label for="feedback-comments">Your feedback</label>
+    <textarea id="feedback-comments" name="comments" rows="6" required></textarea>
+    <p class="message" id="feedback-message" role="status"></p>
+    <p class="buttons"><button type="button" id="feedback-cancel">Cancel</button><button type="submit" class="primary" id="feedback-send">Send</button></p>
+  </form>
+</dialog>
+<script src="/faya-spot/home-page/home-page.js?v={{VERSION}}"></script>
+</body>
+</html>

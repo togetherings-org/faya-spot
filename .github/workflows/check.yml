@@ -208,6 +208,22 @@ jobs:
           if ./install.sh; then echo "a port that isn't a number should stop the recipe"; exit 1; fi
           rm "$FAYA_ROOT/etc/faya-spot/settings.conf"
           ./install.sh
+      - name: "The .local name: only the IPv4 address, from a copy of avahi's settings"
+        run: |
+          grep -q "avahi isn't here, skipped" second-run.txt
+          mkdir -p "$FAYA_ROOT/etc/avahi"
+          printf '[server]\nuse-ipv4=yes\nuse-ipv6=yes\n\n[publish]\npublish-hinfo=no\n#publish-aaaa-on-ipv4=yes\n' \
+            > "$FAYA_ROOT/etc/avahi/avahi-daemon.conf"
+          cp "$FAYA_ROOT/etc/avahi/avahi-daemon.conf" avahi-before.conf
+          ./install.sh
+          printf '[server]\nuse-ipv6=no\nuse-ipv4=yes\n\n[publish]\npublish-aaaa-on-ipv4=no\npublish-hinfo=no\n' > avahi-wanted.conf
+          grep -v '^#' "$FAYA_ROOT/etc/faya-spot/avahi-daemon.conf" | diff - avahi-wanted.conf
+          cmp "$FAYA_ROOT/etc/avahi/avahi-daemon.conf" avahi-before.conf
+          grep -q -- "-f /etc/faya-spot/avahi-daemon.conf" \
+            "$FAYA_ROOT/etc/systemd/system/avahi-daemon.service.d/faya-spot-ipv4.conf"
+          grep -qx "LLMNR=no" "$FAYA_ROOT/etc/systemd/resolved.conf.d/faya-spot-no-llmnr.conf"
+          ./install.sh > avahi-again.txt
+          grep -q "Nothing to change" avahi-again.txt
       - name: Web name is skipped while IIAB's name isn't faya.spot
         run: |
           sed -i 's/^FQDN=.*/FQDN=box.lan/' "$FAYA_ROOT/etc/iiab/iiab.env"
@@ -353,10 +369,16 @@ jobs:
           ./install.sh
           # The toolbar's link name, written safely into the script.
           mkdir -p "$FAYA_ROOT/etc/faya-spot"
-          echo "FAYA_BOX_TOOLBAR_HOME_NAME='Back \"home\"'" > "$FAYA_ROOT/etc/faya-spot/settings.conf"
+          echo "FAYA_HOME_LINK_NAME=\"Mama's <home>\"" > "$FAYA_ROOT/etc/faya-spot/settings.conf"
           ./install.sh
-          grep -qF 'var LABEL = "Back \"home\"";' "$FAYA_ROOT/usr/local/share/faya-spot/box-toolbar.js"
+          grep -qF "var LABEL = \"Mama's <home>\";" "$FAYA_ROOT/usr/local/share/faya-spot/box-toolbar.js"
           node --check "$FAYA_ROOT/usr/local/share/faya-spot/box-toolbar.js"
+          # With no name set, it's the box's hostname, each word capitalized, and "Home".
+          rm "$FAYA_ROOT/etc/faya-spot/settings.conf"
+          sed -i 's/^FQDN=.*/FQDN=kenema-school.lan/' "$FAYA_ROOT/etc/iiab/iiab.env"
+          ./install.sh
+          grep -qF 'var LABEL = "Kenema School Home";' "$FAYA_ROOT/usr/local/share/faya-spot/box-toolbar.js"
+          sed -i 's/^FQDN=.*/FQDN=faya.spot/' "$FAYA_ROOT/etc/iiab/iiab.env"
           # The link's name is checked.
           echo 'FAYA_HOME_LINK_NAME="a|b"' > "$FAYA_ROOT/etc/faya-spot/settings.conf"
           if ./install.sh; then echo "a | in the link's name should stop the recipe"; exit 1; fi
@@ -383,11 +405,101 @@ jobs:
           rm "$FAYA_ROOT/etc/nginx/conf.d/nextcloud-nginx.conf"
           ./install.sh
           if grep -q "/nextcloud/index.php" "$FAYA_ROOT/etc/nginx/conf.d/faya-spot-box-toolbar.conf"; then exit 1; fi
+          # AWStats' view without frames, only where IIAB's AWStats section is there.
+          if grep -q "awstats" "$FAYA_ROOT/etc/nginx/conf.d/faya-spot-box-toolbar.conf"; then exit 1; fi
+          touch "$FAYA_ROOT/etc/nginx/conf.d/awstats-nginx.conf"
+          ./install.sh
+          test "$(grep -cF 'set $args framename=none&$args;' "$FAYA_ROOT/etc/nginx/conf.d/faya-spot-box-toolbar.conf")" = 4
+          rm "$FAYA_ROOT/etc/nginx/conf.d/awstats-nginx.conf"
+          ./install.sh
           # The files of its earlier name (the home button) are taken out.
           touch "$FAYA_ROOT/usr/local/share/faya-spot/home-button.js" "$FAYA_ROOT/etc/nginx/conf.d/faya-spot-home-button.conf"
           ./install.sh
           test ! -e "$FAYA_ROOT/usr/local/share/faya-spot/home-button.js"
           test ! -e "$FAYA_ROOT/etc/nginx/conf.d/faya-spot-home-button.conf"
+      - name: "Home page (#13): our page at /home/, and the starting groups in IIAB's menu"
+        run: |
+          share="$FAYA_ROOT/usr/local/share/faya-spot/home-page"
+          node --check "$share/home-page.js"
+          grep -q "var FayaTiles" "$share/home-page.js"
+          grep -q "var FayaTiles" "$FAYA_ROOT/usr/local/share/faya-spot/box-toolbar.js"
+          grep -q "<title>Faya Spot</title>" "$share/home.html"
+          test -f "$share/logo.svg"
+          # IIAB's menu and a few of its tiles (copied from the test Pi, IIAB 8.3).
+          www="$FAYA_ROOT/library/www/html"
+          mkdir -p "$www/home" "$www/js-menu/menu-files/images"
+          cp tests/iiab/home/menu.json "$www/home/menu.json"
+          cp -r tests/iiab/home/menu-defs "$www/js-menu/menu-files/"
+          menu() { python3 -c 'import json, sys; m = json.load(open(sys.argv[1])); print(json.dumps(eval(sys.argv[2])))' "$www/home/menu.json" "$1"; }
+          ./install.sh
+          test "$(menu 'm["tab_names"]')" = '["Explore", "Learn", "Library", "Collaborate", "Administration"]'
+          test "$(menu 'm["tab_order"]')" = '[2, 3, 1, 4, 5]'
+          test "$(menu 'm["menu_items_2"]')" = '["en-kolibri"]'
+          test "$(menu 'm["menu_items_3"]')" = '["en-calibreweb", "en-faya_spot_videos", "en-usb"]'
+          test "$(menu 'm["menu_items_5"]')" = '["en-map_admin"]'
+          # Videos (this step's own tile) is there, as Calibre-Web for videos is.
+          test -f "$www/js-menu/menu-files/images/faya-spot-videos.svg"
+          # The samples and Credits (in the page's footer) are left out; the tiles get their new titles.
+          if grep -q "en-oob\\|en-credits" "$www/home/menu.json"; then exit 1; fi
+          grep -q '"title": "Lessons (Kolibri)"' "$www/js-menu/menu-files/menu-defs/en-kolibri.json"
+          grep -q '"edit_status": "local_change"' "$www/js-menu/menu-files/menu-defs/en-kolibri.json"
+          ./install.sh | grep -q "Nothing to change"
+          # A Kiwix site added since gets a tile and a place in Library.
+          mkdir -p "$www/common/assets" "$FAYA_ROOT/library/zims"
+          echo '{"test": {"file_name": "test"}, "wiktionary_en_english-only_nopic": {"file_name": "wiktionary_en_english-only_nopic_2026-11", "language": "en"}}' > "$www/common/assets/zim_version_idx.json"
+          echo '<library><book id="1" path="content/wiktionary_en_english-only_nopic_2026-11.zim" title="Wiktionary (English)"/></library>' > "$FAYA_ROOT/library/zims/library.xml"
+          ./install.sh
+          test "$(menu 'm["menu_items_3"]')" = '["en-wiktionary_en_english-only_nopic", "en-calibreweb", "en-faya_spot_videos", "en-usb"]'
+          grep -q '"title": "Dictionary"' "$www/js-menu/menu-files/menu-defs/en-wiktionary_en_english-only_nopic.json"
+          ./install.sh | grep -q "Nothing to change"
+          # IIAB adds again to its first group the apps it doesn't find there: those copies come out,
+          # and the menu is ours again.
+          python3 -c 'import json, sys; m = json.load(open(sys.argv[1])); m["menu_items_1"] += ["en-kolibri", "en-usb"]; json.dump(m, open(sys.argv[1], "w"), indent=2)' "$www/home/menu.json"
+          ./install.sh | grep -q "took out the copies"
+          ./install.sh | grep -q "Nothing to change"
+          # An admin's change is theirs: the step leaves the menu and the tile alone.
+          python3 -c 'import json, sys; m = json.load(open(sys.argv[1])); m["menu_items_2"] = []; json.dump(m, open(sys.argv[1], "w"), indent=2)' "$www/home/menu.json"
+          sed -i 's/"Lessons (Kolibri)"/"Our lessons"/' "$www/js-menu/menu-files/menu-defs/en-kolibri.json"
+          ./install.sh | grep -q "changed since"
+          test "$(menu 'm["menu_items_2"]')" = '[]'
+          grep -q '"Our lessons"' "$www/js-menu/menu-files/menu-defs/en-kolibri.json"
+          # --reset-home-groups writes them again, keeping a copy of the menu first.
+          ./install.sh --reset-home-groups
+          test "$(menu 'm["menu_items_2"]')" = '["en-kolibri"]'
+          grep -q '"Lessons (Kolibri)"' "$www/js-menu/menu-files/menu-defs/en-kolibri.json"
+          ls "$FAYA_ROOT"/var/lib/faya-spot/home-page/menu-before-reset-*.json
+          if ./install.sh --nonsense; then echo "an unknown option should stop the recipe"; exit 1; fi
+          # The name is written safely into the page.
+          mkdir -p "$FAYA_ROOT/etc/faya-spot"
+          echo "FAYA_HOME_PAGE_NAME='Kenema <school>'" > "$FAYA_ROOT/etc/faya-spot/settings.conf"
+          ./install.sh
+          grep -qF "<title>Kenema &lt;school&gt;</title>" "$share/home.html"
+          rm "$FAYA_ROOT/etc/faya-spot/settings.conf"
+          ./install.sh
+          # Behind a real nginx, with the box toolbar: /home/ is our page, with the toolbar's script.
+          rm -f web/conf.d/*.conf
+          mkdir -p /tmp/faya-share/home-page && cp "$share"/* /tmp/faya-share/home-page/
+          cp "$FAYA_ROOT/usr/local/share/faya-spot/box-toolbar.js" /tmp/faya-share/ && chmod -R a+rX /tmp/faya-share
+          sed "s|/usr/local/share/faya-spot/|/tmp/faya-share/|" "$FAYA_ROOT/etc/nginx/conf.d/faya-spot-box-toolbar.conf" > web/conf.d/toolbar.conf
+          sed "s|/usr/local/share/faya-spot/|/tmp/faya-share/|" "$FAYA_ROOT/etc/nginx/conf.d/faya-spot-home-page.conf" > web/conf.d/home-page.conf
+          sudo nginx -t -c "$PWD/web/nginx.conf"
+          sudo nginx -c "$PWD/web/nginx.conf"
+          page="$(curl -s -H 'Host: faya.spot' http://127.0.0.1:8080/home/)"
+          grep -q "<title>Faya Spot</title>" <<< "$page"
+          grep -q '<script src="/faya-spot/box-toolbar.js' <<< "$page"
+          test "$(curl -s -o /dev/null -w '%{content_type}' -H 'Host: faya.spot' "http://127.0.0.1:8080/faya-spot/home-page/home-page.css")" = text/css
+          test "$(curl -s -o /dev/null -w '%{http_code}' -H 'Host: faya.spot' "http://127.0.0.1:8080/faya-spot/home-page/home-page.js")" = 200
+          sudo nginx -s stop -c "$PWD/web/nginx.conf"
+          # Turned off: IIAB's menu and tiles as they were, and our files gone.
+          echo "FAYA_HOME_PAGE=no" > "$FAYA_ROOT/etc/faya-spot/settings.conf"
+          ./install.sh
+          cmp "$www/home/menu.json" tests/iiab/home/menu.json
+          cmp "$www/js-menu/menu-files/menu-defs/en-kolibri.json" tests/iiab/home/menu-defs/en-kolibri.json
+          test ! -e "$FAYA_ROOT/etc/nginx/conf.d/faya-spot-home-page.conf"
+          test ! -e "$share"
+          test ! -e "$FAYA_ROOT/var/lib/faya-spot/home-page"
+          rm "$FAYA_ROOT/etc/faya-spot/settings.conf"
+          ./install.sh
       - name: "Kolibri sign-in (plans#25): our nginx file, with a stand-in Kolibri"
         run: |
           grep -q "test mode: Kolibri isn't here, so only our nginx file" second-run.txt
@@ -444,10 +556,61 @@ jobs:
           rm "$FAYA_ROOT/etc/faya-spot/settings.conf"
           ./install.sh
           test -e "$FAYA_ROOT/etc/systemd/system/faya-spot-nextcloud-app-order.timer"
+      - name: "Nextcloud's starter files (#16): left alone in test mode"
+        run: |
+          bash -n steps/86-nextcloud-starter-files.sh
+          ./install.sh | grep -A1 "^Nextcloud's starter files:" | grep -q "test mode"
+      - name: "Nextcloud's background jobs (#16): the timer"
+        run: |
+          grep -q "OnUnitActiveSec=5min" "$FAYA_ROOT/etc/systemd/system/faya-spot-nextcloud-jobs.timer"
+          grep -q "^User=www-data" "$FAYA_ROOT/etc/systemd/system/faya-spot-nextcloud-jobs.service"
+      - name: "Email (plans#28): only on the box, at the box's names, with the limits from the settings"
+        run: |
+          php -l files/nextcloud-mail.php
+          python3 -c "import ast; ast.parse(open('files/email-accounts.py').read())"
+          main="$FAYA_ROOT/etc/postfix/main.cf"
+          etc="$FAYA_ROOT/etc/faya-spot/email"
+          grep -qx "inet_interfaces = 127.0.0.1" "$main"
+          grep -q "^default_transport = error:" "$main"
+          grep -q "^relay_transport = error:" "$main"
+          grep -qx "listen = 127.0.0.1" "$etc/dovecot.conf"
+          test "$(stat -c %a "$etc/dovecot.conf")" = 600
+          test "$(stat -c %a "$etc/password")" = 600
+          # A new name for the box: the old one still gets mail. New limits reach both servers.
+          cp "$FAYA_ROOT/etc/iiab/iiab.env" "$RUNNER_TEMP/iiab.env"
+          sed -i 's/^FQDN=.*/FQDN=new-name.lan/' "$FAYA_ROOT/etc/iiab/iiab.env"
+          mkdir -p "$FAYA_ROOT/etc/faya-spot"
+          printf 'FAYA_EMAIL_MAILBOX_MB=20\nFAYA_EMAIL_MAX_RECIPIENTS=5\nFAYA_EMAIL_BLOCKED_FILES="zip"\n' > "$FAYA_ROOT/etc/faya-spot/settings.conf"
+          ./install.sh
+          # (Other names that earlier checks gave the box can follow.)
+          grep -qE "^virtual_mailbox_domains = new-name\.lan faya\.spot( |$)" "$main"
+          grep -qx "smtpd_recipient_limit = 5" "$main"
+          grep -q "quota_storage_size = 20M" "$etc/dovecot.conf"
+          grep -q "(zip)" "$etc/attachments"
+          # A setting that isn't a number stops with an error.
+          echo "FAYA_EMAIL_MAILBOX_MB=lots" > "$FAYA_ROOT/etc/faya-spot/settings.conf"
+          if ./install.sh; then exit 1; fi
+          rm "$FAYA_ROOT/etc/faya-spot/settings.conf"
+          cp "$RUNNER_TEMP/iiab.env" "$FAYA_ROOT/etc/iiab/iiab.env"
+          ./install.sh
+      - name: "Admin passwords (#17): the password maker, the page, and its tab in the Admin Console"
+        run: |
+          php -l files/admin-passwords.php
+          php -l files/admin-passwords-mediawiki.php
+          node --check files/admin-passwords.js
+          dir="$FAYA_ROOT/usr/local/share/faya-spot/admin-passwords"
+          for _ in $(seq 20); do
+            python3 "$dir/admin-passwords.py" make | grep -qE '^[a-z]+(-[a-z]+){3}$'
+            test "$(python3 "$dir/admin-passwords.py" make | tr -d '\n' | wc -c)" -gt 15
+          done
+          test -s "$dir/pane.html"
+          # The Admin Console keeps the box toolbar beside the new tab.
+          grep -q "/admin/passwords/page.js?v=" "$FAYA_ROOT/etc/nginx/conf.d/faya-spot-admin-passwords.conf"
+          grep -q "box-toolbar.js" "$FAYA_ROOT/etc/nginx/conf.d/faya-spot-admin-passwords.conf"
       - name: Turning the steps off takes them out
         run: |
           mkdir -p "$FAYA_ROOT/etc/faya-spot"
-          printf 'FAYA_DNS=no\nFAYA_WEB_NAME=no\nFAYA_LOG_IN_MEMORY=no\nFAYA_RESTART=no\nFAYA_KOLIBRI_CONTENT_PORT=no\nFAYA_IPV6_RELAY=no\nFAYA_TIME_FROM_DEVICES=no\nFAYA_CALIBRE_WEB_VIDEOS=no\nFAYA_CALIBRE_WEB_BOOKS=no\nFAYA_BOX_TOOLBAR=no\nFAYA_NEXTCLOUD_APPS=no\nFAYA_KOLIBRI_SIGN_IN=no\nFAYA_SIGN_IN_WITH_KOLIBRI=no\n' > "$FAYA_ROOT/etc/faya-spot/settings.conf"
+          printf 'FAYA_DNS=no\nFAYA_WEB_NAME=no\nFAYA_LOG_IN_MEMORY=no\nFAYA_RESTART=no\nFAYA_KOLIBRI_CONTENT_PORT=no\nFAYA_IPV6_RELAY=no\nFAYA_TIME_FROM_DEVICES=no\nFAYA_CALIBRE_WEB_VIDEOS=no\nFAYA_CALIBRE_WEB_BOOKS=no\nFAYA_BOX_TOOLBAR=no\nFAYA_NEXTCLOUD_APPS=no\nFAYA_KOLIBRI_SIGN_IN=no\nFAYA_SIGN_IN_WITH_KOLIBRI=no\nFAYA_HOME_PAGE=no\nFAYA_LOCAL_NAME_IPV4=no\nFAYA_NEXTCLOUD_JOBS=no\nFAYA_NEXTCLOUD_STARTER_FILES=no\nFAYA_EMAIL=no\nFAYA_ADMIN_PASSWORDS=no\n' > "$FAYA_ROOT/etc/faya-spot/settings.conf"
           ./install.sh
           test ! -e "$FAYA_ROOT/etc/systemd/journald.conf.d/faya-spot.conf"
           test -z "$(find "$FAYA_ROOT/etc/systemd/system" -name faya-spot-restart.conf)"
@@ -469,6 +632,16 @@ jobs:
           test ! -e "$FAYA_ROOT/usr/local/share/faya-spot/box-toolbar.js"
           test ! -e "$FAYA_ROOT/etc/nginx/conf.d/faya-spot-kolibri-sign-in.conf"
           test ! -e "$FAYA_ROOT/etc/nginx/conf.d/faya-spot-sign-in-with-kolibri.conf"
+          test ! -e "$FAYA_ROOT/etc/nginx/conf.d/faya-spot-home-page.conf"
+          test ! -e "$FAYA_ROOT/etc/systemd/system/avahi-daemon.service.d/faya-spot-ipv4.conf"
+          test ! -e "$FAYA_ROOT/etc/faya-spot/avahi-daemon.conf"
+          test ! -e "$FAYA_ROOT/etc/systemd/resolved.conf.d/faya-spot-no-llmnr.conf"
+          test ! -e "$FAYA_ROOT/etc/systemd/system/faya-spot-nextcloud-jobs.timer"
+          test ! -e "$FAYA_ROOT/etc/systemd/system/faya-spot-email-accounts.timer"
+          test ! -e "$FAYA_ROOT/etc/postfix/main.cf"
+          test ! -e "$FAYA_ROOT/etc/faya-spot/email/dovecot.conf"
+          test ! -e "$FAYA_ROOT/etc/nginx/conf.d/faya-spot-admin-passwords.conf"
+          test ! -e "$FAYA_ROOT/usr/local/share/faya-spot/admin-passwords"
 
   # The name a "Protect main" ruleset asks for: it passes only when every job above passed.
   # Add new jobs to "needs".

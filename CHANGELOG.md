@@ -28,12 +28,14 @@
   BLAZE pointed at the Wikipedia for Schools file.
 - faya.local works from the wired network even when Windows looks up only its IPv6 addresses: IPv6 visitors
   to the web server and Kolibri (including its content port, for Firefox) are passed on to them.
+- faya.local gives out only the box's IPv4 address. With several IPv6 addresses, some local and some public,
+  Firefox on one computer loaded the home page without its apps. The box also stops answering LLMNR,
+  Windows' older way of finding names, which gave out only the IPv6 ones.
 - A second Calibre-Web for videos at `/videos` (talking-pages#20), with its own library, settings, users, and
   session cookie, run from IIAB's installed Calibre-Web. IIAB's settings now install our Calibre-Web fork
   (`calibreweb_repo_url`), which the second instance needs.
 - The box toolbar (#13): a small toolbar at the top of every app's pages, Kiwix's and Nextcloud's included,
-  with a "Faya Home" link, and a link home in the menus of Moodle, Kolibri, and Nextcloud, each named by its
-  own setting. Its account menu shows who is signed in (their first name, or its initial by app and on
+  with a "Faya Home" link, and a link home in the menus of Moodle, Kolibri, and Nextcloud. Its account menu shows who is signed in (their first name, or its initial by app and on
   phones; Kolibri's full name for accounts made with Kolibri), which apps that sign in with Kolibri they're
   signed in to, with a link to sign in to the others, and Sign out, which signs out of the app and Kolibri
   together. It signs an app out when the person signed in to Kolibri changes, signs out, or times out
@@ -51,6 +53,33 @@
   answers to. Kolibri's commands run only when something changes, then Kolibri restarts, since a command
   beside the running Kolibri can wipe its cache.
 - The two Calibre-Webs are titled "Calibre Books" and "Calibre Videos", each a setting.
+- A new home page (#13), ours at `/home/` in place of IIAB's (which stays as it is on disk): the box's name
+  and logo (each a setting), search across the box (the apps, Kolibri's lessons, Wikipedia and Kiwix's other
+  sites, Calibre Books and Videos, Maps' places, and the person's own Nextcloud files), and the apps in groups
+  that open and close (Learn, Library, Explore, Collaborate, and Administration), light and dark. It reads
+  IIAB's menu, so the Admin Console's menu editor still sets it. The groups and plainer tile titles
+  (Lessons (Kolibri), Books, Files...) are written into IIAB's menu once, then left to the admin;
+  `install.sh --reset-home-groups` writes them again. New tiles for Videos, Games, Chat, AWStats, and Munin.
+- The box toolbar now has two parts, Apps and Account, that look the same in the home page's header and
+  floating over an app. Apps lists the home page and its groups; Account adds settings for this device
+  (theme, languages of content, and tiles with or without descriptions). It draws itself apart from the
+  apps' styles. The home page has one name in every menu, from the box's hostname ("Faya Home" on `faya.spot`)
+  unless `FAYA_HOME_LINK_NAME` sets it.
+- New Nextcloud accounts start empty (#16), without their own copy of Nextcloud's sample files (about 63 MB each).
+- Nextcloud's background jobs run every 5 minutes on a timer (#16), not only while someone has a page open.
+- Email between people on the box (plans#28), read in Nextcloud Mail: everyone with a Kolibri account has an
+  address at the box's own domain, with nothing to set up. Mail never leaves the box. The size of a mailbox and
+  of attachments, the number of people for one email, and the file types that can't be sent are settings. The
+  home page has an Email tile.
+- The apps' own admin passwords (#17): the first time, each app's admin gets a random password of four words in
+  place of the one IIAB publishes, also in apps that are turned off. Later changes are left alone. A Passwords
+  tab in the Admin Console lists them, can reset them, and has a password generator.
+- AWStats has the Box toolbar too: it opens in its view without frames, since a page of frames has no place for it,
+  and the toolbar's script brings back its sidebar on wide screens.
+- The home page's Library gets Kiwix sites added to the box since, with plain titles for Wiktionary (Dictionary) and
+  WikiMed (Medical encyclopedia).
+- On apps' sign-in pages, "Learners and teachers: sign in with your Kolibri account" shows only once
+  "Sign in as an admin" is open.
 - The box's content (#18): Wikipedia for Schools, WikiMed, and an English-only Wiktionary in Kiwix, and
   Blockly Games, Sciensation, and PhET's Middle School topic in Kolibri, from a list each box can change
   (`files/content.list`). It adds only what's missing, from a USB drive first, then the internet, and never deletes
