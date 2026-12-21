@@ -119,7 +119,7 @@ location = $page {
     # frames, so our section asks for that one unless a link names another (none if AWStats isn't here).
     home_awstats_section=""
     if [[ -e $FAYA_ROOT/etc/nginx/conf.d/awstats-nginx.conf ]]; then
-        for page in /awstats /awstats/ /awstats/awstats.pl; do
+        for page in /awstats /awstats/ /awstats.pl /awstats/awstats.pl; do
             home_awstats_section+="
 location = $page {
     if (\$arg_framename ~ \"^(index)?\$\") {

@@ -378,7 +378,7 @@ jobs:
           if grep -q "awstats" "$FAYA_ROOT/etc/nginx/conf.d/faya-spot-box-toolbar.conf"; then exit 1; fi
           touch "$FAYA_ROOT/etc/nginx/conf.d/awstats-nginx.conf"
           ./install.sh
-          test "$(grep -cF 'set $args framename=none&$args;' "$FAYA_ROOT/etc/nginx/conf.d/faya-spot-box-toolbar.conf")" = 3
+          test "$(grep -cF 'set $args framename=none&$args;' "$FAYA_ROOT/etc/nginx/conf.d/faya-spot-box-toolbar.conf")" = 4
           rm "$FAYA_ROOT/etc/nginx/conf.d/awstats-nginx.conf"
           ./install.sh
           # The files of its earlier name (the home button) are taken out.
