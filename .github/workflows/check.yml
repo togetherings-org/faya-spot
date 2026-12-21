@@ -177,6 +177,22 @@ jobs:
           if ./install.sh; then echo "a port that isn't a number should stop the recipe"; exit 1; fi
           rm "$FAYA_ROOT/etc/faya-spot/settings.conf"
           ./install.sh
+      - name: "The .local name: only the IPv4 address, from a copy of avahi's settings"
+        run: |
+          grep -q "avahi isn't here, skipped" second-run.txt
+          mkdir -p "$FAYA_ROOT/etc/avahi"
+          printf '[server]\nuse-ipv4=yes\nuse-ipv6=yes\n\n[publish]\npublish-hinfo=no\n#publish-aaaa-on-ipv4=yes\n' \
+            > "$FAYA_ROOT/etc/avahi/avahi-daemon.conf"
+          cp "$FAYA_ROOT/etc/avahi/avahi-daemon.conf" avahi-before.conf
+          ./install.sh
+          printf '[server]\nuse-ipv6=no\nuse-ipv4=yes\n\n[publish]\npublish-aaaa-on-ipv4=no\npublish-hinfo=no\n' > avahi-wanted.conf
+          grep -v '^#' "$FAYA_ROOT/etc/faya-spot/avahi-daemon.conf" | diff - avahi-wanted.conf
+          cmp "$FAYA_ROOT/etc/avahi/avahi-daemon.conf" avahi-before.conf
+          grep -q -- "-f /etc/faya-spot/avahi-daemon.conf" \
+            "$FAYA_ROOT/etc/systemd/system/avahi-daemon.service.d/faya-spot-ipv4.conf"
+          grep -qx "LLMNR=no" "$FAYA_ROOT/etc/systemd/resolved.conf.d/faya-spot-no-llmnr.conf"
+          ./install.sh > avahi-again.txt
+          grep -q "Nothing to change" avahi-again.txt
       - name: Web name is skipped while IIAB's name isn't faya.spot
         run: |
           sed -i 's/^FQDN=.*/FQDN=box.lan/' "$FAYA_ROOT/etc/iiab/iiab.env"
@@ -497,7 +513,7 @@ jobs:
       - name: Turning the steps off takes them out
         run: |
           mkdir -p "$FAYA_ROOT/etc/faya-spot"
-          printf 'FAYA_DNS=no\nFAYA_WEB_NAME=no\nFAYA_LOG_IN_MEMORY=no\nFAYA_RESTART=no\nFAYA_KOLIBRI_CONTENT_PORT=no\nFAYA_IPV6_RELAY=no\nFAYA_TIME_FROM_DEVICES=no\nFAYA_CALIBRE_WEB_VIDEOS=no\nFAYA_CALIBRE_WEB_BOOKS=no\nFAYA_BOX_TOOLBAR=no\nFAYA_NEXTCLOUD_APPS=no\nFAYA_KOLIBRI_SIGN_IN=no\nFAYA_SIGN_IN_WITH_KOLIBRI=no\nFAYA_HOME_PAGE=no\n' > "$FAYA_ROOT/etc/faya-spot/settings.conf"
+          printf 'FAYA_DNS=no\nFAYA_WEB_NAME=no\nFAYA_LOG_IN_MEMORY=no\nFAYA_RESTART=no\nFAYA_KOLIBRI_CONTENT_PORT=no\nFAYA_IPV6_RELAY=no\nFAYA_TIME_FROM_DEVICES=no\nFAYA_CALIBRE_WEB_VIDEOS=no\nFAYA_CALIBRE_WEB_BOOKS=no\nFAYA_BOX_TOOLBAR=no\nFAYA_NEXTCLOUD_APPS=no\nFAYA_KOLIBRI_SIGN_IN=no\nFAYA_SIGN_IN_WITH_KOLIBRI=no\nFAYA_HOME_PAGE=no\nFAYA_LOCAL_NAME_IPV4=no\n' > "$FAYA_ROOT/etc/faya-spot/settings.conf"
           ./install.sh
           test ! -e "$FAYA_ROOT/etc/systemd/journald.conf.d/faya-spot.conf"
           test -z "$(find "$FAYA_ROOT/etc/systemd/system" -name faya-spot-restart.conf)"
@@ -520,6 +536,9 @@ jobs:
           test ! -e "$FAYA_ROOT/etc/nginx/conf.d/faya-spot-kolibri-sign-in.conf"
           test ! -e "$FAYA_ROOT/etc/nginx/conf.d/faya-spot-sign-in-with-kolibri.conf"
           test ! -e "$FAYA_ROOT/etc/nginx/conf.d/faya-spot-home-page.conf"
+          test ! -e "$FAYA_ROOT/etc/systemd/system/avahi-daemon.service.d/faya-spot-ipv4.conf"
+          test ! -e "$FAYA_ROOT/etc/faya-spot/avahi-daemon.conf"
+          test ! -e "$FAYA_ROOT/etc/systemd/resolved.conf.d/faya-spot-no-llmnr.conf"
 
   # The name a "Protect main" ruleset asks for: it passes only when every job above passed.
   # Add new jobs to "needs".

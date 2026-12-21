@@ -11,15 +11,36 @@
 # avahi's settings file is Debian's, and it reads only one: ours is a copy of it with two settings
 # changed (/etc/faya-spot/avahi-daemon.conf), and a systemd drop-in has avahi use it. The copy is
 # made again on each run, so changes to Debian's file carry over.
+#
+# systemd-resolved answers for the name as well, by LLMNR, Windows' older way of finding names. It
+# gives Windows only the IPv6 addresses, often before avahi's answer, so a drop-in turns LLMNR off.
+# Windows then finds faya.local through avahi. (The bare name, http://faya/, depended on LLMNR.)
 # shellcheck shell=bash
 
 echo "The box's .local name:"
 lna_debian=/etc/avahi/avahi-daemon.conf
 lna_conf=/etc/faya-spot/avahi-daemon.conf
 lna_dropin=/etc/systemd/system/avahi-daemon.service.d/faya-spot-ipv4.conf
+lna_resolved=/etc/systemd/resolved.conf.d/faya-spot-no-llmnr.conf
 lna_changed=0
 
+if step_enabled LOCAL_NAME_IPV4; then
+    if put_file "$lna_resolved" 644 <<'EOF2'
+# faya-spot (github.com/togetherings-org/faya-spot): written by install.sh, don't edit.
+[Resolve]
+LLMNR=no
+EOF2
+    then
+        lna_changed=1
+        restart_service systemd-resolved
+    fi
+elif remove_file "$lna_resolved"; then
+    lna_changed=1
+    restart_service systemd-resolved
+fi
+
 if step_enabled LOCAL_NAME_IPV4 && [[ -f $FAYA_ROOT$lna_debian ]]; then
+    lna_avahi=0
     if put_file "$lna_conf" 644 < <(
         echo "# faya-spot (github.com/togetherings-org/faya-spot): written by install.sh, don't edit."
         echo "# A copy of $lna_debian that leaves out IPv6 addresses."
@@ -29,7 +50,7 @@ if step_enabled LOCAL_NAME_IPV4 && [[ -f $FAYA_ROOT$lna_debian ]]; then
             /^\[server\]/ { print "use-ipv6=no" }
             /^\[publish\]/ { print "publish-aaaa-on-ipv4=no" }
         ' "$FAYA_ROOT$lna_debian"
-    ); then lna_changed=1; fi
+    ); then lna_avahi=1; fi
     if put_file "$lna_dropin" 644 <<EOF2
 # faya-spot (github.com/togetherings-org/faya-spot): written by install.sh, don't edit.
 [Service]
@@ -37,10 +58,14 @@ ExecStart=
 ExecStart=/usr/sbin/avahi-daemon -s -f $lna_conf
 EOF2
     then
-        lna_changed=1
+        lna_avahi=1
         reload_systemd
     fi
-    if [[ $lna_changed -eq 1 ]]; then restart_service avahi-daemon; else echo "  up to date"; fi
+    if [[ $lna_avahi -eq 1 ]]; then
+        restart_service avahi-daemon
+    elif [[ $lna_changed -eq 0 ]]; then
+        echo "  up to date"
+    fi
 elif step_enabled LOCAL_NAME_IPV4; then
     echo "  avahi isn't here, skipped"
 else

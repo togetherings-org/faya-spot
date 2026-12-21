@@ -28,6 +28,9 @@
   BLAZE pointed at the Wikipedia for Schools file.
 - faya.local works from the wired network even when Windows looks up only its IPv6 addresses: IPv6 visitors
   to the web server and Kolibri (including its content port, for Firefox) are passed on to them.
+- faya.local gives out only the box's IPv4 address. With several IPv6 addresses, some local and some public,
+  Firefox on one computer loaded the home page without its apps. The box also stops answering LLMNR,
+  Windows' older way of finding names, which gave out only the IPv6 ones.
 - A second Calibre-Web for videos at `/videos` (talking-pages#20), with its own library, settings, users, and
   session cookie, run from IIAB's installed Calibre-Web. IIAB's settings now install our Calibre-Web fork
   (`calibreweb_repo_url`), which the second instance needs.

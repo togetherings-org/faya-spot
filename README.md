@@ -48,6 +48,10 @@ Done:
   visitors on those ports and passes them on. Firefox needs it for Kolibri's content frame even when it
   has the IPv4 address. On the wired network, faya.local is the
   name to use, with the box's IP address as the fallback; faya.lan only works with some routers.
+- `47-local-name-ipv4.sh`: faya.local gives out only the box's IPv4 address, so a browser doesn't load a page
+  from one kind of address and what's on it from another. avahi, which announces the name, runs with our
+  copy of its settings (`/etc/faya-spot/avahi-daemon.conf`); Debian's file stays as it is. LLMNR, Windows'
+  older way of finding names, is turned off on the box, since it answered with only IPv6 addresses.
 - `50-shutdown-button.sh` (plans#22), off unless turned on: a button between a pin and ground shuts the Pi
   down cleanly, using Raspberry Pi OS's own `gpio-shutdown`. The pin is a setting
   (`FAYA_SHUTDOWN_BUTTON_PIN`, 17 if unset); `settings.example.conf` says which pins suit which boxes.
