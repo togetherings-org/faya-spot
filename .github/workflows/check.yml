@@ -553,18 +553,9 @@ jobs:
             test "$(python3 "$dir/admin-passwords.py" make | tr -d '\n' | wc -c)" -gt 15
           done
           if grep -q "@VERSION@" "$dir/index.html"; then exit 1; fi
-          grep -q "FAYA_ADMIN_PASSWORDS_CHANGED=show" "$FAYA_ROOT/etc/systemd/system/faya-spot-admin-passwords.service"
           # The Admin Console keeps the box toolbar beside the new link.
           grep -q "/admin/passwords/" "$FAYA_ROOT/etc/nginx/conf.d/faya-spot-admin-passwords.conf"
           grep -q "box-toolbar.js" "$FAYA_ROOT/etc/nginx/conf.d/faya-spot-admin-passwords.conf"
-          mkdir -p "$FAYA_ROOT/etc/faya-spot"
-          echo "FAYA_ADMIN_PASSWORDS_CHANGED=hide" > "$FAYA_ROOT/etc/faya-spot/settings.conf"
-          ./install.sh
-          grep -q "FAYA_ADMIN_PASSWORDS_CHANGED=hide" "$FAYA_ROOT/etc/systemd/system/faya-spot-admin-passwords.service"
-          echo "FAYA_ADMIN_PASSWORDS_CHANGED=maybe" > "$FAYA_ROOT/etc/faya-spot/settings.conf"
-          if ./install.sh; then exit 1; fi
-          rm "$FAYA_ROOT/etc/faya-spot/settings.conf"
-          ./install.sh
       - name: Turning the steps off takes them out
         run: |
           mkdir -p "$FAYA_ROOT/etc/faya-spot"

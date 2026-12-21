@@ -9,14 +9,17 @@
 setup looks at each installed app once. While its admin still has IIAB's published password (read from
 IIAB's own files on the box), or has none yet, it gets a password of its own, kept in STORE for the
 page. If someone already chose another one, it's left alone. Either way the app is then marked as done
-and never touched again, so later changes stay. An app that can't be reached is tried the next time.
+and setup never touches it again, so later changes stay. An app that can't be reached is tried the next time.
 
 serve answers the page only for people who can sign in to IIAB's Admin Console: it hands the encrypted
-sign-in to the console's own check, and sends the list back encrypted for that page's key alone.
+sign-in to the console's own check, and sends the list back encrypted for that page's key alone. When an
+admin asks for it there, it also resets one app's password, whatever it was. Nothing else does.
 """
 import base64
 import concurrent.futures
+import contextlib
 import datetime
+import fcntl
 import glob
 import hashlib
 import hmac
@@ -331,11 +334,18 @@ class Gitea(App):
         return "none"
 
     def set(self, password):
-        host = run(["hostname", "--fqdn"]) or "box.lan"
-        run(["runuser", "-u", "gitea", "--", "/library/gitea/gitea", "-c", "/etc/gitea/app.ini", "admin", "user",
-             "create", "--admin", "--username", self.user, "--email", "%s@%s" % (self.user, host),
-             "--must-change-password=false", "--password", password],
+        if not self.exists():
+            host = run(["hostname", "--fqdn"]) or "box.lan"
+            what = ["create", "--admin", "--email", "%s@%s" % (self.user, host)]
+        else:
+            what = ["change-password"]
+        run(["runuser", "-u", "gitea", "--", "/library/gitea/gitea", "-c", "/etc/gitea/app.ini", "admin", "user"]
+            + what + ["--username", self.user, "--must-change-password=false", "--password", password],
             env={"GITEA_WORK_DIR": "/library/gitea", "HOME": "/home/gitea", "USER": "gitea"}, cwd="/library/gitea")
+
+    def exists(self):
+        with contextlib.closing(sqlite3.connect("file:%s?mode=ro" % GITEA_DB, uri=True, timeout=20)) as db:
+            return db.execute("SELECT 1 FROM user WHERE name = ?", (self.user,)).fetchone() is not None
 
     def on(self):
         return subprocess.run(["systemctl", "is-active", "-q", "gitea"], check=False).returncode == 0
@@ -408,8 +418,21 @@ def save(store):
     write(STORE, json.dumps(store, indent=1, sort_keys=True) + "\n")
 
 
+@contextlib.contextmanager
+def alone():
+    """One change at a time: setup and the page's helper are separate programs."""
+    with open("/run/faya-spot-admin-passwords.lock", "w", encoding="utf-8") as f:
+        fcntl.flock(f, fcntl.LOCK_EX)
+        yield
+
+
 def setup():
     """Each app once. Prints a line for each, without passwords."""
+    with alone():
+        setup_apps()
+
+
+def setup_apps():
     store = load()
     today = datetime.date.today().isoformat()
     for app in APPS:
@@ -470,20 +493,16 @@ def console_warnings():
 
 
 def status(app, entry):
-    row = {"name": app.name, "user": entry["user"], "path": app.path, "on": app.on(), "date": entry["date"]}
+    row = {"id": app.id, "name": app.name, "user": entry["user"], "path": app.path, "on": app.on()}
+    # "next" is only there if a reset was cut off: either password could be the one that works.
+    ours = [entry[k] for k in ("password", "next") if entry.get(k)]
     try:
-        if entry["password"]:
-            defaults = app.defaults() if app.id != "calibre-videos" else []
-            works = app.check([entry["password"]] + defaults)
-            if works == 0:
-                return dict(row, state="works", password=entry["password"])
-            return dict(row, state="published" if isinstance(works, int) else "changed")
-        works = app.check(app.defaults()) if app.defaults() else "none"
-        return dict(row, state="published" if isinstance(works, int) else "changed")
-    except Unavailable:
-        if entry["password"]:
-            return dict(row, state="unchecked", password=entry["password"])
+        works = app.check(ours + (app.defaults() if app.id != "calibre-videos" else []))
+        if isinstance(works, int):
+            return dict(row, state="works", password=ours[works]) if works < len(ours) else dict(row, state="published")
         return dict(row, state="changed")
+    except Unavailable:
+        return dict(row, state="unchecked", password=ours[0]) if ours else dict(row, state="changed")
 
 
 def listing():
@@ -491,9 +510,26 @@ def listing():
     apps = [(a, store[a.id]) for a in APPS if a.id in store and a.installed()]
     with concurrent.futures.ThreadPoolExecutor(4) as pool:
         rows = list(pool.map(lambda x: status(*x), apps))
-    if os.environ.get("FAYA_ADMIN_PASSWORDS_CHANGED", "show") == "hide":
-        rows = [r for r in rows if r["state"] != "changed"]
     return {"apps": rows, "warnings": console_warnings()}
+
+
+def reset(app_id):
+    """A new password for one app's admin, whatever it had. Returns its row, as in the list."""
+    with alone():
+        store = load()
+        app = next((a for a in APPS if a.id == app_id and a.id in store and a.installed()), None)
+        if app is None:
+            raise Unavailable("no such app")
+        entry = store[app.id]
+        # Written down before it's set, as in setup.
+        entry["next"] = make()
+        save(store)
+        app.set(entry["next"])
+        if app.check([entry["next"]]) != 0:
+            raise Unavailable("the new password doesn't work")
+        entry.update(password=entry.pop("next"), state="ours", user=app.user, date=datetime.date.today().isoformat())
+        save(store)
+        return status(app, entry)
 
 
 def show():
@@ -522,7 +558,7 @@ def serve():
 
         def do_POST(self):
             headers = {n: self.headers.get(n, "") for n in names}
-            if self.path != "/admin/passwords/list" or any(not v or len(v) > 1000 for v in headers.values()):
+            if self.path not in ("/admin/passwords/list", "/admin/passwords/reset") or any(not v or len(v) > 1000 for v in headers.values()):
                 self.reply(400)
                 return
             try:
@@ -543,8 +579,14 @@ def serve():
             if not ok:
                 self.reply(403)
                 return
+            try:
+                found = listing() if self.path.endswith("/list") else reset(self.headers.get("X-Faya-App", ""))
+            except Unavailable as e:
+                print("couldn't reset a password: %s" % e, file=sys.stderr, flush=True)
+                self.reply(503)
+                return
             key = PrivateKey.generate()
-            box = Box(key, page).encrypt(json.dumps(listing()).encode())
+            box = Box(key, page).encrypt(json.dumps(found).encode())
             self.reply(200, json.dumps({
                 "key": base64.b64encode(bytes(key.public_key)).decode(),
                 "nonce": base64.b64encode(box.nonce).decode(),

@@ -5,6 +5,7 @@
   var $ = function (id) { return document.getElementById(id); };
   var auth = "/iiab-cmd-service/auth/";
   var closing;
+  var credentials = ""; // kept while the list is open, for resetting a password
 
   function say(text, bad) {
     $("message").textContent = text;
@@ -42,6 +43,44 @@
     done(ok);
   }
 
+  // The button that resets an app's password: it asks first, then shows the app again with the new one.
+  function resetter(app, li) {
+    var button = make("button", "Reset password");
+    button.type = "button";
+    button.setAttribute("aria-label", "Reset the password for " + app.name);
+    var ask = make("div", "", "confirm");
+    ask.hidden = true;
+    ask.setAttribute("role", "group");
+    ask.setAttribute("aria-label", "Reset the password for " + app.name + "?");
+    var question = make("p", "Give the " + app.user + " account a new password? The old one stops working right away." +
+      (app.id === "kolibri" ? " Kolibri also restarts, which interrupts anyone who is using it." : ""));
+    question.setAttribute("role", "status");
+    var yes = make("button", "Reset password", "main");
+    var no = make("button", "Cancel");
+    yes.type = no.type = "button";
+    [question, yes, no].forEach(function (el) { ask.appendChild(el); });
+    button.addEventListener("click", function () { ask.hidden = false; button.hidden = true; no.focus(); });
+    no.addEventListener("click", function () { ask.hidden = true; button.hidden = false; button.focus(); });
+    yes.addEventListener("click", function () {
+      yes.disabled = no.disabled = true;
+      question.textContent = "Setting a new password. This can take up to a minute.";
+      send("reset", app.id).then(function (changed) {
+        if (!li.parentNode) return; // the list closed meanwhile
+        var fresh = row(changed);
+        fresh.insertBefore(make("p", "This is the new password.", "about"), fresh.querySelector("button"));
+        li.parentNode.replaceChild(fresh, li);
+        var show = fresh.querySelector("button");
+        show.click();
+        show.focus();
+      }).catch(function () {
+        question.textContent = "The password couldn't be reset. Please close the list and open it again to see which password works now.";
+        yes.disabled = no.disabled = false;
+      });
+    });
+    li.appendChild(button);
+    return ask;
+  }
+
   function row(app) {
     var li = make("li");
     li.appendChild(make("h3", app.name));
@@ -68,20 +107,23 @@
       li.appendChild(show);
       li.appendChild(copier);
     }
-    if (app.state === "changed") li.appendChild(make("p", "An admin changed this password, so it isn't stored here.", "about"));
-    if (app.state === "published") li.appendChild(make("p", "This account has the password that IIAB publishes, so anyone can look it up. Please change it in the app.", "warn"));
+    if (app.state === "changed") li.appendChild(make("p", "This password was changed in the app, so the box doesn't know it. Reset it to see it here.", "about"));
+    if (app.state === "published") li.appendChild(make("p", "This account has the password that IIAB publishes, so anyone can look it up. Reset it to get a new one.", "warn"));
     if (app.state === "unchecked") li.appendChild(make("p", "This is the password from setup. The app can't be reached now, so we couldn't check that it still works.", "about"));
     if (!app.on) li.appendChild(make("p", "This app is turned off.", "about"));
-    else {
+    var ask = resetter(app, li);
+    if (app.on) {
       var open = make("a", "Open " + app.name);
       open.href = app.path;
       li.appendChild(open);
     }
+    li.appendChild(ask);
     return li;
   }
 
   function close(text) {
     window.clearTimeout(closing);
+    credentials = "";
     $("list").hidden = true;
     $("apps").textContent = "";
     $("warnings").textContent = "";
@@ -108,23 +150,18 @@
     });
   }
 
-  $("sign-in").addEventListener("submit", function (e) {
-    e.preventDefault();
-    var button = $("sign-in").querySelector("button");
+  // Ask the box for the list, or for one app's new password, signed in again each time.
+  function send(what, app) {
     var keys = window.nacl.box.keyPair();
     var util = window.nacl.util;
-    var credentials = $("user").value.trim() + ":" + $("password").value;
-    button.disabled = true;
-    say("Checking each app. This can take a few seconds.");
-    Promise.all([text(auth + "get_pubkey"), text(auth + "get_nonce")]).then(function (got) {
+    return Promise.all([text(auth + "get_pubkey"), text(auth + "get_nonce")]).then(function (got) {
       var sealed = window.nacl.box(util.decodeUTF8(credentials), util.decodeBase64(got[1]), util.decodeBase64(got[0]), keys.secretKey);
-      return fetch("/admin/passwords/list", {
-        method: "POST", cache: "no-store",
-        headers: {
-          "X-IIAB-Credentials": util.encodeBase64(sealed), "X-IIAB-Nonce": got[1],
-          "X-IIAB-ClientKey": util.encodeBase64(keys.publicKey)
-        }
-      });
+      var headers = {
+        "X-IIAB-Credentials": util.encodeBase64(sealed), "X-IIAB-Nonce": got[1],
+        "X-IIAB-ClientKey": util.encodeBase64(keys.publicKey)
+      };
+      if (app) headers["X-Faya-App"] = app;
+      return fetch("/admin/passwords/" + what, { method: "POST", cache: "no-store", headers: headers });
     }).then(function (r) {
       if (r.status === 403) throw new Error("wrong");
       if (!r.ok) throw new Error("no answer");
@@ -132,8 +169,18 @@
     }).then(function (sent) {
       var opened = window.nacl.box.open(util.decodeBase64(sent.box), util.decodeBase64(sent.nonce), util.decodeBase64(sent.key), keys.secretKey);
       if (!opened) throw new Error("no answer");
-      draw(JSON.parse(util.encodeUTF8(opened)));
-    }).catch(function (err) {
+      return JSON.parse(util.encodeUTF8(opened));
+    });
+  }
+
+  $("sign-in").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var button = $("sign-in").querySelector("button");
+    credentials = $("user").value.trim() + ":" + $("password").value;
+    button.disabled = true;
+    say("Checking each app. This can take a few seconds.");
+    send("list").then(draw).catch(function (err) {
+      credentials = "";
       say(err.message === "wrong" ? "That username and password didn't work. Please try again."
         : "The box didn't answer. Please try again in a minute.", true);
     }).then(function () {

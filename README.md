@@ -151,12 +151,13 @@ Done:
   password it publishes, and leaves Gitea's and JupyterHub's admin to whoever comes first.
   - The first time the recipe sees an app, also one that's turned off, its admin gets a random password of four
     words joined with hyphens (`files/admin-passwords.py`), unless someone already chose another one. It's
-    never changed again after that. They're kept in `/etc/faya-spot/admin-passwords.json`, for root only, and
+    never changed again after that, unless an admin asks for it on the page below. They're kept in `/etc/faya-spot/admin-passwords.json`, for root only, and
     printed when `install.sh` runs in a terminal.
   - Admins see them on the Passwords page, linked from the Admin Console's menu, with the console's own
     sign-in. The list travels encrypted, as the console's sign-in does. On plain HTTP that stops someone who
     listens in, but not someone who can change the page on its way.
-  - `FAYA_ADMIN_PASSWORDS_CHANGED` sets whether apps whose password an admin changed since are listed.
+  - Each app has a "Reset password" button, which gives its admin a new random password. That's also how to see a
+    password here again after it was changed in the app, since the box can't read a changed one.
   - The page's password generator makes a password for changing one by hand. It changes nothing itself.
   - The Admin Console's own account isn't changed. The page warns while its password is a published one.
   - The words are the [Electronic Frontier Foundation's long list](https://www.eff.org/dice) (CC BY 3.0 US).

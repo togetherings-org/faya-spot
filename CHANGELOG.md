@@ -72,6 +72,6 @@
   home page has an Email tile.
 - The apps' own admin passwords (#17): the first time, each app's admin gets a random password of four words in
   place of the one IIAB publishes, also in apps that are turned off. Later changes are left alone. A Passwords
-  page, linked from the Admin Console and asking for its sign-in, lists them, and has a password generator.
+  page, linked from the Admin Console and asking for its sign-in, lists them, can reset them, and has a password generator.
 - On apps' sign-in pages, "Learners and teachers: sign in with your Kolibri account" shows only once
   "Sign in as an admin" is open.

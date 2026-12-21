@@ -4,14 +4,13 @@
 # IIAB gives each app one admin account, with a password it publishes in its own documentation, and
 # leaves Gitea's and JupyterHub's admin to whoever comes first. The first time this step sees an app,
 # it gives that account a random password of four words (files/admin-passwords.py), unless someone
-# already chose another one. After that it never changes it again. The passwords are in
+# already chose another one. After that the recipe never changes it again. The passwords are in
 # /etc/faya-spot/admin-passwords.json, which only root can read.
 #
 # The page is /admin/passwords/, linked from the Admin Console's menu, and asks for the console's own
 # sign-in. IIAB's files stay as they are: our web server section adds the link as the page is sent.
-# The page also has a password generator, which changes nothing.
-# FAYA_ADMIN_PASSWORDS_CHANGED: "show" (the default) also lists apps whose password an admin changed
-# since, saying so; "hide" leaves them out.
+# An admin can also reset an app's password there, for example one that was changed in the app and that the
+# box doesn't know. The page's password generator changes nothing.
 # The Admin Console's own account (such as pi) isn't changed; the page warns if its password is a published one.
 # Turning it off takes the page out. The apps keep their passwords, and so does the file.
 # shellcheck shell=bash disable=SC2154 # $here is install.sh's folder
@@ -22,11 +21,6 @@ adp_dir=/usr/local/share/faya-spot/admin-passwords
 adp_unit=/etc/systemd/system/faya-spot-admin-passwords.service
 adp_nginx=/etc/nginx/conf.d/faya-spot-admin-passwords.conf
 adp_port=8921
-adp_changed_too="${FAYA_ADMIN_PASSWORDS_CHANGED:-show}"
-if [[ $adp_changed_too != show && $adp_changed_too != hide ]]; then
-    echo "FAYA_ADMIN_PASSWORDS_CHANGED must be show or hide, not '$adp_changed_too'." >&2
-    exit 1
-fi
 
 if step_enabled ADMIN_PASSWORDS; then
     adp_service=0
@@ -48,7 +42,6 @@ After=network.target
 
 [Service]
 Environment=FAYA_ADMIN_PASSWORDS_PORT=$adp_port
-Environment=FAYA_ADMIN_PASSWORDS_CHANGED=$adp_changed_too
 ExecStart=/usr/bin/python3 $adp_dir/admin-passwords.py serve
 Restart=on-failure
 RestartSec=5
@@ -81,7 +74,13 @@ location = /admin/passwords/words.txt {
 location = /admin/passwords/list {
     client_max_body_size 1k;
     proxy_set_header Host \$http_host;
-    proxy_read_timeout 120s;
+    proxy_read_timeout 300s;
+    proxy_pass http://127.0.0.1:$adp_port;
+}
+location = /admin/passwords/reset {
+    client_max_body_size 1k;
+    proxy_set_header Host \$http_host;
+    proxy_read_timeout 300s;
     proxy_pass http://127.0.0.1:$adp_port;
 }
 location = /admin/index.html {
