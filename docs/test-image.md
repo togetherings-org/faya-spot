@@ -103,9 +103,14 @@ With everything running and the content above: 15 GB of the card used (43 GB fre
 
 ### Added since the image
 
-Not in the image file: copy it to a restored card by hand.
+Not in the image file: the recipe puts these on a restored card (`65-content.sh`).
 
 - **Kiwix:** Wikipedia for Schools, `wikipedia_en_for-schools_maxi_2026-12.zim` (1.31 GB, 1,313,967,448 bytes; SHA-256 `7383b735c793b40d66b922f74ffcc3942a15e40bcab595d11a69fbdbdfe4b25c`). It has 10,234 articles from SolarSPELL's Wikipedia for Schools list, with pictures, plus SolarSPELL's 36 landing pages as its home page. Built on 2026-12-18 with openZIM's mwoffliner 2.1.1; the release `zim-wikipedia-for-schools-2026-12` has the file, the build command, and the licence. Added on 2026-12-18: copied to `/library/zims/content/`, then `sudo iiab-make-kiwix-lib`. From a computer and a phone on the hotspot, articles opened in about a quarter of a second and a search in under a second. With it, 17 GB of the card is used (42 GB free). It's rebuilt about once a year: see #18.
+
+- **Kiwix:** WikiMed, `wikipedia_en_medicine_maxi_2026-10.zim` (1.86 GB), and Wiktionary with English words only, `wiktionary_en_english-only_nopic_2026-11.zim` (0.93 GB; the release `zim-wiktionary-english-2026-11` has the file, how it was made, and the licence). Added on 2026-12-21.
+- **Kolibri:** the Middle School topic of PhET Interactive Simulations (0.81 GB, 80 simulations with their guides and videos; channel `197934f144305350b5820c7c4dd8e194`, topic `f762c4575b5151449c857268c678befe`). Added on 2026-12-21. With all of these, 21 GB of the card is used (37 GB free).
+
+`65-content.sh` adds all of these to a restored card, and checks the image's two Kolibri channels too.
 
 ### Known problems in this image
 

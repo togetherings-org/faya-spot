@@ -51,3 +51,7 @@
   answers to. Kolibri's commands run only when something changes, then Kolibri restarts, since a command
   beside the running Kolibri can wipe its cache.
 - The two Calibre-Webs are titled "Calibre Books" and "Calibre Videos", each a setting.
+- The box's content (#18): Wikipedia for Schools, WikiMed, and an English-only Wiktionary in Kiwix, and
+  Blockly Games, Sciensation, and PhET's Middle School topic in Kolibri, from a list each box can change
+  (`files/content.list`). It adds only what's missing, from a USB drive first, then the internet, and never deletes
+  content.
