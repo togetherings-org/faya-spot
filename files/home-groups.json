@@ -38,6 +38,7 @@
     "wordpress": 1,
     "nextcloud": 4,
     "faya_spot_chat": 4,
+    "faya_spot_email": 4,
     "mediawiki": 4,
     "map_admin": 5,
     "faya_spot_awstats": 5,
@@ -66,6 +67,7 @@
     "wordpress",
     "nextcloud",
     "faya_spot_chat",
+    "faya_spot_email",
     "mediawiki",
     "map_admin",
     "faya_spot_awstats",
@@ -151,6 +153,13 @@
       "logo_url": "faya-spot-chat.svg",
       "title": "Chat",
       "description": "Messages and calls with your class (Nextcloud Talk)"
+    },
+    "faya_spot_email": {
+      "needs": "email",
+      "start_url": "nextcloud/apps/mail/",
+      "logo_url": "faya-spot-email.svg",
+      "title": "Email",
+      "description": "Email with other people on this box (Nextcloud Mail)"
     },
     "faya_spot_awstats": {
       "needs": "awstats",

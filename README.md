@@ -107,11 +107,13 @@ Done:
     (`/library/www/html/home/menu.json`), so the Admin Console's menu editor still decides what it shows.
   - The starting groups (`files/home-groups.json`): Learn, Library, Explore (where IIAB puts new apps),
     Collaborate, and Administration, as IIAB's own "tabs" in its menu, with plainer tile titles and tiles
-    for Videos, Games, Chat, AWStats, and Munin. They're written once; once the menu or a tile is changed
+    for Videos, Games, Chat, Email, AWStats, and Munin. They're written once; once the menu or a tile is changed
     since, the step leaves it alone. `sudo ./install.sh --reset-home-groups` writes them again, keeping a copy
     of the menu in `/var/lib/faya-spot/home-page/`. IIAB adds an app it doesn't see in its first group to
     that group again, even when it's in another; the step takes those copies out.
   - Turned off, IIAB's page, menu, and tiles come back as they were, where nobody changed them since.
+- `86-nextcloud-jobs.sh` (#16): runs Nextcloud's background jobs every 5 minutes, on a timer of ours. IIAB
+  leaves them to run only while someone has a Nextcloud page open.
 - `87-nextcloud-apps.sh` (#13): Nextcloud's apps, with Nextcloud's own commands.
   - Turns off apps that can't work on the box (`FAYA_NEXTCLOUD_HIDE_APPS`): Office, which is only an
     overview page without a document server (Collabora Online or ONLYOFFICE) that IIAB doesn't install.
@@ -119,10 +121,23 @@ Done:
     Contacts, Tables, and Forms, from Nextcloud's app store, so the internet is needed the first time.
   - Turns off calls in Talk (`FAYA_NEXTCLOUD_TALK_CALLS`): its chat works over the box's plain HTTP, but
     browsers only allow the camera and microphone on HTTPS pages, so calls would fail.
-  - Orders the menu (`FAYA_NEXTCLOUD_APP_ORDER`): Faya Home, Files, Talk, Photos, Notes, Calendar, Contacts,
-    Tables, Forms, Activity, and Dashboard. Nextcloud keeps a menu order for each account only, so a
+  - Orders the menu (`FAYA_NEXTCLOUD_APP_ORDER`): Faya Home, Files, Mail, Talk, Photos, Notes, Calendar,
+    Contacts, Tables, Forms, Activity, and Dashboard. Nextcloud keeps a menu order for each account only, so a
     timer of ours (`files/nextcloud-app-order.php`, every 15 minutes) gives it to new accounts too.
     Accounts that arranged their own menu keep it, and people still land on Files after signing in.
+- `88-email.sh` ([plans#28](https://github.com/togetherings-org/plans/issues/28)): email between people on the
+  box, read in Nextcloud Mail with nothing to set up. Postfix and Dovecot, from Debian, only reachable from the
+  box itself (the internet is needed the first time).
+  - Everyone with a Kolibri account has the address `<username>@<the box's domain>`, from IIAB's settings,
+    within about a minute (`files/email-accounts.py`). After a change of the box's name, mail to the old
+    address still arrives.
+  - Mail never leaves the box, even with an internet connection. Other domains are refused.
+  - Limits, each a setting: 100 MB for a mailbox, 10 MB for an email's attachments, 50 people for one email, and
+    file types that can't be sent, by the end of their names (such as `.exe`; a renamed or zipped file
+    gets through).
+  - A deleted account's mailbox is set aside for 30 days, then removed. A new account with the same username
+    starts with an empty one.
+  - Admins of the box can read people's mail, as with any file on it.
 - `88-sign-in-with-kolibri.sh` ([plans#25](https://github.com/togetherings-org/plans/issues/25)): Calibre
   Books, Calibre Videos, and Nextcloud get "Sign in with Kolibri" (`FAYA_SIGN_IN_WITH_KOLIBRI_APPS`). It adds
   each as a client in Kolibri, with a random secret it keeps in `/etc/faya-spot/kolibri-clients/` (readable

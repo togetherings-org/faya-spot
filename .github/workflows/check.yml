@@ -510,10 +510,42 @@ jobs:
           rm "$FAYA_ROOT/etc/faya-spot/settings.conf"
           ./install.sh
           test -e "$FAYA_ROOT/etc/systemd/system/faya-spot-nextcloud-app-order.timer"
+      - name: "Nextcloud's background jobs (#16): the timer"
+        run: |
+          grep -q "OnUnitActiveSec=5min" "$FAYA_ROOT/etc/systemd/system/faya-spot-nextcloud-jobs.timer"
+          grep -q "^User=www-data" "$FAYA_ROOT/etc/systemd/system/faya-spot-nextcloud-jobs.service"
+      - name: "Email (plans#28): only on the box, at the box's names, with the limits from the settings"
+        run: |
+          php -l files/nextcloud-mail.php
+          python3 -c "import ast; ast.parse(open('files/email-accounts.py').read())"
+          main="$FAYA_ROOT/etc/postfix/main.cf"
+          etc="$FAYA_ROOT/etc/faya-spot/email"
+          grep -qx "inet_interfaces = 127.0.0.1" "$main"
+          grep -q "^default_transport = error:" "$main"
+          grep -q "^relay_transport = error:" "$main"
+          grep -qx "listen = 127.0.0.1" "$etc/dovecot.conf"
+          test "$(stat -c %a "$etc/dovecot.conf")" = 600
+          test "$(stat -c %a "$etc/password")" = 600
+          # A new name for the box: the old one still gets mail. New limits reach both servers.
+          cp "$FAYA_ROOT/etc/iiab/iiab.env" "$RUNNER_TEMP/iiab.env"
+          sed -i 's/^FQDN=.*/FQDN=new-name.lan/' "$FAYA_ROOT/etc/iiab/iiab.env"
+          mkdir -p "$FAYA_ROOT/etc/faya-spot"
+          printf 'FAYA_EMAIL_MAILBOX_MB=20\nFAYA_EMAIL_MAX_RECIPIENTS=5\nFAYA_EMAIL_BLOCKED_FILES="zip"\n' > "$FAYA_ROOT/etc/faya-spot/settings.conf"
+          ./install.sh
+          grep -qx "virtual_mailbox_domains = new-name.lan faya.spot" "$main"
+          grep -qx "smtpd_recipient_limit = 5" "$main"
+          grep -q "quota_storage_size = 20M" "$etc/dovecot.conf"
+          grep -q "(zip)" "$etc/attachments"
+          # A setting that isn't a number stops with an error.
+          echo "FAYA_EMAIL_MAILBOX_MB=lots" > "$FAYA_ROOT/etc/faya-spot/settings.conf"
+          if ./install.sh; then exit 1; fi
+          rm "$FAYA_ROOT/etc/faya-spot/settings.conf"
+          cp "$RUNNER_TEMP/iiab.env" "$FAYA_ROOT/etc/iiab/iiab.env"
+          ./install.sh
       - name: Turning the steps off takes them out
         run: |
           mkdir -p "$FAYA_ROOT/etc/faya-spot"
-          printf 'FAYA_DNS=no\nFAYA_WEB_NAME=no\nFAYA_LOG_IN_MEMORY=no\nFAYA_RESTART=no\nFAYA_KOLIBRI_CONTENT_PORT=no\nFAYA_IPV6_RELAY=no\nFAYA_TIME_FROM_DEVICES=no\nFAYA_CALIBRE_WEB_VIDEOS=no\nFAYA_CALIBRE_WEB_BOOKS=no\nFAYA_BOX_TOOLBAR=no\nFAYA_NEXTCLOUD_APPS=no\nFAYA_KOLIBRI_SIGN_IN=no\nFAYA_SIGN_IN_WITH_KOLIBRI=no\nFAYA_HOME_PAGE=no\nFAYA_LOCAL_NAME_IPV4=no\n' > "$FAYA_ROOT/etc/faya-spot/settings.conf"
+          printf 'FAYA_DNS=no\nFAYA_WEB_NAME=no\nFAYA_LOG_IN_MEMORY=no\nFAYA_RESTART=no\nFAYA_KOLIBRI_CONTENT_PORT=no\nFAYA_IPV6_RELAY=no\nFAYA_TIME_FROM_DEVICES=no\nFAYA_CALIBRE_WEB_VIDEOS=no\nFAYA_CALIBRE_WEB_BOOKS=no\nFAYA_BOX_TOOLBAR=no\nFAYA_NEXTCLOUD_APPS=no\nFAYA_KOLIBRI_SIGN_IN=no\nFAYA_SIGN_IN_WITH_KOLIBRI=no\nFAYA_HOME_PAGE=no\nFAYA_LOCAL_NAME_IPV4=no\nFAYA_NEXTCLOUD_JOBS=no\nFAYA_EMAIL=no\n' > "$FAYA_ROOT/etc/faya-spot/settings.conf"
           ./install.sh
           test ! -e "$FAYA_ROOT/etc/systemd/journald.conf.d/faya-spot.conf"
           test -z "$(find "$FAYA_ROOT/etc/systemd/system" -name faya-spot-restart.conf)"
@@ -539,6 +571,10 @@ jobs:
           test ! -e "$FAYA_ROOT/etc/systemd/system/avahi-daemon.service.d/faya-spot-ipv4.conf"
           test ! -e "$FAYA_ROOT/etc/faya-spot/avahi-daemon.conf"
           test ! -e "$FAYA_ROOT/etc/systemd/resolved.conf.d/faya-spot-no-llmnr.conf"
+          test ! -e "$FAYA_ROOT/etc/systemd/system/faya-spot-nextcloud-jobs.timer"
+          test ! -e "$FAYA_ROOT/etc/systemd/system/faya-spot-email-accounts.timer"
+          test ! -e "$FAYA_ROOT/etc/postfix/main.cf"
+          test ! -e "$FAYA_ROOT/etc/faya-spot/email/dovecot.conf"
 
   # The name a "Protect main" ruleset asks for: it passes only when every job above passed.
   # Add new jobs to "needs".

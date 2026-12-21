@@ -41,6 +41,7 @@ hp_groups() {
     site="$(python3 -c 'import site; print(site.getsitepackages()[0])' 2>/dev/null || true)"
     [[ -d $FAYA_ROOT$site/edugame_hub || -d $FAYA_ROOT/usr/local/lib/python3/dist-packages/edugame_hub ]] && have+=" games"
     [[ -d $FAYA_ROOT/library/www/nextcloud/apps/spreed || -d $FAYA_ROOT/library/www/nextcloud/custom_apps/spreed ]] && have+=" chat"
+    [[ -f $FAYA_ROOT/var/lib/faya-spot/email/nextcloud-mail-added ]] && have+=" email" # 88-email.sh
     [[ -f $FAYA_ROOT/etc/nginx/conf.d/awstats-nginx.conf ]] && have+=" awstats"
     [[ -f $FAYA_ROOT/etc/nginx/conf.d/munin24-nginx.conf ]] && have+=" munin"
     local status=0
