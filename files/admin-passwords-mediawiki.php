@@ -4,11 +4,19 @@
 // Standard input and what it prints are as in admin-passwords.php.
 
 use MediaWiki\Maintenance\Maintenance;
+use MediaWiki\Settings\SettingsBuilder;
 
 class FayaSpotAdminPassword extends Maintenance {
     public function __construct() {
         parent::__construct();
         $this->addArg('action', 'check or set');
+    }
+
+    // Its cache folder belongs to root on IIAB, so don't keep its messages there for this.
+    public function finalSetup(SettingsBuilder $settingsBuilder) {
+        parent::finalSetup($settingsBuilder);
+        $settingsBuilder->putConfigValue('LocalisationCacheConf',
+            ['store' => 'null'] + $settingsBuilder->getConfig()->get('LocalisationCacheConf'));
     }
 
     public function execute() {
