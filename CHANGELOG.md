@@ -80,3 +80,7 @@
   WikiMed (Medical encyclopedia).
 - On apps' sign-in pages, "Learners and teachers: sign in with your Kolibri account" shows only once
   "Sign in as an admin" is open.
+- The box's content (#18): Wikipedia for Schools, WikiMed, and an English-only Wiktionary in Kiwix, and
+  Blockly Games, Sciensation, and PhET's Middle School topic in Kolibri, from a list each box can change
+  (`files/content.list`). It adds only what's missing, from a USB drive first, then the internet, and never deletes
+  content.

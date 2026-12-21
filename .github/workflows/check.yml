@@ -62,6 +62,37 @@ jobs:
         run: ./install.sh | tee second-run.txt && grep -q "Nothing to change" second-run.txt
       - name: "Edugame Hub (edugame-hub#30): skipped where Kolibri isn't installed"
         run: grep -q "Kolibri isn't here, skipped" second-run.txt
+      - name: "Content (#18): copied from a drive, checked, and never deleted"
+        run: |
+          # Test mode never downloads.
+          grep -q "test mode: not downloading wikipedia_en_for-schools" second-run.txt
+          drive="$FAYA_ROOT/media/usb0/faya-content"
+          zims="$FAYA_ROOT/library/zims/content"
+          mkdir -p "$drive" "$FAYA_ROOT/etc/faya-spot"
+          echo "a good file" > "$drive/good_2026-02.zim"
+          echo "a file that was changed" > "$drive/bad_2026-02.zim"
+          echo "an older file" > "$zims/good_2026-01.zim"
+          line() { echo "zim $(stat -c %s "$drive/$1") $2 https://example.org/$1"; }
+          { line good_2026-02.zim "$(sha256sum < "$drive/good_2026-02.zim" | cut -d' ' -f1)"
+            line bad_2026-02.zim "$(printf '0%.0s' {1..64})"; } > "$FAYA_ROOT/etc/faya-spot/content.list"
+          ./install.sh | tee content.txt
+          grep -q "added good_2026-02.zim" content.txt
+          grep -q "good_2026-01.zim is still there too" content.txt
+          grep -q "bad_2026-02.zim doesn't match its checksum" content.txt
+          cmp "$drive/good_2026-02.zim" "$zims/good_2026-02.zim"
+          test ! -e "$zims/bad_2026-02.zim"
+          test ! -e "$FAYA_ROOT/library/zims/faya-spot-downloads"
+          ./install.sh | grep -q "Nothing to change"
+          # Turned off: the content stays.
+          echo "FAYA_CONTENT=no" > "$FAYA_ROOT/etc/faya-spot/settings.conf"
+          ./install.sh
+          test -e "$zims/good_2026-02.zim"
+          rm "$FAYA_ROOT/etc/faya-spot/settings.conf"
+          echo "zim not-a-size" > "$FAYA_ROOT/etc/faya-spot/content.list"
+          if ./install.sh; then echo "a bad line should stop the recipe"; exit 1; fi
+          rm "$FAYA_ROOT/etc/faya-spot/content.list"
+          rm -r "$FAYA_ROOT/media"
+          ./install.sh
       - name: "DNS (#14): faya.spot and Firefox's canary name"
         run: |
           # IIAB's captive portal catch-all, to show our answers win over it.

@@ -63,6 +63,11 @@ Done:
   the top of [`files/time-from-devices.py`](files/time-from-devices.py); its numbers are settings.
   IIAB's menu setting `allow_server_time_update` (in the Admin Console's menu settings) turns the sending on
   and off.
+- `65-content.sh` ([#18](https://github.com/togetherings-org/faya-spot/issues/18)): the box's content, from the
+  list in [`files/content.list`](files/content.list): Wikipedia for Schools, WikiMed, and Wiktionary in
+  Kiwix, and Blockly Games, Sciensation, and PhET's Middle School topic in Kolibri. It adds only what's missing,
+  from a USB drive if there is one, and downloads the rest. It never deletes content. See
+  [Content](#content).
 - `70-edugame-hub.sh` (edugame-hub#30): the Edugame Hub's Kolibri plugin, from a pinned release's offline
   bundle (`FAYA_EDUGAME_HUB_VERSION`, checked against the release's checksums), with the release's Server
   Games (Wiki BLAZE and Smoke Signals). Wiki BLAZE uses the Wikipedia for Schools file Kiwix already
@@ -179,6 +184,31 @@ Next, in #18's order of work:
    toolbar built into the apps' own top bars, and a way to edit the groups in the Admin Console.
 4. Sharing between phones and a local app store
    ([plans#27](https://github.com/togetherings-org/plans/issues/27)).
+
+## Content
+
+`65-content.sh` adds what's on its list and not yet on the box, over 5 GB in all. To choose what a box gets,
+copy [`files/content.list`](files/content.list) to `/etc/faya-spot/content.list` on the box and change it there;
+the file explains its lines. Anything it can't get, because there's no internet for example, is named, and the
+next run tries again. A download that was cut off carries on from where it stopped.
+
+**Without much internet, use a USB drive.** The step looks in a folder named `faya-content` on any drive plugged
+in to the box, before it downloads anything. To fill one from a box that has the content already, with the drive
+at `/media/usb0`:
+
+```sh
+sudo mkdir -p /media/usb0/faya-content
+sudo cp /library/zims/content/*.zim /media/usb0/faya-content/
+sudo cp -r /library/kolibri/content /media/usb0/faya-content/
+```
+
+A drive formatted as FAT32 can't hold files over 4 GB, but none on our list is that big.
+
+**For many boxes,** set up one, then copy its SD card. A box made from a copy can still run the recipe to
+catch up. Every copy has the same passwords and keys, so change those on each box.
+
+**When a newer file comes out,** put its size, SHA-256, and address in the list. The step adds it and says the old
+one is still there: delete the old one from `/library/zims/content/` and run `sudo iiab-make-kiwix-lib`.
 
 ## The box's names
 

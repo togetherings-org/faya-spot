@@ -7,3 +7,4 @@ VERSION text eol=lf
 *.js text eol=lf
 *.json text eol=lf
 *.php text eol=lf
+*.list text eol=lf
