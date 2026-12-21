@@ -115,6 +115,8 @@ Done:
     that group again, even when it's in another; the step takes those copies out.
   - Kiwix sites added to the box since go to Library on the next run, while the menu is still the recipe's.
   - Turned off, IIAB's page, menu, and tiles come back as they were, where nobody changed them since.
+- `86-nextcloud-starter-files.sh` (#16): new Nextcloud accounts start empty, instead of each getting its own
+  copy of Nextcloud's sample files (about 63 MB each). Accounts that already have them keep them.
 - `86-nextcloud-jobs.sh` (#16): runs Nextcloud's background jobs every 5 minutes, on a timer of ours. IIAB
   leaves them to run only while someone has a Nextcloud page open.
 - `87-nextcloud-apps.sh` (#13): Nextcloud's apps, with Nextcloud's own commands.

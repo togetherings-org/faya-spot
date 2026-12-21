@@ -65,6 +65,7 @@
   (theme, languages of content, and tiles with or without descriptions). It draws itself apart from the
   apps' styles. The home page has one name in every menu, from the box's hostname ("Faya Home" on `faya.spot`)
   unless `FAYA_HOME_LINK_NAME` sets it.
+- New Nextcloud accounts start empty (#16), without their own copy of Nextcloud's sample files (about 63 MB each).
 - Nextcloud's background jobs run every 5 minutes on a timer (#16), not only while someone has a page open.
 - Email between people on the box (plans#28), read in Nextcloud Mail: everyone with a Kolibri account has an
   address at the box's own domain, with nothing to set up. Mail never leaves the box. The size of a mailbox and
