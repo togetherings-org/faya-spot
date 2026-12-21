@@ -392,6 +392,7 @@ EOF
             # Sorting mail by importance trains a model for each person: too much for a Pi.
             eml_set mail importance_classification_default 0
             put_file "$eml_share/nextcloud-mail.php" 644 < "$here/files/nextcloud-mail.php" || true
+            # shellcheck disable=SC2024 # root reads the file on purpose: www-data can't
             eml_out="$(sudo -u www-data php -f "$eml_share/nextcloud-mail.php" "$eml_nc" on "$eml_domain" 143 25 \
                 < "$eml_etc/password" 2>&1 | tail -n 1)" || true
             if [[ $eml_out == changed ]]; then

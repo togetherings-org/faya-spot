@@ -21,7 +21,7 @@ elif [[ ! -f $ncs_folder/occ ]]; then
 elif step_enabled NEXTCLOUD_STARTER_FILES; then
     for key in skeletondirectory templatedirectory; do
         # "set" means it had a value, kept in the file; "unset" means Nextcloud used its own default.
-        if value="$(ncs config:system:get "$key" 2>/dev/null)"; then had=set; else had=unset; fi
+        if value="$(ncs config:system:get "$key" 2>/dev/null)"; then had="set"; else had="unset"; fi
         if [[ $had == unset || -n $value ]]; then
             mkdir -p "$ncs_kept"
             if [[ ! -f $ncs_kept/$key ]]; then

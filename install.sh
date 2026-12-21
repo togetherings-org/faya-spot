@@ -11,6 +11,7 @@ here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # --reset-home-groups: write the home page's starting groups again, even where they were changed
 # since (steps/89-home-page.sh; it keeps a copy of the menu as it was first). For trying them out.
 FAYA_RESET_HOME_GROUPS=0
+# shellcheck disable=SC2034 # used by steps/89-home-page.sh
 for arg in "$@"; do
     case $arg in
         --reset-home-groups) FAYA_RESET_HOME_GROUPS=1 ;;
