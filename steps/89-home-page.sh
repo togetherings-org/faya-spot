@@ -122,6 +122,11 @@ EOF
         fi
         reload_service nginx
     fi
+    # The first time, IIAB adds the apps and Kiwix sites it has that aren't in its menu yet (its own
+    # menu update, which runs only while the menu's autoupdate_menu is on), so they're in a group too.
+    if [[ -z $FAYA_ROOT && ! -d /var/lib/faya-spot/home-page && -x /usr/bin/iiab-update-menus ]]; then
+        /usr/bin/iiab-update-menus >/dev/null 2>&1 || echo "  IIAB's menu update didn't finish; the groups have what the menu has"
+    fi
     if [[ ${FAYA_RESET_HOME_GROUPS:-0} -eq 1 ]]; then hp_groups reset; else hp_groups apply; fi
     [[ $hp_changed -eq 1 ]] || echo "  up to date"
 else

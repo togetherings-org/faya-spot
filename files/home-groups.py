@@ -91,8 +91,32 @@ def apply(reset):
     icons = state.setdefault("icons", {})
     originals = state_dir + "/original-defs"
 
-    # Existing tiles: a new title and description (and Nextcloud's address), on top of IIAB's own.
-    for short, tile in layout["tiles"].items():
+    # IIAB adds the apps it doesn't find in its first group there, even when they're in another, so
+    # take those copies out again. When IIAB added nothing else, the menu is ours again.
+    lists = [k for k in menu if k.startswith("menu_items_") and k.rsplit("_", 1)[1].isdigit()]
+    if menu.get("multi_tab") and "menu_items_1" in menu and len(lists) > 1:
+        others = set(i for k in lists if k != "menu_items_1" for i in menu.get(k) or [])
+        tidy = [i for i in menu["menu_items_1"] if i not in others]
+        if tidy != menu["menu_items_1"]:
+            menu["menu_items_1"] = tidy
+            menu_text_tidy = dumps(menu)
+            write(menu_path, menu_text_tidy)
+            say("home page groups: took out the copies of apps IIAB added again to %s" % layout["tab_names"][0])
+            menu_text = menu_text_tidy
+
+    # Existing tiles: a new title and description (and Nextcloud's address), on top of IIAB's own;
+    # Kiwix's sites by the start of their zim_name.
+    tiles = dict(layout["tiles"])
+    for k in [k for _, k in sorted((int(k.rsplit("_", 1)[1]), k) for k in lists)]:
+        for item in menu.get(k) or []:
+            try:
+                zim = json.loads(read("%s/%s.json" % (defs_dir, item))).get("zim_name") or ""
+            except (OSError, ValueError):
+                continue
+            for prefix, tile in layout["zim_tiles"].items():
+                if zim.startswith(prefix) and item.startswith(lang + "-"):
+                    tiles[item[len(lang) + 1:]] = tile
+    for short, tile in tiles.items():
         name = lang + "-" + short
         path = "%s/%s.json" % (defs_dir, name)
         if not os.path.exists(path):

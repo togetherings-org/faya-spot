@@ -1,43 +1,170 @@
 {
-  "about": "The home page's starting groups (#13), written into IIAB's menu.json by steps/86-home-page.sh. Groups use IIAB's own menu.json keys (tab_names, menu_items_1, menu_items_2, ...); tab_order and tab_start_closed are ours. Tiles are named without their language (kolibri for en-kolibri).",
-  "tab_names": ["Explore", "Learn", "Library", "Collaborate", "Administration"],
-  "tab_order": [2, 3, 1, 4, 5],
-  "tab_start_closed": [5],
-  "hide": ["oob", "sample", "test_zim", "test_mod", "credits"],
+  "about": "The home page's starting groups (#13), written into IIAB's menu.json by steps/86-home-page.sh. Groups use IIAB's own menu.json keys (tab_names, menu_items_1, menu_items_2, ...); tab_order and tab_start_closed are ours. Tiles are named without their language (kolibri for en-kolibri). zim_tiles names Kiwix sites by the start of their zim_name.",
+  "tab_names": [
+    "Explore",
+    "Learn",
+    "Library",
+    "Collaborate",
+    "Administration"
+  ],
+  "tab_order": [
+    2,
+    3,
+    1,
+    4,
+    5
+  ],
+  "tab_start_closed": [
+    5
+  ],
+  "hide": [
+    "oob",
+    "sample",
+    "test_zim",
+    "test_mod",
+    "credits"
+  ],
   "place": {
-    "kolibri": 2, "moodle": 2, "sugarizer": 2, "jupyterhub": 2,
-    "calibreweb": 3, "faya_spot_videos": 3, "usb": 3, "internetarchive": 3,
-    "faya_spot_games": 1, "osm_viewer_v2": 1, "wordpress": 1,
-    "nextcloud": 4, "faya_spot_chat": 4, "mediawiki": 4,
-    "map_admin": 5, "faya_spot_awstats": 5, "faya_spot_munin": 5
+    "kolibri": 2,
+    "moodle": 2,
+    "sugarizer": 2,
+    "jupyterhub": 2,
+    "calibreweb": 3,
+    "faya_spot_videos": 3,
+    "usb": 3,
+    "internetarchive": 3,
+    "faya_spot_games": 1,
+    "osm_viewer_v2": 1,
+    "wordpress": 1,
+    "nextcloud": 4,
+    "faya_spot_chat": 4,
+    "mediawiki": 4,
+    "map_admin": 5,
+    "faya_spot_awstats": 5,
+    "faya_spot_munin": 5
   },
-  "place_by_use": { "zim": 3, "html": 3, "kolibri": 2, "calibreweb": 3, "internetarchive": 3, "map": 1 },
-  "order": ["kolibri", "moodle", "sugarizer", "jupyterhub", "@zim", "calibreweb", "faya_spot_videos", "usb",
-            "internetarchive", "faya_spot_games", "osm_viewer_v2", "wordpress", "nextcloud", "faya_spot_chat",
-            "mediawiki", "map_admin", "faya_spot_awstats", "faya_spot_munin"],
+  "place_by_use": {
+    "zim": 3,
+    "html": 3,
+    "kolibri": 2,
+    "calibreweb": 3,
+    "internetarchive": 3,
+    "map": 1
+  },
+  "order": [
+    "kolibri",
+    "moodle",
+    "sugarizer",
+    "jupyterhub",
+    "@zim",
+    "calibreweb",
+    "faya_spot_videos",
+    "usb",
+    "internetarchive",
+    "faya_spot_games",
+    "osm_viewer_v2",
+    "wordpress",
+    "nextcloud",
+    "faya_spot_chat",
+    "mediawiki",
+    "map_admin",
+    "faya_spot_awstats",
+    "faya_spot_munin"
+  ],
   "tiles": {
-    "kolibri": { "title": "Lessons (Kolibri)", "description": "Lessons, exercises, and videos by subject, with your progress" },
-    "moodle": { "title": "Courses (Moodle)", "description": "Your teachers' courses, quizzes, and assignments" },
-    "sugarizer": { "title": "Activities (Sugarizer)", "description": "Learning activities for young children" },
-    "jupyterhub": { "title": "Coding (JupyterHub)", "description": "Coding notebooks for older learners" },
-    "calibreweb": { "title": "Books", "description": "Storybooks, textbooks, and more to read" },
-    "usb": { "title": "USB stick", "description": "Whatever a teacher has plugged in" },
-    "internetarchive": { "title": "Internet Archive", "description": "Collections saved from the Internet Archive" },
-    "osm_viewer_v2": { "title": "Maps", "description": "Maps of your area and the whole world, with satellite photos" },
-    "nextcloud": { "title": "Files", "description": "Your files and shared folders (Nextcloud)", "start_url": "nextcloud/apps/files/" },
-    "mediawiki": { "title": "Wiki", "description": "A wiki the school writes together" },
-    "map_admin": { "title": "Admin Console", "description": "Set up the box, its apps, and its content" }
+    "kolibri": {
+      "title": "Lessons (Kolibri)",
+      "description": "Lessons, exercises, and videos by subject, with your progress"
+    },
+    "moodle": {
+      "title": "Courses (Moodle)",
+      "description": "Your teachers' courses, quizzes, and assignments"
+    },
+    "sugarizer": {
+      "title": "Activities (Sugarizer)",
+      "description": "Learning activities for young children"
+    },
+    "jupyterhub": {
+      "title": "Coding (JupyterHub)",
+      "description": "Coding notebooks for older learners"
+    },
+    "calibreweb": {
+      "title": "Books",
+      "description": "Storybooks, textbooks, and more to read"
+    },
+    "usb": {
+      "title": "USB stick",
+      "description": "Whatever a teacher has plugged in"
+    },
+    "internetarchive": {
+      "title": "Internet Archive",
+      "description": "Collections saved from the Internet Archive"
+    },
+    "osm_viewer_v2": {
+      "title": "Maps",
+      "description": "Maps of your area and the whole world, with satellite photos"
+    },
+    "nextcloud": {
+      "title": "Files",
+      "description": "Your files and shared folders (Nextcloud)",
+      "start_url": "nextcloud/apps/files/"
+    },
+    "mediawiki": {
+      "title": "Wiki",
+      "description": "A wiki the school writes together"
+    },
+    "map_admin": {
+      "title": "Admin Console",
+      "description": "Set up the box, its apps, and its content"
+    }
+  },
+  "zim_tiles": {
+    "wikipedia_en_for-schools": {
+      "title": "Wikipedia"
+    },
+    "wikipedia_en_for_schools": {
+      "title": "Wikipedia"
+    },
+    "wiktionary_en": {
+      "title": "Dictionary",
+      "description": "Words, what they mean, and how to say them (Wiktionary)"
+    }
   },
   "new_tiles": {
-    "faya_spot_videos": { "needs": "videos", "start_url": "videos/", "logo_url": "faya-spot-videos.svg",
-      "title": "Videos", "description": "Videos to watch, sorted by subject" },
-    "faya_spot_games": { "needs": "games", "start_url": "kolibri/edugame_hub/", "logo_url": "faya-spot-games.svg",
-      "title": "Games", "description": "Learning games from Faya" },
-    "faya_spot_chat": { "needs": "chat", "start_url": "nextcloud/apps/spreed/", "logo_url": "faya-spot-chat.svg",
-      "title": "Chat", "description": "Messages and calls with your class (Nextcloud Talk)" },
-    "faya_spot_awstats": { "needs": "awstats", "start_url": "awstats/", "logo_url": "faya-spot-awstats.svg",
-      "title": "AWStats", "description": "Visits to the box" },
-    "faya_spot_munin": { "needs": "munin", "start_url": "munin/", "logo_url": "faya-spot-munin.svg",
-      "title": "Munin", "description": "How busy the box is" }
+    "faya_spot_videos": {
+      "needs": "videos",
+      "start_url": "videos/",
+      "logo_url": "faya-spot-videos.svg",
+      "title": "Videos",
+      "description": "Videos to watch, sorted by subject"
+    },
+    "faya_spot_games": {
+      "needs": "games",
+      "start_url": "kolibri/edugame_hub/",
+      "logo_url": "faya-spot-games.svg",
+      "title": "Games",
+      "description": "Learning games from Faya"
+    },
+    "faya_spot_chat": {
+      "needs": "chat",
+      "start_url": "nextcloud/apps/spreed/",
+      "logo_url": "faya-spot-chat.svg",
+      "title": "Chat",
+      "description": "Messages and calls with your class (Nextcloud Talk)"
+    },
+    "faya_spot_awstats": {
+      "needs": "awstats",
+      "start_url": "awstats/",
+      "logo_url": "faya-spot-awstats.svg",
+      "title": "AWStats",
+      "description": "Visits to the box"
+    },
+    "faya_spot_munin": {
+      "needs": "munin",
+      "start_url": "munin/",
+      "logo_url": "faya-spot-munin.svg",
+      "title": "Munin",
+      "description": "How busy the box is"
+    }
   }
 }
