@@ -388,9 +388,9 @@ EOF
             eml_set system allow_local_remote_servers true boolean
             eml_set system app.mail.attachment-size-limit "$((eml_attach * 1048576))" integer
             # Only the box's own email: nobody types the password of an outside account over plain HTTP.
-            eml_set mail allow_new_mail_accounts no
+            eml_set mail allow_new_mail_accounts 0
             # Sorting mail by importance trains a model for each person: too much for a Pi.
-            eml_set mail importance_classification_default no
+            eml_set mail importance_classification_default 0
             put_file "$eml_share/nextcloud-mail.php" 644 < "$here/files/nextcloud-mail.php" || true
             eml_out="$(sudo -u www-data php -f "$eml_share/nextcloud-mail.php" "$eml_nc" on "$eml_domain" 143 25 \
                 < "$eml_etc/password" 2>&1 | tail -n 1)" || true
