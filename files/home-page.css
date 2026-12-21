@@ -1,0 +1,151 @@
+/* faya-spot: the home page (#13). Light and dark themes by the Edugame Kit's accessibility rules:
+   text 4.5:1 and the edges of things to press 3:1 against what's behind them, in both themes; the
+   pointing outline (white edged with black, black edged with white when dark) the same for hovering
+   and the keyboard; and no movement for people who ask for less. */
+:root, [data-theme="light"] {
+  --page: #ffffff; --surface: #ffffff; --soft: #f1f3f4; --text: #000000; --text2: #4d5156; --edge: #767b82;
+  --line: #dadce0; --accent: #1a4fa3; --on-accent: #ffffff; --good: #007a58; --bad: #b3261e;
+  --point: #ffffff; --point-edge: #000000; --shadow: rgba(0, 0, 0, 0.18);
+  color-scheme: light;
+}
+[data-theme="dark"] {
+  --page: #0e1620; --surface: #17222e; --soft: #1e2b38; --text: #ffffff; --text2: #c4ccd5; --edge: #7d8b99;
+  --line: #2c3a48; --accent: #8ab4f8; --on-accent: #0b1d2e; --good: #3ccf9f; --bad: #ffb4ab;
+  --point: #000000; --point-edge: #ffffff; --shadow: rgba(0, 0, 0, 0.6);
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { background: var(--page); }
+body {
+  margin: 0; background: var(--page); color: var(--text);
+  font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  min-height: 100vh; display: flex; flex-direction: column;
+}
+a { color: var(--accent); }
+button, input, textarea { font: inherit; color: inherit; }
+[hidden] { display: none !important; }
+
+/* The pointing outline, for hovering and the keyboard alike. */
+a:hover, button:hover, a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visible,
+main:focus-visible {
+  outline: none; box-shadow: 0 0 0 3px var(--point), 0 0 0 6px var(--point-edge); position: relative; z-index: 1;
+}
+main:focus:not(:focus-visible) { outline: none; }
+
+.skip { position: absolute; left: 8px; top: -60px; background: var(--page); padding: 8px 12px; border-radius: 6px; z-index: 10; }
+.skip:focus { top: 8px; }
+
+/* Header: the box's name and logo, search, and the box toolbar. */
+header.top {
+  display: flex; align-items: center; gap: 16px; padding: 10px 20px; border-bottom: 1px solid var(--line);
+  position: sticky; top: 0; background: var(--page); z-index: 5;
+}
+.brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--text); flex: none; border-radius: 8px; }
+.brand .logo { width: 38px; height: 38px; border-radius: 9px; object-fit: contain; }
+.brand .name { font-size: 20px; font-weight: 700; }
+.search { flex: 1; display: flex; min-width: 0; max-width: 640px; }
+.search input {
+  flex: 1; min-width: 0; padding: 8px 14px; border: 1px solid var(--edge); border-right: 0;
+  border-radius: 22px 0 0 22px; background: var(--soft); -webkit-appearance: none; appearance: none;
+}
+.search input::placeholder { color: var(--text2); opacity: 1; }
+.search button {
+  display: grid; place-items: center; padding: 0 14px; border: 1px solid var(--edge);
+  border-radius: 0 22px 22px 0; background: var(--soft); cursor: pointer;
+}
+.search svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
+#box-toolbar-slot { margin-left: auto; flex: none; }
+
+main { flex: 1; padding: 4px 20px 16px; }
+.loading, .empty { color: var(--text2); }
+
+/* Groups that open and close. */
+.tools { display: flex; justify-content: flex-end; gap: 6px; margin: 8px 0 0; }
+.tools button, footer button {
+  border: 0; background: none; padding: 2px 6px; color: var(--accent); font-weight: 600; font-size: 14px;
+  cursor: pointer; border-radius: 4px; text-decoration: underline; text-underline-offset: 3px;
+}
+section.group { border-bottom: 1px solid var(--line); scroll-margin-top: 70px; }
+.group h2 { margin: 0; font-size: 16px; }
+.group h2 button {
+  width: 100%; display: flex; align-items: center; gap: 10px; padding: 9px 6px; border: 0; background: none;
+  font-weight: 700; text-align: left; cursor: pointer; border-radius: 8px;
+}
+.chev { width: 14px; height: 14px; flex: none; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; transition: transform 0.15s; }
+.group.closed .chev { transform: rotate(-90deg); }
+.count { color: var(--text2); font-weight: 400; }
+.group.closed .tiles { display: none; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; padding: 2px 0 16px; margin: 0; list-style: none; }
+.ungrouped .tiles { padding-top: 14px; }
+.tile {
+  display: flex; gap: 12px; align-items: flex-start; height: 100%; padding: 11px; border: 1px solid var(--edge);
+  border-radius: 10px; text-decoration: none; color: var(--text); background: var(--surface);
+}
+span.tile { color: var(--text2); }
+.plate {
+  width: 52px; height: 52px; border-radius: 10px; flex: none; background: #ffffff; display: grid; place-items: center;
+  overflow: hidden; border: 1px solid #e3e5e8;
+}
+.plate img { max-width: 44px; max-height: 44px; object-fit: contain; }
+.plate .letter { font-size: 24px; font-weight: 700; color: #1a4fa3; }
+.tile .title { display: block; font-weight: 650; font-size: 15.5px; }
+.tile .desc { display: block; font-size: 14px; color: var(--text2); }
+body.names .tile .desc { display: none; }
+body.names .tile, body.names .tile { align-items: center; }
+
+/* Search results, grouped by where they come from. */
+#results h2 { font-size: 20px; margin: 14px 0 4px; }
+.source { border-bottom: 1px solid var(--line); padding: 6px 0 12px; }
+.source h3 { font-size: 16px; margin: 8px 0 6px; }
+.source ul { list-style: none; margin: 0; padding: 0; }
+.source li { padding: 5px 0; }
+.source li a { font-weight: 600; border-radius: 4px; }
+.source .where { display: block; color: var(--text2); font-size: 13.5px; }
+.source .snippet { display: block; font-size: 14px; color: var(--text2); overflow-wrap: anywhere; }
+.source .more { display: inline-block; margin-top: 4px; font-size: 14px; font-weight: 600; border-radius: 4px; }
+.back { border: 0; background: none; padding: 2px 0; color: var(--accent); font-weight: 600; cursor: pointer; text-decoration: underline; border-radius: 4px; }
+
+footer.bottom {
+  display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 16px;
+  padding: 12px 20px 20px; font-size: 14px; color: var(--text2);
+}
+footer.bottom p { margin: 0; }
+footer.bottom .links { display: flex; flex-wrap: wrap; gap: 4px 10px; }
+footer.bottom a { font-weight: 600; text-decoration: underline; text-underline-offset: 3px; padding: 2px 6px; border-radius: 4px; }
+footer button { font-size: inherit; }
+
+/* Feedback. */
+dialog {
+  border: 1px solid var(--edge); border-radius: 12px; background: var(--surface); color: var(--text);
+  padding: 18px 20px; width: min(30em, calc(100vw - 24px)); box-shadow: 0 6px 24px var(--shadow);
+}
+dialog::backdrop { background: rgba(0, 0, 0, 0.5); }
+dialog h2 { margin: 0 0 6px; font-size: 20px; }
+dialog label { display: block; font-weight: 600; margin: 12px 0 4px; }
+dialog input, dialog textarea { width: 100%; padding: 8px 10px; border: 1px solid var(--edge); border-radius: 8px; background: var(--soft); }
+dialog .buttons { display: flex; justify-content: flex-end; gap: 10px; margin: 14px 0 0; }
+dialog .buttons button { padding: 8px 16px; border-radius: 8px; border: 1px solid var(--accent); background: none; color: var(--accent); font-weight: 600; cursor: pointer; }
+dialog .buttons .primary { background: var(--accent); color: var(--on-accent); }
+dialog .message { min-height: 1.4em; margin: 8px 0 0; font-weight: 600; }
+dialog .message.bad { color: var(--bad); }
+dialog .message.good { color: var(--good); }
+
+/* Phones. */
+@media (max-width: 600px) {
+  header.top { flex-wrap: wrap; padding: 8px 12px; gap: 8px 10px; }
+  .brand .name { font-size: 17px; }
+  .brand .logo { width: 32px; height: 32px; }
+  .search { order: 3; flex-basis: 100%; max-width: none; }
+  main { padding: 0 12px 10px; }
+  .tiles { grid-template-columns: 1fr; gap: 8px; padding-bottom: 12px; }
+  .tile { padding: 7px 9px; align-items: center; }
+  .plate { width: 42px; height: 42px; }
+  .plate img { max-width: 36px; max-height: 36px; }
+  body:not(.full) .tile .desc { display: none; }
+  footer.bottom { padding: 12px; }
+  section.group { scroll-margin-top: 110px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .chev { transition: none; }
+  html { scroll-behavior: auto; }
+}

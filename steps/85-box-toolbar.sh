@@ -2,9 +2,11 @@
 #
 # Apps have no way back to the home page except the browser's back button, and each keeps its own
 # sign-in. IIAB sends every app through one nginx server, and loads our nginx files inside it, so
-# one file of ours tells nginx to add our script (files/box-toolbar.js) to the end of every page.
-# The script draws a small toolbar at the top: a link home, named by FAYA_BOX_TOOLBAR_HOME_NAME
-# ("Faya Home"), and the account menu (who is signed in, and where). IIAB's files stay as they are.
+# one file of ours tells nginx to add our script (files/box-toolbar.js, with files/home-tiles.js put
+# in) to the end of every page. The script draws the toolbar: Apps (the home page, named by
+# FAYA_BOX_TOOLBAR_HOME_NAME, "Faya Home", and the home page's groups of apps) and Account (who is
+# signed in, and where, and settings for this device). It floats at the top of each app's pages and
+# sits in the home page's header. IIAB's files stay as they are.
 # - The recipe's earlier name for it was the home button: its old files are taken out.
 # - nginx can only change pages it gets uncompressed. Every app sends them that way except Kiwix,
 #   so our file also passes Kiwix's two top pages (its library and its reader) to Kiwix itself,
@@ -72,8 +74,11 @@ text = text.replace(line, "  var POSITIONS = " + json.dumps(positions, sort_keys
 line = "  var NAMES = {};"
 assert line in text
 names = dict(p.split("=", 1) for p in sys.argv[4].split())
-sys.stdout.write(text.replace(line, "  var NAMES = " + json.dumps(names, sort_keys=True) + ";", 1))
-' "$here/files/box-toolbar.js" "$toolbar_home_name" "$home_positions" "$home_names"); then home_changed=1; fi
+text = text.replace(line, "  var NAMES = " + json.dumps(names, sort_keys=True) + ";", 1)
+line = "  // @include home-tiles.js\n"
+assert line in text
+sys.stdout.write(text.replace(line, open(sys.argv[5]).read(), 1))
+' "$here/files/box-toolbar.js" "$toolbar_home_name" "$home_positions" "$home_names" "$here/files/home-tiles.js"); then home_changed=1; fi
     # Its version in the page's link, so browsers fetch it again whenever it changes.
     home_version="$(sha256sum "$FAYA_ROOT$home_script" | cut -c1-12)"
     # Kiwix's address on this box, from IIAB's Kiwix section (none if Kiwix isn't installed).

@@ -1,18 +1,19 @@
 // faya-spot (github.com/togetherings-org/faya-spot): the box toolbar (#13).
-// nginx adds this script to every page the box serves (steps/85-box-toolbar.sh). It draws a small
-// toolbar at the top of each app's pages, which ties the box's apps together. It stays out of frames
-// (Kolibri shows lessons and games in frames), and is styled from here, so it works within each
-// app's own security rules.
-//
-// - A link back to the home page, named by FAYA_BOX_TOOLBAR_HOME_NAME (not on the home page itself).
-// - The account menu: who is signed in, by their first name (what comes before a space, cut off if
-//   long), or only its initial in a circle where FAYA_BOX_TOOLBAR_NAMES says "initial" and on phones.
-//   It shows the whole name, which of the box's apps that sign in with Kolibri they're signed in to
-//   (with a link to sign in to the others), and Sign out, which signs out of the app and Kolibri
-//   together. With nobody signed in, an arrow opens it. On the home page, only this shows.
+// nginx adds this script to every page the box serves (steps/85-box-toolbar.sh), and the recipe puts
+// files/home-tiles.js in where it says so below. It ties the box's apps together with two buttons,
+// which look the same in the home page's header as they do floating at the top of an app's pages:
+// - Apps: the home page (named by FAYA_BOX_TOOLBAR_HOME_NAME), then the home page's groups, each
+//   opening in place to list its apps. The group of the app you're in starts open.
+// - Account: who is signed in, by their first name (what comes before a space, cut off if long), or
+//   only its initial where FAYA_BOX_TOOLBAR_NAMES says "initial" and on phones. Its menu shows the
+//   whole name, which of the box's apps that sign in with Kolibri they're signed in to (with a link
+//   to sign in to the others), Sign out (of the app and Kolibri together), and settings for this
+//   device: the theme, the languages of content, and whether tiles show their descriptions.
 // - On Calibre-Web's and Nextcloud's sign-in pages, "Sign in with Kolibri" comes first, and the name
 //   and password form folds away for admins.
-// Where the toolbar sits on each app's pages is set by FAYA_BOX_TOOLBAR_POSITIONS.
+// It stays out of frames (Kolibri shows lessons and games in frames). It draws itself in a shadow
+// root, so the apps' styles don't reach it, and its styles stay out of the apps. Where it floats on
+// each app's pages is set by FAYA_BOX_TOOLBAR_POSITIONS; on the home page it sits in the header.
 //
 // People sign in to the box's apps with Kolibri (togetherings-org/plans#25), but each app keeps its
 // own sign-in, so the toolbar also keeps them in step with Kolibri: when the person signed in to
@@ -27,16 +28,103 @@
   var NAMES = {}; // the recipe writes FAYA_BOX_TOOLBAR_NAMES here, as {"nextcloud": "initial"}
   var FIRST_NAME_MAX = 12; // characters of the first name before it's cut off
   var KOLIBRI = "/kolibri";
-  var BLUE = "#174ea6";
+  var ACCENT = "#1a4fa3";
   var FONT = "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
-  if (window.top !== window.self) return;
+  if (window.top !== window.self || window.FayaBoxToolbar) return;
+  window.FayaBoxToolbar = true;
+  var script = document.currentScript;
+  var NONCE = script ? script.nonce || script.getAttribute("nonce") || "" : "";
   var path = window.location.pathname;
   var onHome = path === "/" || path === "/home" || path.indexOf("/home/") === 0;
   var onKolibri = path === KOLIBRI || path.indexOf(KOLIBRI + "/") === 0;
   var area = "/" + (path.split("/")[1] || "");
 
-  function css(el, props) {
-    for (var k in props) el.style.setProperty(k, props[k], "important");
+  // @include home-tiles.js
+
+  var ICONS = {
+    home: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" class="i line"><path d="M3.5 11 12 4l8.5 7v8.5a1 1 0 0 1-1 1H15v-6H9v6H4.5a1 1 0 0 1-1-1z"/></svg>',
+    apps: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" class="i fill"><circle cx="5" cy="5" r="2.3"/><circle cx="12" cy="5" r="2.3"/><circle cx="19" cy="5" r="2.3"/><circle cx="5" cy="12" r="2.3"/><circle cx="12" cy="12" r="2.3"/><circle cx="19" cy="12" r="2.3"/><circle cx="5" cy="19" r="2.3"/><circle cx="12" cy="19" r="2.3"/><circle cx="19" cy="19" r="2.3"/></svg>',
+    user: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" class="i line"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>',
+    caret: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" class="i caret"><path d="m5 9 7 7 7-7"/></svg>'
+  };
+
+  var STYLE = [
+    ":host { all: initial; display: block; }",
+    ":host([data-floating]) { position: fixed; top: 0; z-index: 2147483000; }",
+    ".bt, .menu { --accent: #1a4fa3; --on-accent: #ffffff; --line-on-accent: rgba(255,255,255,.45); --surface: #ffffff;",
+    "  --text: #000000; --text2: #4d5156; --edge: #767b82; --line: #dadce0; --soft: #f1f3f4; --good: #007a58;",
+    "  --point: #ffffff; --point-edge: #000000; --shadow: rgba(0,0,0,.25); color-scheme: light; }",
+    ":host([data-theme=dark]) .bt, :host([data-theme=dark]) .menu { --accent: #8ab4f8; --on-accent: #0b1d2e;",
+    "  --line-on-accent: rgba(11,29,46,.35); --surface: #17222e; --text: #ffffff; --text2: #c4ccd5; --edge: #7d8b99;",
+    "  --line: #2c3a48; --soft: #1e2b38; --good: #3ccf9f; --point: #000000; --point-edge: #ffffff; --shadow: rgba(0,0,0,.6);",
+    "  color-scheme: dark; }",
+    "* { box-sizing: border-box; }",
+    ".bt { position: relative; display: inline-flex; align-items: stretch; background: var(--accent); color: var(--on-accent);",
+    "  border-radius: 999px; font: 650 14.5px/1.2 " + FONT + "; }",
+    ":host([data-floating]) .bt { border-radius: 0 0 14px 14px; box-shadow: 0 3px 10px var(--shadow); }",
+    ".bt > button { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; gap: 7px; padding: 8px 14px;",
+    "  cursor: pointer; border-radius: 999px; color: var(--on-accent); white-space: nowrap; }",
+    ":host([data-floating]) .bt > button { padding: 6px 13px 7px; border-radius: 0 0 14px 14px; }",
+    ".bt > button + button { border-left: 1px solid var(--line-on-accent); }",
+    ".i { width: 1.15em; height: 1.15em; flex: none; }",
+    ".i.line { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }",
+    ".i.fill { fill: currentColor; }",
+    ".i.caret { width: .8em; height: .8em; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }",
+    ".initial { display: none; font-size: 13px; font-weight: 700; }",
+    ":host([data-small]) .word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }",
+    ":host([data-small]) .bt > button { padding-left: 11px; padding-right: 11px; }",
+    ":host([data-initial]) .account .name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }",
+    ":host([data-initial]) .account.signed-in .initial { display: inline; }",
+    ":host([data-small]) .caret { display: none; }",
+    // The pointing outline (the Edugame Kit's), the same for hovering and the keyboard.
+    "button:hover, button:focus-visible, a:hover, a:focus-visible, select:hover, select:focus-visible {",
+    "  outline: none; box-shadow: 0 0 0 3px var(--point), 0 0 0 6px var(--point-edge); position: relative; z-index: 1; }",
+    ".menu { position: absolute; top: calc(100% + 6px); min-width: 17em; max-width: calc(100vw - 16px);",
+    "  max-height: calc(100vh - 70px); overflow-y: auto; padding: 10px 14px 12px; background: var(--surface); color: var(--text);",
+    "  border: 1px solid var(--edge); border-radius: 10px; box-shadow: 0 6px 18px var(--shadow);",
+    "  font: 400 14px/1.4 " + FONT + "; text-align: left; }",
+    ".menu[hidden] { display: none; }",
+    ".apps-menu { left: 0; }",
+    ".account-menu { right: 0; }",
+    ".menu a { color: var(--accent); }",
+    ".menu h3 { margin: 12px 0 4px; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--text2); }",
+    ".menu .muted { color: var(--text2); font-size: 13px; }",
+    ".menu .name { font-weight: 650; overflow-wrap: anywhere; }",
+    ".row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 3px 0; }",
+    ".row > a, .row > span:first-child { color: var(--text); text-decoration: none; white-space: nowrap; border-radius: 4px; }",
+    ".row a[aria-current] { font-weight: 700; }",
+    ".ok { color: var(--good); font-weight: 600; white-space: nowrap; font-size: 13px; }",
+    ".status a { font-weight: 600; font-size: 13px; }",
+    ".wide { display: block; width: 100%; margin-top: 10px; padding: 7px 10px; border-radius: 8px; text-align: center;",
+    "  font: 600 14px/1.2 " + FONT + "; text-decoration: none; cursor: pointer; border: 1px solid var(--accent); }",
+    ".wide.primary { background: var(--accent); color: var(--on-accent); }",
+    ".wide.plain { background: transparent; color: var(--accent); }",
+    ".setting { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 3px 0; }",
+    ".setting select { font: inherit; color: var(--text); background: var(--soft); border: 1px solid var(--edge);",
+    "  border-radius: 6px; padding: 3px 6px; max-width: 11em; }",
+    ".home-link, .tile-link { display: flex; align-items: center; gap: 10px; padding: 4px 6px; margin: 0 -6px;",
+    "  color: var(--text); text-decoration: none; border-radius: 6px; }",
+    ".home-link { font-weight: 650; padding-bottom: 8px; margin-bottom: 4px; border-bottom: 1px solid var(--line); border-radius: 6px 6px 0 0; }",
+    ".tile-link[aria-current] { font-weight: 700; }",
+    ".plate { width: 26px; height: 26px; border-radius: 6px; flex: none; background: #fff; display: grid; place-items: center;",
+    "  overflow: hidden; border: 1px solid #e3e5e8; }",
+    ".plate img { max-width: 22px; max-height: 22px; object-fit: contain; }",
+    ".plate .letter { font: 700 13px/1 " + FONT + "; color: #1a4fa3; }",
+    ".group-button { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 8px; width: calc(100% + 12px);",
+    "  margin: 0 -6px; padding: 6px; cursor: pointer; font-weight: 700; border-radius: 6px; color: var(--text); }",
+    ".group-button .count { color: var(--text2); font-weight: 400; }",
+    ".chev { width: 12px; height: 12px; flex: none; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; transition: transform .15s; }",
+    ".group-button[aria-expanded=false] .chev { transform: rotate(-90deg); }",
+    ".group-tiles { list-style: none; margin: 0 0 4px; padding: 0 0 0 20px; }",
+    ".group-tiles[hidden] { display: none; }",
+    "@media (prefers-reduced-motion: reduce) { .chev { transition: none; } }"
+  ].join("\n");
+
+  function make(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text) e.textContent = text;
+    return e;
   }
 
   // The page's own program: who is signed in, and its sign-out address.
@@ -81,187 +169,285 @@
     request.send(active ? "active=1" : "");
   }
 
-  var bar, label, nameButton, nameText, nameWord, nameWordText, nameNone, menu, menuSignedIn, menuName, menuWhere, menuHere, menuApps, menuOut;
-  var nobody = false; // nobody signed in: the account menu only lists the apps
+  var host, root, bar, appsButton, appsMenu, account, accountName, accountInitial, accountMenu;
+  var menuSignedIn, menuName, menuHere, menuApps, menuOut, menuSettings;
+  var nobody = true; // nobody signed in
   var lastPerson = null; // Kolibri's last answer
 
   function draw() {
-    if (!document.body || document.getElementById("box-toolbar")) return;
-    bar = document.createElement("div");
-    bar.id = "box-toolbar";
-    css(bar, {
-      position: "fixed", top: "0", "z-index": "2147483000",
-      display: "flex", "align-items": "stretch", margin: "0", padding: "0",
-      "border-radius": "0 0 12px 12px", background: BLUE, color: "#ffffff",
-      font: "600 14px/1.2 " + FONT,
-      "box-shadow": "0 1px 4px rgba(0, 0, 0, 0.3)", opacity: "0.92"
-    });
-    place();
-    bar.addEventListener("mouseenter", function () { css(bar, { opacity: "1" }); });
-    bar.addEventListener("mouseleave", function () { css(bar, { opacity: "0.92" }); });
-
-    if (onHome) {
-      // Home already: no link, only the signed-in circle (when someone is), at the top right.
-      css(bar, { display: "none" });
-      document.body.appendChild(bar);
-      refresh();
-      return;
+    if (!document.body || host) return;
+    host = document.createElement("div");
+    host.id = "box-toolbar";
+    var slot = onHome ? document.getElementById("box-toolbar-slot") : null;
+    root = host.attachShadow ? host.attachShadow({ mode: "open" }) : host;
+    if (root.adoptedStyleSheets !== undefined && window.CSSStyleSheet) {
+      try {
+        var sheet = new window.CSSStyleSheet();
+        sheet.replaceSync(STYLE);
+        root.adoptedStyleSheets = [sheet];
+      } catch (e) { sheet = null; }
     }
-    var link = document.createElement("a");
-    link.href = "/home/";
-    link.setAttribute("aria-label", LABEL + " (home page)");
-    link.innerHTML =
-      '<svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="14" height="14" fill="none" ' +
-      'stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">' +
-      '<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg><span></span>';
-    link.lastChild.textContent = LABEL;
-    label = link.lastChild;
-    css(link, {
-      display: "flex", "align-items": "center", gap: "5px", padding: "3px 14px 5px", margin: "0",
-      color: "#ffffff", font: "inherit", "text-decoration": "none", "border-radius": "0 0 12px 12px"
+    if (!sheet) {
+      var style = document.createElement("style");
+      if (NONCE) style.setAttribute("nonce", NONCE);
+      style.textContent = STYLE;
+      root.appendChild(style);
+    }
+    bar = make("div", "bt");
+    bar.setAttribute("role", "navigation");
+    bar.setAttribute("aria-label", "Box toolbar");
+
+    appsButton = make("button", "apps");
+    appsButton.type = "button";
+    appsButton.setAttribute("aria-expanded", "false");
+    appsButton.setAttribute("aria-controls", "box-toolbar-apps");
+    appsButton.innerHTML = ICONS.apps + '<span class="word">Apps</span>';
+    appsMenu = make("div", "menu apps-menu");
+    appsMenu.id = "box-toolbar-apps";
+    appsMenu.hidden = true;
+
+    account = make("button", "account");
+    account.type = "button";
+    account.setAttribute("aria-expanded", "false");
+    account.setAttribute("aria-controls", "box-toolbar-account");
+    account.innerHTML = ICONS.user + '<span class="word name"></span><span class="initial" aria-hidden="true"></span>' + ICONS.caret;
+    accountName = account.querySelector(".name");
+    accountInitial = account.querySelector(".initial");
+    accountMenu = make("div", "menu account-menu");
+    accountMenu.id = "box-toolbar-account";
+    accountMenu.hidden = true;
+    drawAccountMenu();
+
+    bar.appendChild(appsButton);
+    bar.appendChild(account);
+    bar.appendChild(appsMenu);
+    bar.appendChild(accountMenu);
+    root.appendChild(bar);
+
+    appsButton.addEventListener("click", function (event) { event.stopPropagation(); toggle(appsMenu, appsButton); });
+    account.addEventListener("click", function (event) { event.stopPropagation(); toggle(accountMenu, account); });
+    [appsMenu, accountMenu].forEach(function (menu) {
+      menu.addEventListener("click", function (event) { event.stopPropagation(); });
     });
-    focusRing(link);
-    bar.appendChild(link);
-    document.body.appendChild(bar);
+    document.addEventListener("click", function () { close(); });
+    document.addEventListener("keydown", function (event) {
+      if (event.key !== "Escape") return;
+      var open = !appsMenu.hidden ? appsButton : !accountMenu.hidden ? account : null;
+      if (open) { close(); open.focus(); }
+    });
+
+    if (slot) {
+      slot.appendChild(host);
+    } else {
+      host.setAttribute("data-floating", "");
+      place();
+      document.body.appendChild(host);
+    }
+    theme();
     narrow();
-    if (window.matchMedia && !onHome) {
+    showName(null, null);
+    if (window.matchMedia) {
       var media = window.matchMedia("(max-width: 480px)");
       if (media.addEventListener) media.addEventListener("change", narrow);
+      var dark = window.matchMedia("(prefers-color-scheme: dark)");
+      if (dark.addEventListener) dark.addEventListener("change", theme);
     }
+    window.addEventListener("faya-spot-settings", settingsChanged);
+    window.addEventListener("storage", settingsChanged);
     refresh();
   }
 
-  // Where the toolbar sits: FAYA_BOX_TOOLBAR_POSITIONS for this app ("left:N" or "right:N", in % or
-  // px), or the centre; on the home page, the top right.
+  function settingsChanged() {
+    theme();
+    drawSettings();
+    if (!appsMenu.hidden) drawAppsMenu();
+  }
+  function theme() {
+    if (host) host.setAttribute("data-theme", FayaTiles.settings.shownTheme());
+  }
+
+  function toggle(menu, button) {
+    var opening = menu.hidden;
+    close();
+    if (!opening) return;
+    menu.hidden = false;
+    button.setAttribute("aria-expanded", "true");
+    if (menu === appsMenu) drawAppsMenu(); else { showApps(); drawSettings(); }
+    fit(menu);
+  }
+  function close() {
+    if (!appsMenu) return;
+    appsMenu.hidden = true;
+    accountMenu.hidden = true;
+    appsButton.setAttribute("aria-expanded", "false");
+    account.setAttribute("aria-expanded", "false");
+  }
+  // Keep an open menu on the screen when the toolbar sits near an edge.
+  function fit(menu) {
+    menu.style.transform = "";
+    var r = menu.getBoundingClientRect(), shift = 0;
+    if (r.right > window.innerWidth - 8) shift = window.innerWidth - 8 - r.right;
+    if (r.left + shift < 8) shift = 8 - r.left;
+    if (shift) menu.style.transform = "translateX(" + Math.round(shift) + "px)";
+  }
+
+  // Where the toolbar floats: FAYA_BOX_TOOLBAR_POSITIONS for this app ("left:N" or "right:N", in % or
+  // px), or the centre.
   function place() {
-    var where = onHome ? "right:12px" : POSITIONS[area.slice(1)] || "";
-    var m = /^(left|right):(\d+(?:\.\d+)?(?:%|px))$/.exec(where);
+    var m = /^(left|right):(\d+(?:\.\d+)?(?:%|px))$/.exec(POSITIONS[area.slice(1)] || "");
     if (m) {
-      css(bar, { left: m[1] === "left" ? m[2] : "auto", right: m[1] === "right" ? m[2] : "auto", transform: "none" });
+      host.style.setProperty("left", m[1] === "left" ? m[2] : "auto", "important");
+      host.style.setProperty("right", m[1] === "right" ? m[2] : "auto", "important");
+      host.style.setProperty("transform", "none", "important");
     } else {
-      css(bar, { left: "50%", right: "auto", transform: "translateX(-50%)" });
+      host.style.setProperty("left", "50%", "important");
+      host.style.setProperty("right", "auto", "important");
+      host.style.setProperty("transform", "translateX(-50%)", "important");
     }
   }
 
-  // On narrow screens (phones), only the house, and the initial instead of the name.
+  // On narrow screens (phones), only the symbols, and the initial instead of the name.
   function small() {
     return !!(window.matchMedia && window.matchMedia("(max-width: 480px)").matches);
   }
   function narrow() {
-    if (label) css(label, { display: small() ? "none" : "inline" });
-    if (nameWord) {
-      var initial = small() || NAMES[onHome ? "home" : area.slice(1)] === "initial";
-      css(nameText, { display: !nobody && initial ? "flex" : "none" });
-      css(nameWord, { display: !nobody && !initial ? "flex" : "none" });
-      css(nameNone, { display: nobody ? "flex" : "none" });
+    if (!host) return;
+    var isSmall = small();
+    if (isSmall) host.setAttribute("data-small", ""); else host.removeAttribute("data-small");
+    var initial = !nobody && (isSmall || NAMES[onHome ? "home" : area.slice(1)] === "initial");
+    if (initial) host.setAttribute("data-initial", ""); else host.removeAttribute("data-initial");
+  }
+
+  // The Apps menu: the home page, then its groups.
+  function drawAppsMenu() {
+    appsMenu.textContent = "";
+    if (!onHome) {
+      var home = make("a", "home-link");
+      home.href = "/home/";
+      home.innerHTML = ICONS.home;
+      home.appendChild(document.createTextNode(LABEL));
+      appsMenu.appendChild(home);
     }
+    var waiting = make("p", "muted", "Loading the apps…");
+    appsMenu.appendChild(waiting);
+    FayaTiles.load().then(function (got) {
+      waiting.remove();
+      var here = onHome ? null : FayaTiles.current(got.groups);
+      got.groups.forEach(function (group) {
+        var tiles = group.tiles.filter(function (t) { return t.href && FayaTiles.settings.shows(t); });
+        if (!tiles.length) return;
+        var list = make("ul", "group-tiles");
+        tiles.forEach(function (tile) {
+          var li = make("li"), a = make("a", "tile-link");
+          a.href = tile.href;
+          if (here && here.tile === tile) a.setAttribute("aria-current", "page");
+          a.appendChild(plate(tile));
+          a.appendChild(document.createTextNode(tile.title));
+          li.appendChild(a);
+          list.appendChild(li);
+        });
+        if (!got.grouped) {
+          list.style.paddingLeft = "0";
+          appsMenu.appendChild(list);
+          return;
+        }
+        var open = !!(here && here.group === group);
+        var button = make("button", "group-button");
+        button.type = "button";
+        button.setAttribute("aria-expanded", open ? "true" : "false");
+        button.innerHTML = '<svg class="chev" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m5 9 7 7 7-7"/></svg>';
+        button.appendChild(document.createTextNode(group.name + " "));
+        button.appendChild(make("span", "count", "(" + tiles.length + ")"));
+        list.hidden = !open;
+        button.addEventListener("click", function () {
+          list.hidden = !list.hidden;
+          button.setAttribute("aria-expanded", list.hidden ? "false" : "true");
+          fit(appsMenu);
+        });
+        appsMenu.appendChild(button);
+        appsMenu.appendChild(list);
+      });
+      fit(appsMenu);
+    }, function () {
+      waiting.textContent = "The list of apps couldn't be loaded.";
+    });
+  }
+  function plate(tile) {
+    var p = make("span", "plate");
+    p.setAttribute("aria-hidden", "true");
+    var letter = make("span", "letter", (Array.from(tile.title.trim())[0] || "?").toUpperCase());
+    if (tile.logo) {
+      var img = make("img");
+      img.alt = "";
+      img.src = tile.logo;
+      img.addEventListener("error", function () { p.textContent = ""; p.appendChild(letter); });
+      p.appendChild(img);
+    } else {
+      p.appendChild(letter);
+    }
+    return p;
   }
 
-  function focusRing(el) {
-    el.addEventListener("focus", function () { css(el, { outline: "3px solid #f9ab00" }); css(bar, { opacity: "1" }); });
-    el.addEventListener("blur", function () { el.style.removeProperty("outline"); });
-  }
-
-  // The account part of the toolbar, and its menu, made the first time someone is signed in.
-  function drawName() {
-    if (nameButton) return;
-    nameButton = document.createElement("button");
-    nameButton.type = "button";
-    nameButton.setAttribute("aria-haspopup", "true");
-    nameButton.setAttribute("aria-expanded", "false");
-    nameText = document.createElement("span");
-    nameText.setAttribute("aria-hidden", "true");
-    nameButton.appendChild(nameText);
-    nameWord = document.createElement("span");
-    nameWord.setAttribute("aria-hidden", "true");
-    nameWord.innerHTML =
-      '<svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="14" height="14" fill="none" ' +
-      'stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">' +
-      '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg><span></span>' +
-      '<svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="12" height="12" fill="none" ' +
-      'stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
-    nameWordText = nameWord.childNodes[1];
-    css(nameWord, { display: "none", "align-items": "center", gap: "5px", "white-space": "nowrap" });
-    nameButton.appendChild(nameWord);
-    // Nobody signed in: only an arrow, for the apps menu.
-    nameNone = document.createElement("span");
-    nameNone.setAttribute("aria-hidden", "true");
-    nameNone.innerHTML =
-      '<svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="12" height="12" fill="none" ' +
-      'stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
-    css(nameNone, { display: "none", "align-items": "center" });
-    nameButton.appendChild(nameNone);
-    css(nameButton, {
-      display: "flex", "align-items": "center", "min-height": "100%", padding: "2px 10px 4px", margin: "0", border: "0",
-      "border-left": onHome ? "0" : "1px solid rgba(255, 255, 255, 0.4)",
-      "border-radius": onHome ? "0 0 12px 12px" : "0 0 12px 0",
-      background: "transparent", color: "#ffffff", font: "inherit", cursor: "pointer"
-    });
-    css(nameText, {
-      display: "flex", "align-items": "center", "justify-content": "center", width: "20px", height: "20px",
-      "border-radius": "50%", background: "#ffffff", color: BLUE, font: "700 12px/1 " + FONT
-    });
-    focusRing(nameButton);
-    nameButton.addEventListener("click", function (event) {
-      event.stopPropagation();
-      showMenu(menu.style.display === "none");
-    });
-    bar.appendChild(nameButton);
-
-    menu = document.createElement("div");
-    menu.setAttribute("role", "menu");
-    css(menu, {
-      display: "none", position: "absolute", top: "100%", right: "0", "margin-top": "4px", "min-width": "15em",
-      padding: "10px 12px", background: "#ffffff", color: "#202124", "border-radius": "8px",
-      "box-shadow": "0 2px 10px rgba(0, 0, 0, 0.3)", "text-align": "left", font: "400 14px/1.4 " + FONT,
-      "max-height": "calc(100vh - 40px)", "overflow-y": "auto"
-    });
-    var signedIn = menuSignedIn = document.createElement("div");
-    signedIn.textContent = "Signed in as";
-    css(signedIn, { color: "#5f6368", "font-size": "13px" });
-    menuName = document.createElement("div");
-    css(menuName, { "font-weight": "600", "word-break": "break-word" });
-    menuWhere = document.createElement("div");
-    css(menuWhere, { color: "#5f6368", "font-size": "13px" });
-    var out = document.createElement("button");
-    out.type = "button";
-    out.setAttribute("role", "menuitem");
-    out.textContent = "Sign out";
-    css(out, {
-      display: "block", width: "100%", "margin-top": "10px", padding: "6px 10px", border: "0",
-      "border-radius": "6px", background: BLUE, color: "#ffffff", font: "600 14px/1.2 " + FONT, cursor: "pointer"
-    });
-    out.addEventListener("click", signOutEverywhere);
-    menuOut = out;
-    // Signed in to Kolibri but not to this program: a link to sign in here with that account.
-    menuHere = document.createElement("a");
-    menuHere.setAttribute("role", "menuitem");
-    menuHere.textContent = "Sign in here with Kolibri";
-    css(menuHere, {
-      display: "none", "margin-top": "10px", padding: "6px 10px", "border-radius": "6px", "text-align": "center",
-      background: BLUE, color: "#ffffff", font: "600 14px/1.2 " + FONT, "text-decoration": "none", "white-space": "nowrap"
-    });
-    menuApps = document.createElement("div");
-    css(menuApps, { display: "none" });
-    menu.appendChild(signedIn);
-    menu.appendChild(menuName);
-    menu.appendChild(menuWhere);
-    menu.appendChild(menuHere);
-    menu.appendChild(menuApps);
-    menu.appendChild(out);
-    menu.addEventListener("click", function (event) { event.stopPropagation(); });
-    bar.appendChild(menu);
-    document.addEventListener("click", function () { showMenu(false); });
-    document.addEventListener("keydown", function (event) {
-      if (event.key === "Escape" && menu.style.display !== "none") { showMenu(false); nameButton.focus(); }
+  // The account menu's parts, made once; showName and drawApps fill them in.
+  function drawAccountMenu() {
+    menuSignedIn = make("div", "muted", "Signed in as");
+    menuName = make("div", "name");
+    menuHere = make("a", "wide primary", "Sign in here with Kolibri");
+    menuHere.hidden = true;
+    var appsHeading = make("h3", null, "Apps that sign in with Kolibri");
+    menuApps = make("div");
+    menuOut = make("button", "wide plain", "Sign out");
+    menuOut.type = "button";
+    menuOut.addEventListener("click", signOutEverywhere);
+    var settingsHeading = make("h3", null, "Settings for this device");
+    menuSettings = make("div");
+    [menuSignedIn, menuName, menuHere, appsHeading, menuApps, menuOut, settingsHeading, menuSettings].forEach(function (e) {
+      accountMenu.appendChild(e);
     });
   }
 
-  function showMenu(open) {
-    if (!menu) return;
-    css(menu, { display: open ? "block" : "none" });
-    nameButton.setAttribute("aria-expanded", open ? "true" : "false");
-    if (open) showApps();
+  // Settings for this device: kept in the browser, read by the home page and this toolbar.
+  function drawSettings() {
+    if (!menuSettings || accountMenu.hidden) return;
+    var s = FayaTiles.settings;
+    menuSettings.textContent = "";
+    var choose = function (label, id, options, value, change) {
+      var row = make("div", "setting");
+      var l = make("label", null, label);
+      l.htmlFor = id;
+      var select = make("select");
+      select.id = id;
+      options.forEach(function (o) {
+        var option = make("option", null, o[1]);
+        option.value = o[0];
+        if (o[0] === value) option.selected = true;
+        select.appendChild(option);
+      });
+      select.addEventListener("change", function () { change(select.value); });
+      row.appendChild(l);
+      row.appendChild(select);
+      menuSettings.appendChild(row);
+      return select;
+    };
+    choose("Theme", "bt-theme", [["auto", "Like the device"], ["light", "Light"], ["dark", "Dark"]], s.theme(), s.setTheme);
+    var langs = choose("Languages of content", "bt-langs", [["", "All languages"]], "", function (v) { s.setLangs(v ? [v] : []); });
+    choose("Tiles", "bt-tiles", [["auto", "Fit the screen"], ["full", "With descriptions"], ["names", "Names only"]], s.tiles(), s.setTiles);
+    FayaTiles.load().then(function (got) {
+      var chosen = s.langs();
+      got.langs.concat(chosen.filter(function (l) { return got.langs.indexOf(l) < 0; })).forEach(function (code) {
+        var option = make("option", null, code);
+        option.value = code;
+        if (chosen.length === 1 && chosen[0] === code) option.selected = true;
+        langs.appendChild(option);
+        FayaTiles.langName(code).then(function (name) { option.textContent = name; });
+      });
+      if (chosen.length > 1) {
+        var several = make("option", null, chosen.length + " languages");
+        several.value = chosen.join(",");
+        several.selected = true;
+        langs.appendChild(several);
+      }
+    }, function () { /* no menu: languages stay at All */ });
   }
 
   // The box's apps that people sign in to with Kolibri, and whether they're signed in to each, with
@@ -279,39 +465,23 @@
   }
   function drawApps() {
     menuApps.textContent = "";
-    css(menuApps, { display: "block", "margin-top": nobody ? "0" : "10px", "padding-top": nobody ? "0" : "8px",
-      "border-top": nobody ? "0" : "1px solid #dadce0" });
-    var heading = document.createElement("div");
-    heading.textContent = "Apps";
-    css(heading, { color: "#5f6368", "font-size": "13px", "margin-bottom": "2px" });
-    menuApps.appendChild(heading);
     [{ path: "kolibri", name: "Kolibri", kind: "kolibri", signIn: KOLIBRI + "/auth/" }].concat(signIns || []).forEach(function (app) {
       if (!app || !app.path || !app.name) return;
-      var row = document.createElement("div");
-      css(row, { display: "flex", "align-items": "center", "justify-content": "space-between", gap: "12px", padding: "3px 0" });
-      var link = document.createElement("a");
-      link.setAttribute("role", "menuitem");
+      var row = make("div", "row");
+      var link = make("a", null, app.name);
       link.href = "/" + app.path + "/";
-      link.textContent = app.name;
-      var here = area === "/" + app.path;
-      if (here) link.setAttribute("aria-current", "page");
-      css(link, { color: "#202124", "text-decoration": "none", "font-weight": here ? "700" : "400", "white-space": "nowrap" });
-      focusRing(link);
+      if (area === "/" + app.path) link.setAttribute("aria-current", "page");
       row.appendChild(link);
-      var status = document.createElement("span");
-      css(status, { "font-size": "13px", color: "#5f6368", "white-space": "nowrap" });
+      var status = make("span", "status");
       row.appendChild(status);
       signedInTo(app.path, app.kind, function (yes) {
         if (yes === true) {
+          status.className = "ok";
           status.textContent = "\u2713 Signed in";
-          css(status, { color: "#137333" });
         } else if (yes === false && app.signIn) {
-          var go = document.createElement("a");
-          go.setAttribute("role", "menuitem");
+          var go = make("a", null, "Sign in");
           go.href = app.signIn;
-          go.textContent = "Sign in";
-          css(go, { color: BLUE, "font-weight": "600", "text-decoration": "underline" });
-          focusRing(go);
+          go.setAttribute("aria-label", "Sign in to " + app.name);
           status.appendChild(go);
         }
       });
@@ -367,49 +537,29 @@
     var same = prog && prog.user && person && person.id && person.username &&
       String(prog.user).toLowerCase() === String(person.username).toLowerCase();
     var name = prog && prog.name ? (same ? kolibriName : prog.name) : kolibriName;
-    if (!name && onHome) {
-      if (nameButton) { css(nameButton, { display: "none" }); showMenu(false); }
-      if (onHome) css(bar, { display: "none" });
-      return;
-    }
-    drawName();
-    css(nameButton, { display: "flex" });
     nobody = !name;
-    if (nobody) {
-      // Nobody signed in: the arrow opens the account menu, with ways to sign in with Kolibri.
-      narrow();
-      nameButton.setAttribute("aria-label", "Account menu: not signed in");
-      css(menuSignedIn, { display: "none" });
-      css(menuName, { display: "none" });
-      css(menuWhere, { display: "none" });
-      css(menuOut, { display: "none" });
-      var signInHere = onKolibri ? "" : kolibriSignIn();
-      if (signInHere) menuHere.href = signInHere;
-      css(menuHere, { display: signInHere ? "block" : "none", "margin-top": "0", "margin-bottom": "10px" });
-      if (menu.style.display !== "none") drawApps();
-      return;
-    }
-    css(menuSignedIn, { display: "block" });
-    css(menuName, { display: "block" });
-    css(menuWhere, { display: "block" });
-    css(menuOut, { display: "block" });
-    css(menuHere, { "margin-bottom": "0" });
-    if (onHome) css(bar, { display: "flex" });
-    nameText.textContent = (Array.from(name.trim())[0] || "?").toUpperCase();
-    var first = Array.from(name.trim().split(/\s+/)[0] || name);
-    nameWordText.textContent = first.length > FIRST_NAME_MAX ? first.slice(0, FIRST_NAME_MAX - 1).join("") + "\u2026" : first.join("");
-    narrow();
+    account.classList.toggle("signed-in", !nobody);
     var onlyKolibri = !prog && !onKolibri && !onHome;
-    nameButton.setAttribute("aria-label", (onlyKolibri ? "Signed in to Kolibri as " : "Signed in as ") + name);
-    menuName.textContent = name;
-    var here = onlyKolibri ? kolibriSignIn() : "";
-    menuSignedIn.textContent = onlyKolibri ? "Signed in to Kolibri as" : "Signed in as";
-    menuWhere.textContent = "";
+    var here = nobody ? (onKolibri ? "" : kolibriSignIn()) : onlyKolibri ? kolibriSignIn() : "";
     if (here) menuHere.href = here;
-    css(menuHere, { display: here ? "block" : "none", "margin-top": "10px" });
-    if (menu.style.display !== "none") drawApps();
-    // Beside the sign-in link, Sign out is the second choice.
-    css(menuOut, here ? { background: "transparent", color: BLUE, border: "1px solid " + BLUE } : { background: BLUE, color: "#ffffff", border: "0" });
+    menuHere.hidden = !here;
+    menuSignedIn.hidden = nobody;
+    menuName.hidden = nobody;
+    menuOut.hidden = nobody;
+    if (nobody) {
+      accountName.textContent = "Sign in";
+      accountInitial.textContent = "";
+      account.setAttribute("aria-label", "Account: not signed in");
+    } else {
+      accountInitial.textContent = (Array.from(name.trim())[0] || "?").toUpperCase();
+      var first = Array.from(name.trim().split(/\s+/)[0] || name);
+      accountName.textContent = first.length > FIRST_NAME_MAX ? first.slice(0, FIRST_NAME_MAX - 1).join("") + "\u2026" : first.join("");
+      account.setAttribute("aria-label", "Account: " + (onlyKolibri ? "signed in to Kolibri as " : "signed in as ") + name);
+      menuSignedIn.textContent = onlyKolibri ? "Signed in to Kolibri as" : "Signed in as";
+      menuName.textContent = name;
+    }
+    narrow();
+    if (!accountMenu.hidden) drawApps();
   }
 
   // Sign out of Kolibri, then of the page's program, which ends on its own sign-in page.
@@ -436,7 +586,7 @@
 
   var signingOut = false;
   function refresh() {
-    if (signingOut || !bar) return;
+    if (signingOut || !host) return;
     var prog = onKolibri || onHome ? null : program();
     kolibri("who", false, function (person) {
       lastPerson = person;
@@ -470,6 +620,17 @@
   // On a program's sign-in page (Calibre-Web's, Nextcloud's), Kolibri comes first: a "Sign in with
   // Kolibri" button for learners and teachers, and the name and password form folded away under
   // "Sign in as an admin". It opens by itself after an admin's try, so they can see what went wrong.
+  function css(el, props) {
+    for (var k in props) el.style.setProperty(k, props[k], "important");
+  }
+  function focusRing(el) {
+    var on = function () { css(el, { outline: "3px solid #000000", "box-shadow": "0 0 0 6px #ffffff" }); };
+    var off = function () { el.style.removeProperty("outline"); el.style.removeProperty("box-shadow"); };
+    el.addEventListener("focus", on);
+    el.addEventListener("blur", off);
+    el.addEventListener("mouseenter", on);
+    el.addEventListener("mouseleave", function () { if (document.activeElement !== el) off(); });
+  }
   var adminKey = "box-toolbar-admin-sign-in:" + area;
   function kolibriFirst() {
     if (onKolibri || onHome || document.getElementById("faya-spot-sign-in")) return;
@@ -512,7 +673,7 @@
     button.href = signIn;
     button.textContent = "Sign in with Kolibri";
     css(button, {
-      display: "block", padding: "12px 16px", "border-radius": "8px", background: BLUE, color: "#ffffff",
+      display: "block", padding: "12px 16px", "border-radius": "8px", background: ACCENT, color: "#ffffff",
       font: "600 17px/1.2 " + FONT, "text-decoration": "none", "text-align": "center"
     });
     focusRing(button);
@@ -523,7 +684,7 @@
     admin.setAttribute("aria-expanded", "false");
     css(admin, {
       margin: "14px 0 0", padding: "4px", border: "0", background: "transparent", color: "inherit",
-      font: "400 14px/1.4 " + FONT, "text-decoration": "underline", cursor: "pointer", opacity: "0.8"
+      font: "400 14px/1.4 " + FONT, "text-decoration": "underline", cursor: "pointer"
     });
     focusRing(admin);
     panel.appendChild(admin);
