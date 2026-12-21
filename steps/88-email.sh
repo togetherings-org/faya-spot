@@ -156,6 +156,7 @@ local_recipient_maps =
 local_transport = discard:not kept
 alias_maps =
 notify_classes =
+bounce_template_file = $eml_etc/bounce
 
 # Only Nextcloud, signed in as the person, and only from that person's own address.
 smtpd_sasl_auth_enable = yes
@@ -187,9 +188,21 @@ EOF
 # faya-spot: whose address each one is.
 /^(.+)@($eml_domains_re)\$/ \$1
 EOF
-    if put_file "$eml_etc/recipients" 644 <<'EOF'; then eml_postfix=1; fi
-# faya-spot: "localhost" is for the system's own notes, not for people.
-/@localhost$/ REJECT There's nobody at that address
+    if put_file "$eml_etc/recipients" 644 <<EOF; then eml_postfix=1; fi
+# faya-spot: only addresses at the box's own names ("localhost" is for the system's own notes).
+!/@($eml_domains_re)\$/ REJECT Email here only goes to people on this box, at addresses that end in @$eml_domain
+EOF
+    if put_file "$eml_etc/bounce" 644 <<'EOF'; then eml_postfix=1; fi
+# faya-spot: what people get when an email can't be delivered, such as to a full mailbox.
+failure_template = <<END
+Charset: us-ascii
+From: MAILER-DAEMON (The box's email)
+Subject: Your email wasn't delivered
+
+Your email couldn't be delivered to one or more people. The reason for
+each one is below, and your email is attached.
+
+END
 EOF
     if put_file "$eml_etc/attachments" 644 < <(
         echo "# faya-spot: files that can't be sent, by the end of their names (FAYA_EMAIL_BLOCKED_FILES)."
@@ -420,7 +433,7 @@ elif [[ $eml_on -eq 0 ]]; then
     if grep -q "written by install.sh" "$FAYA_ROOT/etc/postfix/main.cf" 2>/dev/null; then
         remove_file /etc/postfix/main.cf || true
     fi
-    for path in "$eml_etc/senders" "$eml_etc/recipients" "$eml_etc/attachments" "$eml_etc/dovecot.conf" \
+    for path in "$eml_etc/senders" "$eml_etc/recipients" "$eml_etc/bounce" "$eml_etc/attachments" "$eml_etc/dovecot.conf" \
         "$eml_etc/accounts.json" "$eml_share/email-accounts.py" "$eml_share/nextcloud-mail.php"; do
         remove_file "$path" || true
     done
