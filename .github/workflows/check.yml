@@ -322,10 +322,16 @@ jobs:
           ./install.sh
           # The toolbar's link name, written safely into the script.
           mkdir -p "$FAYA_ROOT/etc/faya-spot"
-          echo "FAYA_BOX_TOOLBAR_HOME_NAME='Back \"home\"'" > "$FAYA_ROOT/etc/faya-spot/settings.conf"
+          echo "FAYA_HOME_LINK_NAME=\"Mama's <home>\"" > "$FAYA_ROOT/etc/faya-spot/settings.conf"
           ./install.sh
-          grep -qF 'var LABEL = "Back \"home\"";' "$FAYA_ROOT/usr/local/share/faya-spot/box-toolbar.js"
+          grep -qF "var LABEL = \"Mama's <home>\";" "$FAYA_ROOT/usr/local/share/faya-spot/box-toolbar.js"
           node --check "$FAYA_ROOT/usr/local/share/faya-spot/box-toolbar.js"
+          # With no name set, it's the box's hostname, each word capitalized, and "Home".
+          rm "$FAYA_ROOT/etc/faya-spot/settings.conf"
+          sed -i 's/^FQDN=.*/FQDN=kenema-school.lan/' "$FAYA_ROOT/etc/iiab/iiab.env"
+          ./install.sh
+          grep -qF 'var LABEL = "Kenema School Home";' "$FAYA_ROOT/usr/local/share/faya-spot/box-toolbar.js"
+          sed -i 's/^FQDN=.*/FQDN=faya.spot/' "$FAYA_ROOT/etc/iiab/iiab.env"
           # The link's name is checked.
           echo 'FAYA_HOME_LINK_NAME="a|b"' > "$FAYA_ROOT/etc/faya-spot/settings.conf"
           if ./install.sh; then echo "a | in the link's name should stop the recipe"; exit 1; fi

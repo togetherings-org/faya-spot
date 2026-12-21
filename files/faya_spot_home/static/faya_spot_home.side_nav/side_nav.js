@@ -10,7 +10,7 @@
     var core = window.kolibriCoreAppGlobal;
     var nav = core && core["kolibri/composables/useNav"];
     if (!data.url || !nav || typeof nav.registerNavItem !== "function") return;
-    nav.registerNavItem({ url: data.url, label: data.label || "Faya Home", icon: "home" });
+    nav.registerNavItem({ url: data.url, label: data.label || "Home", icon: "home" });
   } catch (e) {
     if (window.console) console.warn("Faya Spot: couldn't add the home link to Kolibri's menu", e);
   }

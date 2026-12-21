@@ -2,7 +2,7 @@
 // nginx adds this script to every page the box serves (steps/85-box-toolbar.sh), and the recipe puts
 // files/home-tiles.js in where it says so below. It ties the box's apps together with two buttons,
 // which look the same in the home page's header as they do floating at the top of an app's pages:
-// - Apps: the home page (named by FAYA_BOX_TOOLBAR_HOME_NAME), then the home page's groups, each
+// - Apps: the home page (named by FAYA_HOME_LINK_NAME), then the home page's groups, each
 //   opening in place to list its apps. The group of the app you're in starts open.
 // - Account: who is signed in, by their first name (what comes before a space, cut off if long), or
 //   only its initial where FAYA_BOX_TOOLBAR_NAMES says "initial" and on phones. Its menu shows the
@@ -23,7 +23,7 @@
 // without it, the toolbar only shows the app's own name.
 (function () {
   "use strict";
-  var LABEL = "Faya Home"; // the recipe writes FAYA_BOX_TOOLBAR_HOME_NAME here
+  var LABEL = "Home"; // the recipe writes FAYA_HOME_LINK_NAME here ("Faya Home" on faya.spot)
   var POSITIONS = {}; // the recipe writes FAYA_BOX_TOOLBAR_POSITIONS here, as {"nextcloud": "right:20%"}
   var NAMES = {}; // the recipe writes FAYA_BOX_TOOLBAR_NAMES here, as {"nextcloud": "initial"}
   var FIRST_NAME_MAX = 12; // characters of the first name before it's cut off

@@ -35,7 +35,7 @@ class HomeNavItem(NavigationHook):
 
     @property
     def plugin_data(self):
-        link = {"label": "Faya Home", "url": "/home/"}
+        link = {"label": "Home", "url": "/home/"}
         try:
             with open(os.path.join(os.path.dirname(__file__), "link.json")) as f:
                 link.update(json.load(f))

@@ -4,7 +4,7 @@
 # sign-in. IIAB sends every app through one nginx server, and loads our nginx files inside it, so
 # one file of ours tells nginx to add our script (files/box-toolbar.js, with files/home-tiles.js put
 # in) to the end of every page. The script draws the toolbar: Apps (the home page, named by
-# FAYA_BOX_TOOLBAR_HOME_NAME, "Faya Home", and the home page's groups of apps) and Account (who is
+# FAYA_HOME_LINK_NAME, and the home page's groups of apps) and Account (who is
 # signed in, and where, and settings for this device). It floats at the top of each app's pages and
 # sits in the home page's header. IIAB's files stay as they are.
 # - The recipe's earlier name for it was the home button: its old files are taken out.
@@ -14,19 +14,26 @@
 #   don't need the button, and IIAB's own Kiwix section still serves them.
 # - Apps with strict security rules (Nextcloud) only run scripts carrying the number ("nonce")
 #   their rules name for that page; nginx copies it from the rules onto our script.
-# Apps with a menu of their own also get a link in it, named by FAYA_HOME_LINK_NAME ("Faya Home"),
-# so it isn't mistaken for the app's own "Home": Nextcloud, Moodle, and Kolibri (below).
+# Apps with a menu of their own also get a link in it, with the same name: Nextcloud, Moodle, and
+# Kolibri (below). The name is the box's hostname and "Home" unless it's set ("Faya Home" on
+# faya.spot, "Box Home" on box.lan), so it isn't mistaken for the app's own "Home".
 # shellcheck shell=bash
 
 echo "Box toolbar:"
-home_link_name="${FAYA_HOME_LINK_NAME:-Faya Home}"
+home_link_name="${FAYA_HOME_LINK_NAME:-}"
+if [[ -z $home_link_name ]]; then
+    # The hostname IIAB is set up with (iiab_hostname), each word capitalized: kenema-school
+    # gives "Kenema School Home". Plain "Home" if there's none, or it's too long for a menu.
+    home_host="$(iiab_env FQDN)"
+    home_host="${home_host%%.*}"
+    for home_word in ${home_host//[^A-Za-z0-9]/ }; do
+        home_link_name+="${home_word^} "
+    done
+    home_link_name+="Home"
+    if [[ ${#home_link_name} -gt 30 ]]; then home_link_name="Home"; fi
+fi
 if [[ ${#home_link_name} -gt 30 || $home_link_name == *[\|\"\\]* ]]; then
     echo "FAYA_HOME_LINK_NAME must be 30 characters or fewer, without | \" or \\." >&2
-    exit 1
-fi
-toolbar_home_name="${FAYA_BOX_TOOLBAR_HOME_NAME:-Faya Home}"
-if [[ ${#toolbar_home_name} -gt 30 ]]; then
-    echo "FAYA_BOX_TOOLBAR_HOME_NAME must be 30 characters or fewer." >&2
     exit 1
 fi
 # Where the toolbar sits on each app's pages: "app=left:N" or "app=right:N" (N in % or px), the app being
@@ -64,7 +71,7 @@ if step_enabled BOX_TOOLBAR; then
     if put_file "$home_script" 644 < <(python3 -c '
 import json, sys
 text = open(sys.argv[1]).read()
-line = "  var LABEL = \"Faya Home\";"
+line = "  var LABEL = \"Home\";"
 assert line in text
 text = text.replace(line, "  var LABEL = " + json.dumps(sys.argv[2]) + ";", 1)
 line = "  var POSITIONS = {};"
@@ -78,7 +85,7 @@ text = text.replace(line, "  var NAMES = " + json.dumps(names, sort_keys=True) +
 line = "  // @include home-tiles.js\n"
 assert line in text
 sys.stdout.write(text.replace(line, open(sys.argv[5]).read(), 1))
-' "$here/files/box-toolbar.js" "$toolbar_home_name" "$home_positions" "$home_names" "$here/files/home-tiles.js"); then home_changed=1; fi
+' "$here/files/box-toolbar.js" "$home_link_name" "$home_positions" "$home_names" "$here/files/home-tiles.js"); then home_changed=1; fi
     # Its version in the page's link, so browsers fetch it again whenever it changes.
     home_version="$(sha256sum "$FAYA_ROOT$home_script" | cut -c1-12)"
     # Kiwix's address on this box, from IIAB's Kiwix section (none if Kiwix isn't installed).

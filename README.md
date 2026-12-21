@@ -82,9 +82,10 @@ Done:
 - `85-box-toolbar.sh` ([#13](https://github.com/togetherings-org/faya-spot/issues/13)): the box toolbar, a
   small toolbar at the top of every app's pages (not inside frames, so not in each Kolibri lesson), added by
   nginx through our small script, and in the home page's header.
-  - Apps: the home page, "Faya Home" by default (`FAYA_BOX_TOOLBAR_HOME_NAME`), then the home page's groups,
+  - Apps: the home page, named by the box's hostname ("Faya Home" on `faya.spot`, "Box Home" on `box.lan`) or
+    by `FAYA_HOME_LINK_NAME`, then the home page's groups,
     each opening in place. Apps with a menu also get a link home in it
-    (`FAYA_HOME_LINK_NAME`): Moodle's top menu (its own setting), Kolibri's side menu (a tiny plugin of ours,
+    with that name: Moodle's top menu (its own setting), Kolibri's side menu (a tiny plugin of ours,
     `files/faya_spot_home`), and Nextcloud's menu, through its official External sites app.
   - The account menu: who is signed in, by first name or initial (`FAYA_BOX_TOOLBAR_NAMES`), which apps
     that sign in with Kolibri they're signed in to, and Sign out, which signs out of the app and Kolibri

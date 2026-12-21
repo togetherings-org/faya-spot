@@ -32,8 +32,7 @@
   session cookie, run from IIAB's installed Calibre-Web. IIAB's settings now install our Calibre-Web fork
   (`calibreweb_repo_url`), which the second instance needs.
 - The box toolbar (#13): a small toolbar at the top of every app's pages, Kiwix's and Nextcloud's included,
-  with a "Faya Home" link, and a link home in the menus of Moodle, Kolibri, and Nextcloud, each named by its
-  own setting. Its account menu shows who is signed in (their first name, or its initial by app and on
+  with a "Faya Home" link, and a link home in the menus of Moodle, Kolibri, and Nextcloud. Its account menu shows who is signed in (their first name, or its initial by app and on
   phones; Kolibri's full name for accounts made with Kolibri), which apps that sign in with Kolibri they're
   signed in to, with a link to sign in to the others, and Sign out, which signs out of the app and Kolibri
   together. It signs an app out when the person signed in to Kolibri changes, signs out, or times out
@@ -61,4 +60,5 @@
 - The box toolbar now has two parts, Apps and Account, that look the same in the home page's header and
   floating over an app. Apps lists the home page and its groups; Account adds settings for this device
   (theme, languages of content, and tiles with or without descriptions). It draws itself apart from the
-  apps' styles.
+  apps' styles. The home page has one name in every menu, from the box's hostname ("Faya Home" on `faya.spot`)
+  unless `FAYA_HOME_LINK_NAME` sets it.
