@@ -547,6 +547,12 @@ def serve():
     console = os.environ.get("FAYA_CONSOLE_LOGIN", "http://127.0.0.1/iiab-cmd-service/auth/login")
     names = ("X-IIAB-Credentials", "X-IIAB-Nonce", "X-IIAB-ClientKey")
 
+    class NoRedirect(urllib.request.HTTPRedirectHandler):
+        def redirect_request(self, *args):
+            return None  # so being sent to another page never counts as a sign-in
+
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect)
+
     class Handler(BaseHTTPRequestHandler):
         def reply(self, code, body=b""):
             self.send_response(code)
@@ -568,8 +574,10 @@ def serve():
                 return
             try:
                 ask = urllib.request.Request(console, headers=dict(headers, Host=self.headers.get("Host", "localhost")))
-                with urllib.request.urlopen(ask, timeout=60) as r:
-                    ok = r.status == 200 and len(r.read(200)) >= 32
+                with opener.open(ask, timeout=60) as r:
+                    # The console answers a good sign-in with 200 and plain text, which can be empty, and a
+                    # bad one with 403. Any other answer isn't the console's.
+                    ok = r.status == 200 and r.headers.get_content_type() == "text/plain"
             except urllib.error.HTTPError as e:
                 self.reply(403 if e.code == 403 else 502)
                 return
