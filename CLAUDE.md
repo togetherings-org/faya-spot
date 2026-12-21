@@ -6,7 +6,10 @@
 - **Never edit IIAB's own files:** nothing under `/opt/iiab`, none of IIAB's nginx, systemd, or dnsmasq
   files, and none of the files its roles write. Add files of our own beside them instead (our own nginx
   section, our own unit, our own folders such as `/library/calibre-web-videos/`). The one exception is
-  `/etc/iiab/local_vars.yml`, which IIAB expects operators to edit. Changing IIAB itself (for example a role
+  `/etc/iiab/local_vars.yml`, which IIAB expects operators to edit. One narrow exception more: the home
+  page step writes its starting groups into IIAB's home page menu (`menu.json`) and tile files once, and
+  changes them only while nobody else has since (it keeps a fingerprint), since the Admin Console is how
+  admins change them after. Changing IIAB itself (for example a role
   that supports two Calibre-Web instances) is the owner's decision.
 - **Safe to run again:** `install.sh` and every step can run any number of times, on a new box or after an
   IIAB update. Each step checks before it changes anything and only changes what's missing or out of date.

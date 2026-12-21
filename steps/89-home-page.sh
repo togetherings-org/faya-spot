@@ -14,9 +14,8 @@
 #   menu or a tile is changed since (in the Admin Console, or by IIAB adding an app), it leaves it
 #   alone. New apps IIAB adds go to its first group, Explore. To write the groups again anyway,
 #   run: sudo ./install.sh --reset-home-groups (it keeps a copy of the menu as it was first).
-#   This is the one change the recipe makes to a file of IIAB's other than local_vars.yml: the menu
-#   is a file IIAB expects the box's admin to change, and the step only changes it while nobody else
-#   has.
+#   CLAUDE.md lists this as a narrow exception to leaving IIAB's files alone: the menu is a file IIAB
+#   expects the box's admin to change, and the step only changes it while nobody else has.
 # Turning it off puts back IIAB's page, and IIAB's menu and tiles as they were where nobody has
 # changed them since.
 # This step runs last, so the apps the other steps add have their tiles.

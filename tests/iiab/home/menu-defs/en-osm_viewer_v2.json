@@ -1,0 +1,19 @@
+{
+  "name": "en-osm_viewer_v2",
+  "lang": "en",
+  "intended_use": "map",
+  "map_name": "",
+  "start_url": "viewer",
+  "title": "World Maps & Satellite Photos",
+  "logo_url": "osm.jpg",
+  "description": "Search for cities/towns around the World!",
+  "extra_description": "World Maps, Local Maps and Satellite Photos at various levels of zoom.<BR>Hosted by: OpenStreetMap.",
+  "extra_html": "",
+  "footnote": "Date: 2019-09-30",
+  "edit_status": "repo",
+  "commit_sha": "81a0c6ed9bdf779e0ffdcf636093d31d069611f3",
+  "change_ref": "copy from repo",
+  "change_date": "2026-12-17",
+  "upload_flag": false,
+  "download_flag": true
+}

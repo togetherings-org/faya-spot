@@ -357,6 +357,81 @@ jobs:
           ./install.sh
           test ! -e "$FAYA_ROOT/usr/local/share/faya-spot/home-button.js"
           test ! -e "$FAYA_ROOT/etc/nginx/conf.d/faya-spot-home-button.conf"
+      - name: "Home page (#13): our page at /home/, and the starting groups in IIAB's menu"
+        run: |
+          share="$FAYA_ROOT/usr/local/share/faya-spot/home-page"
+          node --check "$share/home-page.js"
+          grep -q "var FayaTiles" "$share/home-page.js"
+          grep -q "var FayaTiles" "$FAYA_ROOT/usr/local/share/faya-spot/box-toolbar.js"
+          grep -q "<title>Faya Spot</title>" "$share/home.html"
+          test -f "$share/logo.svg"
+          # IIAB's menu and a few of its tiles (copied from the test Pi, IIAB 8.3).
+          www="$FAYA_ROOT/library/www/html"
+          mkdir -p "$www/home" "$www/js-menu/menu-files/images"
+          cp tests/iiab/home/menu.json "$www/home/menu.json"
+          cp -r tests/iiab/home/menu-defs "$www/js-menu/menu-files/"
+          menu() { python3 -c 'import json, sys; m = json.load(open(sys.argv[1])); print(json.dumps(eval(sys.argv[2])))' "$www/home/menu.json" "$1"; }
+          ./install.sh
+          test "$(menu 'm["tab_names"]')" = '["Explore", "Learn", "Library", "Collaborate", "Administration"]'
+          test "$(menu 'm["tab_order"]')" = '[2, 3, 1, 4, 5]'
+          test "$(menu 'm["menu_items_2"]')" = '["en-kolibri"]'
+          test "$(menu 'm["menu_items_3"]')" = '["en-calibreweb", "en-faya_spot_videos", "en-usb"]'
+          test "$(menu 'm["menu_items_5"]')" = '["en-map_admin"]'
+          # Videos (this step's own tile) is there, as Calibre-Web for videos is.
+          test -f "$www/js-menu/menu-files/images/faya-spot-videos.svg"
+          # The samples and Credits (in the page's footer) are left out; the tiles get their new titles.
+          if grep -q "en-oob\\|en-credits" "$www/home/menu.json"; then exit 1; fi
+          grep -q '"title": "Lessons (Kolibri)"' "$www/js-menu/menu-files/menu-defs/en-kolibri.json"
+          grep -q '"edit_status": "local_change"' "$www/js-menu/menu-files/menu-defs/en-kolibri.json"
+          ./install.sh | grep -q "Nothing to change"
+          # IIAB adds again to its first group the apps it doesn't find there: those copies come out,
+          # and the menu is ours again.
+          python3 -c 'import json, sys; m = json.load(open(sys.argv[1])); m["menu_items_1"] += ["en-kolibri", "en-usb"]; json.dump(m, open(sys.argv[1], "w"), indent=2)' "$www/home/menu.json"
+          ./install.sh | grep -q "took out the copies"
+          ./install.sh | grep -q "Nothing to change"
+          # An admin's change is theirs: the step leaves the menu and the tile alone.
+          python3 -c 'import json, sys; m = json.load(open(sys.argv[1])); m["menu_items_2"] = []; json.dump(m, open(sys.argv[1], "w"), indent=2)' "$www/home/menu.json"
+          sed -i 's/"Lessons (Kolibri)"/"Our lessons"/' "$www/js-menu/menu-files/menu-defs/en-kolibri.json"
+          ./install.sh | grep -q "changed since"
+          test "$(menu 'm["menu_items_2"]')" = '[]'
+          grep -q '"Our lessons"' "$www/js-menu/menu-files/menu-defs/en-kolibri.json"
+          # --reset-home-groups writes them again, keeping a copy of the menu first.
+          ./install.sh --reset-home-groups
+          test "$(menu 'm["menu_items_2"]')" = '["en-kolibri"]'
+          grep -q '"Lessons (Kolibri)"' "$www/js-menu/menu-files/menu-defs/en-kolibri.json"
+          ls "$FAYA_ROOT"/var/lib/faya-spot/home-page/menu-before-reset-*.json
+          if ./install.sh --nonsense; then echo "an unknown option should stop the recipe"; exit 1; fi
+          # The name is written safely into the page.
+          mkdir -p "$FAYA_ROOT/etc/faya-spot"
+          echo "FAYA_HOME_PAGE_NAME='Kenema <school>'" > "$FAYA_ROOT/etc/faya-spot/settings.conf"
+          ./install.sh
+          grep -qF "<title>Kenema &lt;school&gt;</title>" "$share/home.html"
+          rm "$FAYA_ROOT/etc/faya-spot/settings.conf"
+          ./install.sh
+          # Behind a real nginx, with the box toolbar: /home/ is our page, with the toolbar's script.
+          rm -f web/conf.d/*.conf
+          mkdir -p /tmp/faya-share/home-page && cp "$share"/* /tmp/faya-share/home-page/
+          cp "$FAYA_ROOT/usr/local/share/faya-spot/box-toolbar.js" /tmp/faya-share/ && chmod -R a+rX /tmp/faya-share
+          sed "s|/usr/local/share/faya-spot/|/tmp/faya-share/|" "$FAYA_ROOT/etc/nginx/conf.d/faya-spot-box-toolbar.conf" > web/conf.d/toolbar.conf
+          sed "s|/usr/local/share/faya-spot/|/tmp/faya-share/|" "$FAYA_ROOT/etc/nginx/conf.d/faya-spot-home-page.conf" > web/conf.d/home-page.conf
+          sudo nginx -t -c "$PWD/web/nginx.conf"
+          sudo nginx -c "$PWD/web/nginx.conf"
+          page="$(curl -s -H 'Host: faya.spot' http://127.0.0.1:8080/home/)"
+          grep -q "<title>Faya Spot</title>" <<< "$page"
+          grep -q '<script src="/faya-spot/box-toolbar.js' <<< "$page"
+          test "$(curl -s -o /dev/null -w '%{content_type}' -H 'Host: faya.spot' "http://127.0.0.1:8080/faya-spot/home-page/home-page.css")" = text/css
+          test "$(curl -s -o /dev/null -w '%{http_code}' -H 'Host: faya.spot' "http://127.0.0.1:8080/faya-spot/home-page/home-page.js")" = 200
+          sudo nginx -s stop -c "$PWD/web/nginx.conf"
+          # Turned off: IIAB's menu and tiles as they were, and our files gone.
+          echo "FAYA_HOME_PAGE=no" > "$FAYA_ROOT/etc/faya-spot/settings.conf"
+          ./install.sh
+          cmp "$www/home/menu.json" tests/iiab/home/menu.json
+          cmp "$www/js-menu/menu-files/menu-defs/en-kolibri.json" tests/iiab/home/menu-defs/en-kolibri.json
+          test ! -e "$FAYA_ROOT/etc/nginx/conf.d/faya-spot-home-page.conf"
+          test ! -e "$share"
+          test ! -e "$FAYA_ROOT/var/lib/faya-spot/home-page"
+          rm "$FAYA_ROOT/etc/faya-spot/settings.conf"
+          ./install.sh
       - name: "Kolibri sign-in (plans#25): our nginx file, with a stand-in Kolibri"
         run: |
           grep -q "test mode: Kolibri isn't here, so only our nginx file" second-run.txt
@@ -416,7 +491,7 @@ jobs:
       - name: Turning the steps off takes them out
         run: |
           mkdir -p "$FAYA_ROOT/etc/faya-spot"
-          printf 'FAYA_DNS=no\nFAYA_WEB_NAME=no\nFAYA_LOG_IN_MEMORY=no\nFAYA_RESTART=no\nFAYA_KOLIBRI_CONTENT_PORT=no\nFAYA_IPV6_RELAY=no\nFAYA_TIME_FROM_DEVICES=no\nFAYA_CALIBRE_WEB_VIDEOS=no\nFAYA_CALIBRE_WEB_BOOKS=no\nFAYA_BOX_TOOLBAR=no\nFAYA_NEXTCLOUD_APPS=no\nFAYA_KOLIBRI_SIGN_IN=no\nFAYA_SIGN_IN_WITH_KOLIBRI=no\n' > "$FAYA_ROOT/etc/faya-spot/settings.conf"
+          printf 'FAYA_DNS=no\nFAYA_WEB_NAME=no\nFAYA_LOG_IN_MEMORY=no\nFAYA_RESTART=no\nFAYA_KOLIBRI_CONTENT_PORT=no\nFAYA_IPV6_RELAY=no\nFAYA_TIME_FROM_DEVICES=no\nFAYA_CALIBRE_WEB_VIDEOS=no\nFAYA_CALIBRE_WEB_BOOKS=no\nFAYA_BOX_TOOLBAR=no\nFAYA_NEXTCLOUD_APPS=no\nFAYA_KOLIBRI_SIGN_IN=no\nFAYA_SIGN_IN_WITH_KOLIBRI=no\nFAYA_HOME_PAGE=no\n' > "$FAYA_ROOT/etc/faya-spot/settings.conf"
           ./install.sh
           test ! -e "$FAYA_ROOT/etc/systemd/journald.conf.d/faya-spot.conf"
           test -z "$(find "$FAYA_ROOT/etc/systemd/system" -name faya-spot-restart.conf)"
@@ -438,6 +513,7 @@ jobs:
           test ! -e "$FAYA_ROOT/usr/local/share/faya-spot/box-toolbar.js"
           test ! -e "$FAYA_ROOT/etc/nginx/conf.d/faya-spot-kolibri-sign-in.conf"
           test ! -e "$FAYA_ROOT/etc/nginx/conf.d/faya-spot-sign-in-with-kolibri.conf"
+          test ! -e "$FAYA_ROOT/etc/nginx/conf.d/faya-spot-home-page.conf"
 
   # The name a "Protect main" ruleset asks for: it passes only when every job above passed.
   # Add new jobs to "needs".

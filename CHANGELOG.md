@@ -51,3 +51,14 @@
   answers to. Kolibri's commands run only when something changes, then Kolibri restarts, since a command
   beside the running Kolibri can wipe its cache.
 - The two Calibre-Webs are titled "Calibre Books" and "Calibre Videos", each a setting.
+- A new home page (#13), ours at `/home/` in place of IIAB's (which stays as it is on disk): the box's name
+  and logo (each a setting), search across the box (the apps, Kolibri's lessons, Wikipedia and Kiwix's other
+  sites, Calibre Books and Videos, Maps' places, and the person's own Nextcloud files), and the apps in groups
+  that open and close (Learn, Library, Explore, Collaborate, and Administration), light and dark. It reads
+  IIAB's menu, so the Admin Console's menu editor still sets it. The groups and plainer tile titles
+  (Lessons (Kolibri), Books, Files...) are written into IIAB's menu once, then left to the admin;
+  `install.sh --reset-home-groups` writes them again. New tiles for Videos, Games, Chat, AWStats, and Munin.
+- The box toolbar now has two parts, Apps and Account, that look the same in the home page's header and
+  floating over an app. Apps lists the home page and its groups; Account adds settings for this device
+  (theme, languages of content, and tiles with or without descriptions). It draws itself apart from the
+  apps' styles.

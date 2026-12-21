@@ -198,6 +198,16 @@ def apply(reset):
         for item in menu.get(key) or []:
             if item not in items:
                 items.append(item)
+    if reset and os.path.exists(state_dir + "/original-menu.json"):
+        # Also the apps IIAB's menu had at first, in case someone took them out since.
+        try:
+            first_menu = json.loads(read(state_dir + "/original-menu.json"))
+        except ValueError:
+            first_menu = {}
+        for key in sorted(k for k in first_menu if k.startswith("menu_items_")):
+            for item in first_menu.get(key) or []:
+                if item not in items:
+                    items.append(item)
     for name, record in defs.items():
         if record["created"] and name not in items:
             items.append(name)

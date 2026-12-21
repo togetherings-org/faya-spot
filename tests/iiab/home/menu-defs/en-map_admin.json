@@ -1,0 +1,18 @@
+{
+  "name": "en-map_admin",
+  "lang": "en",
+  "intended_use": "webroot",
+  "start_url": "admin",
+  "title": "Admin",
+  "logo_url": "es-windows_apps.png",
+  "description": "Admin settings",
+  "extra_description": "Menu controls, content installs",
+  "extra_html": "",
+  "footnote": "",
+  "edit_status": "repo",
+  "commit_sha": "d620d3319c4086f41fc538a1bf775fe1a7e5d591",
+  "change_ref": "copy from repo",
+  "change_date": "2026-12-17",
+  "upload_flag": false,
+  "download_flag": true
+}
