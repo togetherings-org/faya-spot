@@ -73,6 +73,9 @@
 - The apps' own admin passwords (#17): the first time, each app's admin gets a random password of four words in
   place of the one IIAB publishes, also in apps that are turned off. Later changes are left alone. A Passwords
   tab in the Admin Console lists them, can reset them, and has a password generator.
-- AWStats has the Box toolbar too: it opens in its view without frames, since a page of frames has no place for it.
+- AWStats has the Box toolbar too: it opens in its view without frames, since a page of frames has no place for it,
+  and the toolbar's script brings back its sidebar on wide screens.
+- The home page's Library gets Kiwix sites added to the box since, with plain titles for Wiktionary (Dictionary) and
+  WikiMed (Medical encyclopedia).
 - On apps' sign-in pages, "Learners and teachers: sign in with your Kolibri account" shows only once
   "Sign in as an admin" is open.

@@ -12,7 +12,8 @@
 #   for apps IIAB has none for (Videos, Games, Chat, AWStats, and Munin). Set once, then the admin's:
 #   the step keeps a fingerprint of what it wrote (/var/lib/faya-spot/home-page/), and once the
 #   menu or a tile is changed since (in the Admin Console, or by IIAB adding an app), it leaves it
-#   alone. New apps IIAB adds go to its first group, Explore. To write the groups again anyway,
+#   alone. While it's still ours, Kiwix sites added to the box since are put in Library on the next run.
+#   New apps IIAB adds go to its first group, Explore. To write the groups again anyway,
 #   run: sudo ./install.sh --reset-home-groups (it keeps a copy of the menu as it was first).
 #   CLAUDE.md lists this as a narrow exception to leaving IIAB's files alone: the menu is a file IIAB
 #   expects the box's admin to change, and the step only changes it while nobody else has.

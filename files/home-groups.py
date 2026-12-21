@@ -10,6 +10,7 @@ matches it (nobody has changed it since), the script may write it again, so chan
 reach the box; once someone changes it (the Admin Console, or IIAB adding a new app), the script
 leaves it alone. "reset" writes the layout again anyway, keeping a copy of menu.json first.
 "remove" puts back the files as they were before, where nobody has changed them since.
+Kiwix sites added to the box since get a place too, by their kind, while the menu is still ours.
 HAVE lists what's installed for the new tiles ("videos games chat awstats munin").
 Exits 0 when it changed something, 3 when it didn't.
 """
@@ -19,6 +20,7 @@ import os
 import shutil
 import sys
 import time
+import xml.etree.ElementTree
 
 action, root, layout_path, icons_dir, have = sys.argv[1:6]
 have = set(have.split())
@@ -77,6 +79,55 @@ def save_state(state):
             f.write(text)
 
 
+def new_sites(menu, lang):
+    """Kiwix sites on the box that no tile in the menu is for: their tiles' names. IIAB has tiles for many;
+    for another, this writes one the way IIAB does, with the site's own title."""
+    try:
+        sites = json.loads(read(www + "/common/assets/zim_version_idx.json"))
+    except (OSError, ValueError):
+        return []
+    tiles = {}
+    for file in sorted(os.listdir(defs_dir)) if os.path.isdir(defs_dir) else []:
+        if file.endswith(".json"):
+            try:
+                tile = json.loads(read(defs_dir + "/" + file))
+            except (OSError, ValueError):
+                continue
+            if isinstance(tile, dict) and tile.get("zim_name"):
+                tiles[file[:-5]] = tile
+    there = [tiles[i]["zim_name"] for k in menu if k.startswith("menu_items_") for i in menu[k] or [] if i in tiles]
+    names = []
+    for zim, about in sorted(sites.items()):
+        if zim in there or zim == "test":
+            continue
+        name = "%s-%s" % (about.get("language") or lang, zim.replace(".", "_"))
+        if tiles.get(name, {}).get("zim_name") != zim:
+            path = "%s/%s.json" % (defs_dir, name)
+            if os.path.exists(path):
+                continue  # a tile for something else
+            book = None
+            try:
+                for b in xml.etree.ElementTree.parse(root + "/library/zims/library.xml").iter("book"):
+                    if b.get("path", "").endswith("/%s.zim" % about.get("file_name")):
+                        book = b
+            except (OSError, xml.etree.ElementTree.ParseError):
+                pass
+            if book is None:
+                continue  # Kiwix doesn't have it yet
+            # The icon of IIAB's tile for the same site in the same language (such as wiktionary_en).
+            like = "_".join(zim.split("_")[:2])
+            logos = [t.get("logo_url") for _, t in sorted(tiles.items()) if t["zim_name"].startswith(like) and t.get("logo_url")]
+            write(path, dumps({
+                "name": name, "lang": about.get("language") or lang, "intended_use": "zim", "zim_name": zim,
+                "start_url": "", "title": book.get("title") or zim, "logo_url": logos[0] if logos else "",
+                "description": book.get("description") or "", "extra_description": "", "extra_html": "",
+                "footnote": "", "edit_status": "generated", "change_ref": "faya-spot", "upload_flag": False,
+                "download_flag": False}))
+            say("tile %s: %s" % (name, book.get("title") or zim))
+        names.append(name)
+    return names
+
+
 def apply(reset):
     global changed
     layout = json.loads(read(layout_path))
@@ -104,11 +155,16 @@ def apply(reset):
             say("home page groups: took out the copies of apps IIAB added again to %s" % layout["tab_names"][0])
             menu_text = menu_text_tidy
 
+    first = "menu_sha" not in state
+    ours = first or reset or sha(menu_text) == state["menu_sha"]
+    added = new_sites(menu, lang) if ours else []
+
     # Existing tiles: a new title and description (and Nextcloud's address), on top of IIAB's own;
     # Kiwix's sites by the start of their zim_name.
     tiles = dict(layout["tiles"])
-    for k in [k for _, k in sorted((int(k.rsplit("_", 1)[1]), k) for k in lists)]:
-        for item in menu.get(k) or []:
+    in_menu = [menu.get(k) or [] for _, k in sorted((int(k.rsplit("_", 1)[1]), k) for k in lists)]
+    for some in in_menu + [added]:
+        for item in some:
             try:
                 zim = json.loads(read("%s/%s.json" % (defs_dir, item))).get("zim_name") or ""
             except (OSError, ValueError):
@@ -176,12 +232,11 @@ def apply(reset):
         icons[logo] = sha(icon_text)
 
     # The menu itself.
-    first = "menu_sha" not in state
     if first and not os.path.exists(state_dir + "/original-menu.json"):
         os.makedirs(state_dir, exist_ok=True)
         with open(state_dir + "/original-menu.json", "w", encoding="utf-8") as f:
             f.write(menu_text)
-    if not (first or reset or sha(menu_text) == state["menu_sha"]):
+    if not ours:
         say("home page groups: changed since (in the Admin Console, or by IIAB), left as they are")
         save_state(state)
         return
@@ -208,6 +263,7 @@ def apply(reset):
             for item in first_menu.get(key) or []:
                 if item not in items:
                     items.append(item)
+    items += [name for name in added if name not in items]
     for name, record in defs.items():
         if record["created"] and name not in items:
             items.append(name)

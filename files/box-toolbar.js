@@ -11,6 +11,7 @@
 //   device: the theme, the languages of content, and whether tiles show their descriptions.
 // - On Calibre-Web's and Nextcloud's sign-in pages, "Sign in with Kolibri" comes first, and the name
 //   and password form folds away for admins.
+// - On AWStats, its sidebar.
 // It stays out of frames (Kolibri shows lessons and games in frames). It draws itself in a shadow
 // root, so the apps' styles don't reach it, and its styles stay out of the apps. Where it floats on
 // each app's pages is set by FAYA_BOX_TOOLBAR_POSITIONS; on the home page it sits in the header.
@@ -712,8 +713,50 @@
     try { window.sessionStorage.removeItem(adminKey); } catch (e) { /* private mode */ }
   }
 
+  // AWStats opens in its view without frames (85-box-toolbar.sh), where its menu is a few lines at the top.
+  // On wide screens, bring back the sidebar it has with frames: AWStats' own menu, asked for on its own,
+  // with links that open in this page. On phones, or if it doesn't come, the menu at the top stays.
+  function awstatsSidebar() {
+    if (area !== "/awstats" && area !== "/awstats.pl") return;
+    if (!window.fetch || !window.DOMParser || !window.URLSearchParams) return;
+    var here = new URLSearchParams(window.location.search);
+    var onMain = !here.get("output") || here.get("output") === "main";
+    ["output", "framename", "update"].forEach(function (k) { here.delete(k); });
+    here.set("framename", "mainleft");
+    window.fetch("/awstats/awstats.pl?" + here).then(function (r) {
+      if (!r.ok) throw new Error("no menu");
+      return r.text();
+    }).then(function (html) {
+      var tables = new DOMParser().parseFromString(html, "text/html").querySelectorAll("body > table");
+      if (tables.length < 2) return;
+      var side = document.createElement("nav");
+      side.id = "faya-awstats-menu";
+      side.setAttribute("aria-label", "Statistics");
+      tables.forEach(function (table) { side.appendChild(document.importNode(table, true)); });
+      side.querySelectorAll("a[target=mainright]").forEach(function (a) {
+        var url = new URL(a.getAttribute("href"), window.location.origin + "/awstats/");
+        url.searchParams.delete("framename");
+        a.removeAttribute("target");
+        a.href = onMain && url.hash && !url.searchParams.get("output") ? url.hash : url.href;
+      });
+      // The menu at the top, and the link that closes a list's own window, which it no longer has.
+      document.querySelectorAll("body > table").forEach(function (table) {
+        if (table.querySelector("td.awsm, a[href^='javascript:parent.window.close']")) table.className += " faya-awstats-top";
+      });
+      var style = document.createElement("style");
+      if (NONCE) style.nonce = NONCE;
+      style.textContent = "#faya-awstats-menu { display: none; } html { scroll-padding-top: 48px; }" +
+        "@media screen and (min-width: 800px) { body { padding-left: 248px; } .faya-awstats-top { display: none; }" +
+        "#faya-awstats-menu { display: block; position: fixed; top: 0; bottom: 0; left: 0; width: 240px; padding: 8px;" +
+        " box-sizing: border-box; overflow: auto; background: #fff; border-right: 1px solid #ccccdd; } }";
+      document.head.appendChild(style);
+      document.body.insertBefore(side, document.body.firstChild);
+    }).catch(function () { /* the menu at the top stays */ });
+  }
+
   function start() {
     draw();
+    awstatsSidebar();
     if (program()) { forgetAdmin(); return; }
     kolibriFirst();
     // Nextcloud draws its sign-in page after loading: watch for it for a little while.

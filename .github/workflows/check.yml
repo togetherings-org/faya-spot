@@ -413,6 +413,14 @@ jobs:
           grep -q '"title": "Lessons (Kolibri)"' "$www/js-menu/menu-files/menu-defs/en-kolibri.json"
           grep -q '"edit_status": "local_change"' "$www/js-menu/menu-files/menu-defs/en-kolibri.json"
           ./install.sh | grep -q "Nothing to change"
+          # A Kiwix site added since gets a tile and a place in Library.
+          mkdir -p "$www/common/assets" "$FAYA_ROOT/library/zims"
+          echo '{"test": {"file_name": "test"}, "wiktionary_en_english-only_nopic": {"file_name": "wiktionary_en_english-only_nopic_2026-11", "language": "en"}}' > "$www/common/assets/zim_version_idx.json"
+          echo '<library><book id="1" path="content/wiktionary_en_english-only_nopic_2026-11.zim" title="Wiktionary (English)"/></library>' > "$FAYA_ROOT/library/zims/library.xml"
+          ./install.sh
+          test "$(menu 'm["menu_items_3"]')" = '["en-wiktionary_en_english-only_nopic", "en-calibreweb", "en-faya_spot_videos", "en-usb"]'
+          grep -q '"title": "Dictionary"' "$www/js-menu/menu-files/menu-defs/en-wiktionary_en_english-only_nopic.json"
+          ./install.sh | grep -q "Nothing to change"
           # IIAB adds again to its first group the apps it doesn't find there: those copies come out,
           # and the menu is ours again.
           python3 -c 'import json, sys; m = json.load(open(sys.argv[1])); m["menu_items_1"] += ["en-kolibri", "en-usb"]; json.dump(m, open(sys.argv[1], "w"), indent=2)' "$www/home/menu.json"

@@ -127,6 +127,10 @@
     "wikipedia_en_for_schools": {
       "title": "Wikipedia"
     },
+    "wikipedia_en_medicine": {
+      "title": "Medical encyclopedia",
+      "description": "Health, illness, and medicines, explained (WikiMed)"
+    },
     "wiktionary_en": {
       "title": "Dictionary",
       "description": "Words, what they mean, and how to say them (Wiktionary)"
