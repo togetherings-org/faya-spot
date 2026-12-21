@@ -16,7 +16,7 @@ class FayaSpotAdminPassword extends Maintenance {
     public function finalSetup(SettingsBuilder $settingsBuilder) {
         parent::finalSetup($settingsBuilder);
         $settingsBuilder->putConfigValue('LocalisationCacheConf',
-            ['store' => 'null'] + $settingsBuilder->getConfig()->get('LocalisationCacheConf'));
+            ['storeClass' => 'LCStoreNull'] + $settingsBuilder->getConfig()->get('LocalisationCacheConf'));
     }
 
     public function execute() {
