@@ -115,6 +115,21 @@ location = $page {
     # Nextcloud compresses its own pages, so nginx can't add the script to them: a section of ours,
     # built from IIAB's Nextcloud section, asks for them uncompressed (none if Nextcloud isn't here).
     home_nextcloud_section="$(python3 "$here/files/nextcloud-pages-nginx.py" "$FAYA_ROOT/etc/nginx/conf.d/nextcloud-nginx.conf")"
+    # AWStats opens as two frames, where a page has no place for the toolbar. AWStats has a view without
+    # frames, so our section asks for that one unless a link names another (none if AWStats isn't here).
+    home_awstats_section=""
+    if [[ -e $FAYA_ROOT/etc/nginx/conf.d/awstats-nginx.conf ]]; then
+        for page in /awstats /awstats/ /awstats/awstats.pl; do
+            home_awstats_section+="
+location = $page {
+    if (\$arg_framename ~ \"^(index)?\$\") {
+        set \$args framename=none&\$args;
+    }
+    rewrite ^ /cgi-bin/awstats.pl last;
+}
+"
+        done
+    fi
     # The nonce comes from a map, which belongs outside servers: nginx's main settings read
     # sites-enabled there, while conf.d is read inside IIAB's server.
     if put_file "$home_nonce" 644 <<'EOF'
@@ -148,6 +163,7 @@ location = /faya-spot/box-toolbar.js {
 }
 $home_kiwix_section
 $home_nextcloud_section
+$home_awstats_section
 EOF
     then
         home_changed=1

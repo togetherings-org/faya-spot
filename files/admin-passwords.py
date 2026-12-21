@@ -40,7 +40,6 @@ VIDEOS_FILE = "/etc/faya-spot/calibre-web-videos-admin"
 CALIBRE = "/usr/local/calibre-web-py3/.venv/bin/python3"
 JUPYTER = "/opt/iiab/jupyterhub"
 GITEA_DB = "/library/gitea/data/gitea.db"
-MUNIN = "/etc/munin/munin-htpasswd"
 
 
 class Unavailable(Exception):
@@ -268,39 +267,6 @@ class CalibreVideos(Calibre):
         write(VIDEOS_FILE, re.sub(r"password \S+\s*$", lambda m: "password %s\n" % password, text))
 
 
-class Munin(App):
-    id, name, path = "munin", "Munin", "/munin/"
-
-    def installed(self):
-        return os.path.exists(MUNIN)
-
-    def defaults(self):
-        return published((ROLES + "/munin/defaults/main.yml", "munin_password"))
-
-    def lines(self):
-        with open(MUNIN, encoding="utf-8") as f:
-            return f.read().splitlines()
-
-    def check(self, passwords):
-        for line in self.lines():
-            name, _, stored = line.partition(":")
-            if name == self.user:
-                parts = stored.split("$")
-                if len(parts) < 4 or parts[1] != "apr1":
-                    return "none"
-                for i, p in enumerate(passwords):
-                    if run(["openssl", "passwd", "-apr1", "-salt", parts[2], "-stdin"], p) == stored:
-                        return i
-                return "none"
-        return "missing"
-
-    def set(self, password):
-        stored = run(["openssl", "passwd", "-apr1", "-stdin"], password)
-        lines = ["%s:%s" % (self.user, stored) if x.split(":")[0] == self.user else x for x in self.lines()]
-        with open(MUNIN, "w", encoding="utf-8") as f:  # in place, to keep its owner and permissions
-            f.write("\n".join(lines) + "\n")
-
-
 class Gitea(App):
     """Whoever registers first becomes Gitea's admin, so it gets one. "Admin" is a name Gitea keeps
     for itself."""
@@ -392,7 +358,7 @@ else:
         return subprocess.run(["systemctl", "is-active", "-q", "jupyterhub"], check=False).returncode == 0
 
 
-APPS = [Kolibri(), Moodle(), Nextcloud(), CalibreBooks(), CalibreVideos(), MediaWiki(), Gitea(), JupyterHub(), Munin()]
+APPS = [Kolibri(), Moodle(), Nextcloud(), CalibreBooks(), CalibreVideos(), MediaWiki(), Gitea(), JupyterHub()]
 
 
 def write(path, text):

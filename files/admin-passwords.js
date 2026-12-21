@@ -1,21 +1,35 @@
-// faya-spot: the Passwords page (#17). It signs in the way IIAB's Admin Console does: the name and
-// password go encrypted to the console's own check, and the list comes back encrypted for this page only.
+// faya-spot: the Admin Console's Passwords tab (#17). It runs inside IIAB's console, after the console's own
+// script, and uses the sign-in the console already has: the name and password go encrypted to the console's
+// own check, and the list comes back encrypted for this page only.
 (function () {
   "use strict";
   var $ = function (id) { return document.getElementById(id); };
+  var jq = window.jQuery;
   var auth = "/iiab-cmd-service/auth/";
+  var state = "closed"; // or "loading" or "open"
+  var turn = 0; // counts closings, so an answer that comes after one isn't shown
   var closing;
-  var credentials = ""; // kept while the list is open, for resetting a password
+
+  // The tab and its link, beside the console's Utilities.
+  var tab = jq('<li><a href="#Passwords" call-after="fayaPasswords">Passwords</a></li>');
+  jq('#iiab-top-nav a[href="#Util"]').parent().after(tab);
+  jq("#Util").after('<div class="tab-pane" id="Passwords"></div>');
+
+  function shown(el, yes) { el.style.display = yes ? "" : "none"; }
 
   function say(text, bad) {
-    $("message").textContent = text;
-    $("message").className = bad ? "warn" : "";
+    $("passwordsMessage").textContent = text;
+    $("passwordsMessage").className = bad ? "text-danger" : "";
   }
 
   function make(tag, text, className) {
     var el = document.createElement(tag);
     if (text) el.textContent = text;
     if (className) el.className = className;
+    if (tag === "button") {
+      el.type = "button";
+      el.style.marginRight = "6px";
+    }
     return el;
   }
 
@@ -45,29 +59,28 @@
 
   // The button that resets an app's password: it asks first, then shows the app again with the new one.
   function resetter(app, li) {
-    var button = make("button", "Reset password");
-    button.type = "button";
+    var button = make("button", "Reset password", "btn btn-default");
     button.setAttribute("aria-label", "Reset the password for " + app.name);
-    var ask = make("div", "", "confirm");
-    ask.hidden = true;
+    var ask = make("div", "", "well");
+    ask.style.marginTop = "10px";
+    shown(ask, false);
     ask.setAttribute("role", "group");
     ask.setAttribute("aria-label", "Reset the password for " + app.name + "?");
     var question = make("p", "Give the " + app.user + " account a new password? The old one stops working right away." +
       (app.id === "kolibri" ? " Kolibri also restarts, which interrupts anyone who is using it." : ""));
     question.setAttribute("role", "status");
-    var yes = make("button", "Reset password", "main");
-    var no = make("button", "Cancel");
-    yes.type = no.type = "button";
+    var yes = make("button", "Reset password", "btn btn-primary");
+    var no = make("button", "Cancel", "btn btn-default");
     [question, yes, no].forEach(function (el) { ask.appendChild(el); });
-    button.addEventListener("click", function () { ask.hidden = false; button.hidden = true; no.focus(); });
-    no.addEventListener("click", function () { ask.hidden = true; button.hidden = false; button.focus(); });
+    button.addEventListener("click", function () { shown(ask, true); shown(button, false); no.focus(); });
+    no.addEventListener("click", function () { shown(ask, false); shown(button, true); button.focus(); });
     yes.addEventListener("click", function () {
       yes.disabled = no.disabled = true;
       question.textContent = "Setting a new password. This can take up to a minute.";
       send("reset", app.id).then(function (changed) {
         if (!li.parentNode) return; // the list closed meanwhile
         var fresh = row(changed);
-        fresh.insertBefore(make("p", "This is the new password.", "about"), fresh.querySelector("button"));
+        fresh.insertBefore(make("p", "This is the new password.", "text-success"), fresh.querySelector("button"));
         li.parentNode.replaceChild(fresh, li);
         var show = fresh.querySelector("button");
         show.click();
@@ -82,35 +95,35 @@
   }
 
   function row(app) {
-    var li = make("li");
+    var li = make("div");
+    li.appendChild(make("hr"));
     li.appendChild(make("h3", app.name));
     var user = make("p", "Username: " + app.user);
     li.appendChild(user);
     if (app.password) {
-      var secret = make("span", "••••••••", "secret");
+      var secret = make("span", "••••••••");
+      secret.style.cssText = "font-family:monospace; overflow-wrap:anywhere";
       var p = make("p", "Password: ");
       p.appendChild(secret);
       li.appendChild(p);
-      var show = make("button", "Show");
-      show.type = "button";
+      var show = make("button", "Show", "btn btn-default");
       show.setAttribute("aria-label", "Show the password for " + app.name);
       show.addEventListener("click", function () {
-        var shown = show.textContent === "Hide";
-        secret.textContent = shown ? "••••••••" : app.password;
-        show.textContent = shown ? "Show" : "Hide";
-        show.setAttribute("aria-label", (shown ? "Show" : "Hide") + " the password for " + app.name);
+        var hide = show.textContent === "Hide";
+        secret.textContent = hide ? "••••••••" : app.password;
+        show.textContent = hide ? "Show" : "Hide";
+        show.setAttribute("aria-label", (hide ? "Show" : "Hide") + " the password for " + app.name);
       });
-      var copier = make("button", "Copy");
-      copier.type = "button";
+      var copier = make("button", "Copy", "btn btn-default");
       copier.setAttribute("aria-label", "Copy the password for " + app.name);
       copier.addEventListener("click", function () { copy(app.password, copier); });
       li.appendChild(show);
       li.appendChild(copier);
     }
-    if (app.state === "changed") li.appendChild(make("p", "This password was changed in the app, so the box doesn't know it. Reset it to see it here.", "about"));
-    if (app.state === "published") li.appendChild(make("p", "This account has the password that IIAB publishes, so anyone can look it up. Reset it to get a new one.", "warn"));
-    if (app.state === "unchecked") li.appendChild(make("p", "This is the password from setup. The app can't be reached now, so we couldn't check that it still works.", "about"));
-    if (!app.on) li.appendChild(make("p", "This app is turned off.", "about"));
+    if (app.state === "changed") li.appendChild(make("p", "This password was changed in the app, so the box doesn't know it. Reset it to see it here.", "text-muted"));
+    if (app.state === "published") li.appendChild(make("p", "This account has the password that IIAB publishes, so anyone can look it up. Reset it to get a new one.", "text-danger"));
+    if (app.state === "unchecked") li.appendChild(make("p", "This is the password from setup. The app can't be reached now, so we couldn't check that it still works.", "text-muted"));
+    if (!app.on) li.appendChild(make("p", "This app is turned off.", "text-muted"));
     var ask = resetter(app, li);
     if (app.on) {
       var open = make("a", "Open " + app.name);
@@ -123,25 +136,43 @@
 
   function close(text) {
     window.clearTimeout(closing);
-    credentials = "";
-    $("list").hidden = true;
-    $("apps").textContent = "";
-    $("warnings").textContent = "";
-    $("sign-in").hidden = false;
+    turn += 1;
+    state = "closed";
+    if (!$("passwordsList")) return; // the tab isn't there yet
+    shown($("passwordsList"), false);
+    $("passwordsApps").textContent = "";
+    $("passwordsWarnings").textContent = "";
+    shown($("passwordsOpen"), true);
     say(text || "");
   }
 
   function draw(list) {
     list.warnings.forEach(function (user) {
-      $("warnings").appendChild(make("li", "The password of " + user + ", which opens the Admin Console and the box itself, is one that anyone can look up. Change it in the Admin Console, under Utilities."));
+      $("passwordsWarnings").appendChild(make("div", "The password of " + user + ", which opens the Admin Console and the box itself, is one that anyone can look up. Change it under Utilities, in Change Password.", "alert alert-warning"));
     });
-    list.apps.forEach(function (app) { $("apps").appendChild(row(app)); });
-    if (!list.apps.length) $("apps").appendChild(make("li", "There are no passwords to list."));
-    $("sign-in").hidden = true;
-    $("list").hidden = false;
+    list.apps.forEach(function (app) { $("passwordsApps").appendChild(row(app)); });
+    if (!list.apps.length) $("passwordsApps").appendChild(make("p", "There are no passwords to list."));
+    shown($("passwordsList"), true);
+    state = "open";
     say("");
     closing = window.setTimeout(function () { close("The list closed after 5 minutes."); }, 300000);
   }
+
+  // Opening the tab shows the list, without asking for the console's sign-in again.
+  function open() {
+    if (state !== "closed" || !$("passwordsList")) return;
+    var mine = turn;
+    state = "loading";
+    shown($("passwordsOpen"), false);
+    say("Checking each app. This can take a few seconds.");
+    send("list").then(function (list) { if (mine === turn) draw(list); }).catch(function (err) {
+      if (mine !== turn) return;
+      close();
+      say(err.message === "wrong" ? "The Admin Console's sign-in no longer works. Please reload the page and sign in again."
+        : "The box didn't answer. Please try again in a minute.", true);
+    });
+  }
+  window.fayaPasswords = open;
 
   function text(address) {
     return fetch(address, { cache: "no-store" }).then(function (r) {
@@ -155,7 +186,7 @@
     var keys = window.nacl.box.keyPair();
     var util = window.nacl.util;
     return Promise.all([text(auth + "get_pubkey"), text(auth + "get_nonce")]).then(function (got) {
-      var sealed = window.nacl.box(util.decodeUTF8(credentials), util.decodeBase64(got[1]), util.decodeBase64(got[0]), keys.secretKey);
+      var sealed = window.nacl.box(util.decodeUTF8(window.authData.credentials), util.decodeBase64(got[1]), util.decodeBase64(got[0]), keys.secretKey);
       var headers = {
         "X-IIAB-Credentials": util.encodeBase64(sealed), "X-IIAB-Nonce": got[1],
         "X-IIAB-ClientKey": util.encodeBase64(keys.publicKey)
@@ -173,24 +204,20 @@
     });
   }
 
-  $("sign-in").addEventListener("submit", function (e) {
-    e.preventDefault();
-    var button = $("sign-in").querySelector("button");
-    credentials = $("user").value.trim() + ":" + $("password").value;
-    button.disabled = true;
-    say("Checking each app. This can take a few seconds.");
-    send("list").then(draw).catch(function (err) {
-      credentials = "";
-      say(err.message === "wrong" ? "That username and password didn't work. Please try again."
-        : "The box didn't answer. Please try again in a minute.", true);
-    }).then(function () {
-      $("password").value = "";
-      button.disabled = false;
-    });
-  });
-  $("close").addEventListener("click", function () { close(); });
-  // Going back to this page after leaving it doesn't bring the list back.
+  // Signing out of the console closes the list, and so does leaving the page.
+  var signOut = window.logOutUser;
+  window.logOutUser = function () {
+    close();
+    return signOut.apply(this, arguments);
+  };
   window.addEventListener("pagehide", function () { close(); });
+
+  // The console turns its links on once it's ready. /admin/#Passwords then goes straight to this tab.
+  var turnOn = window.navButtonsEvents;
+  window.navButtonsEvents = function () {
+    turnOn.apply(this, arguments);
+    if (window.location.hash === "#Passwords") tab.children("a").trigger("click");
+  };
 
   // The generator: the same words and rules as the box's own (files/admin-passwords.py).
   var words;
@@ -201,7 +228,7 @@
     do { window.crypto.getRandomValues(draw); } while (draw[0] >= limit);
     return draw[0] % count;
   }
-  $("make").addEventListener("click", function () {
+  function generate() {
     var ready = words ? Promise.resolve(words) : text("/admin/passwords/words.txt").then(function (list) {
       words = list.split("\n").filter(function (w) { return /^[a-z]+$/.test(w); });
       return words;
@@ -212,14 +239,25 @@
       do {
         password = [0, 0, 0, 0].map(function () { return list[pick(list.length)]; }).join("-");
       } while (password.length <= 15);
-      $("made").textContent = password;
-      $("make").textContent = "Make another";
-      $("copy-made").hidden = false;
+      $("passwordsMade").textContent = password;
+      $("passwordsMake").textContent = "Make another";
+      shown($("passwordsCopyMade"), true);
     }).catch(function () {
       words = null;
-      $("made").textContent = "The word list didn't load. Please try again.";
-      $("copy-made").hidden = true;
+      $("passwordsMade").textContent = "The word list didn't load. Please try again.";
+      shown($("passwordsCopyMade"), false);
     });
+  }
+
+  text("/admin/passwords/pane.html").then(function (html) {
+    jq("#Passwords").html(html);
+    jq("#Passwords ul.nav a").on("click", function (e) { e.preventDefault(); jq(this).tab("show"); });
+    $("passwordsOpen").addEventListener("click", open);
+    $("passwordsClose").addEventListener("click", function () { close(); });
+    $("passwordsMake").addEventListener("click", generate);
+    $("passwordsCopyMade").addEventListener("click", function () { copy($("passwordsMade").textContent, $("passwordsCopyMade")); });
+    if (tab.hasClass("active")) open(); // opened before this arrived
+  }).catch(function () {
+    jq("#Passwords").text("This tab didn't load. Please reload the page.");
   });
-  $("copy-made").addEventListener("click", function () { copy($("made").textContent, $("copy-made")); });
 })();

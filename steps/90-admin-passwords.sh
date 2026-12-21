@@ -7,8 +7,9 @@
 # already chose another one. After that the recipe never changes it again. The passwords are in
 # /etc/faya-spot/admin-passwords.json, which only root can read.
 #
-# The page is /admin/passwords/, linked from the Admin Console's menu, and asks for the console's own
-# sign-in. IIAB's files stay as they are: our web server section adds the link as the page is sent.
+# The page is a tab in the Admin Console, which uses the console's own sign-in. IIAB's files stay as they
+# are: our web server section adds the tab's script as the console is sent. /admin/passwords/ leads there.
+# Munin isn't listed: IIAB makes it a password too, but nothing asks for it.
 # An admin can also reset an app's password there, for example one that was changed in the app and that the
 # box doesn't know. The page's password generator changes nothing.
 # The Admin Console's own account (such as pi) isn't changed; the page warns if its password is a published one.
@@ -28,10 +29,9 @@ if step_enabled ADMIN_PASSWORDS; then
     for file in admin-passwords.php admin-passwords-mediawiki.php passphrase-words.txt; do
         put_file "$adp_dir/$file" 644 < "$here/files/$file" || true
     done
-    adp_version="$(cat "$here"/files/admin-passwords.{html,css,js} | sha256sum | cut -c1-12)"
-    put_file "$adp_dir/page.css" 644 < "$here/files/admin-passwords.css" || true
+    adp_version="$(cat "$here/files/admin-passwords.js" | sha256sum | cut -c1-12)"
     put_file "$adp_dir/page.js" 644 < "$here/files/admin-passwords.js" || true
-    put_file "$adp_dir/index.html" 644 < <(sed "s/@VERSION@/$adp_version/g" "$here/files/admin-passwords.html") || true
+    put_file "$adp_dir/pane.html" 644 < "$here/files/admin-passwords.html" || true
 
     if put_file "$adp_unit" 644 <<EOF; then adp_service=1; reload_systemd; fi
 # faya-spot (github.com/togetherings-org/faya-spot): written by install.sh, don't edit.
@@ -54,19 +54,20 @@ EOF
     adp_toolbar="$(grep -m1 "^sub_filter '</body>'" "$FAYA_ROOT/etc/nginx/conf.d/faya-spot-box-toolbar.conf" 2>/dev/null || true)"
     if put_file "$adp_nginx" 644 <<EOF
 # faya-spot (github.com/togetherings-org/faya-spot): written by install.sh, don't edit.
-# The Passwords page (#17), and its link in the Admin Console's menu.
+# The Admin Console's Passwords tab (#17).
 location = /admin/passwords {
-    return 302 /admin/passwords/;
+    return 302 /admin/#Passwords;
 }
 location ^~ /admin/passwords/ {
-    alias $adp_dir/;
-    index index.html;
+    return 302 /admin/#Passwords;
+}
+location = /admin/passwords/page.js {
+    alias $adp_dir/page.js;
+    default_type application/javascript;
+}
+location = /admin/passwords/pane.html {
+    alias $adp_dir/pane.html;
     add_header Cache-Control "no-store" always;
-    add_header X-Frame-Options "DENY" always;
-    add_header X-Content-Type-Options "nosniff" always;
-    location ~ \.(py|php)\$ {
-        return 404;
-    }
 }
 location = /admin/passwords/words.txt {
     alias $adp_dir/passphrase-words.txt;
@@ -85,8 +86,8 @@ location = /admin/passwords/reset {
 }
 location = /admin/index.html {
     alias /opt/admin/console/index.html;
-    # The console's script turns every link in its menu into a tab, so this one keeps clear of it.
-    sub_filter '<li><a href="#Util">Utilities</a></li>' '<li><a href="#Util">Utilities</a></li><li><a href="/admin/passwords/" onclick="event.stopImmediatePropagation()">Passwords</a></li>';
+    add_header X-Frame-Options "SAMEORIGIN" always;
+    sub_filter '<script src="js/admin_console.js"></script>' '<script src="js/admin_console.js"></script><script src="/admin/passwords/page.js?v=$adp_version"></script>';
     $adp_toolbar
     sub_filter_once on;
 }
@@ -132,7 +133,7 @@ else
     fi
     if remove_file "$adp_unit"; then reload_systemd; fi
     if remove_file "$adp_nginx"; then reload_service nginx; fi
-    for file in admin-passwords.py admin-passwords.php admin-passwords-mediawiki.php passphrase-words.txt page.css page.js index.html; do
+    for file in admin-passwords.py admin-passwords.php admin-passwords-mediawiki.php passphrase-words.txt page.js pane.html; do
         remove_file "$adp_dir/$file" || true
     done
     if [[ -d $FAYA_ROOT$adp_dir ]]; then rm -rf "$FAYA_ROOT$adp_dir/__pycache__"; rmdir "$FAYA_ROOT$adp_dir" 2>/dev/null || true; fi
