@@ -154,6 +154,7 @@ con_kolibri() {
 }
 
 if step_enabled CONTENT; then
+    # shellcheck disable=SC2154  # here is set by install.sh
     con_list="$here/files/content.list"
     if [[ -f $FAYA_ROOT/etc/faya-spot/content.list ]]; then con_list="$FAYA_ROOT/etc/faya-spot/content.list"; fi
     con_from=()
