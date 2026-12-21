@@ -317,7 +317,7 @@ for p in data if isinstance(data, list) else [data]:
             echo "  Nextcloud: turned off its OpenID Connect sign-in app"
             FAYA_CHANGED=$((FAYA_CHANGED + 1))
         fi
-        if [[ -f $swk_nc_local ]]; then
+        if [[ -f $swk_nc_local ]] && ! step_enabled EMAIL; then # 88-email.sh needs it as well
             if [[ "$(cat "$swk_nc_local")" == unset ]]; then
                 swk_nc config:system:delete allow_local_remote_servers >/dev/null 2>&1 || true
             else
