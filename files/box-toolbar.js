@@ -665,10 +665,6 @@
       css(title, { margin: "0 0 12px", font: "700 22px/1.3 " + FONT, color: "inherit" });
       panel.appendChild(title);
     }
-    var who = document.createElement("p");
-    who.textContent = "Learners and teachers: sign in with your Kolibri account.";
-    css(who, { margin: "0 0 12px", color: "inherit" });
-    panel.appendChild(who);
     var button = document.createElement("a");
     button.href = signIn;
     button.textContent = "Sign in with Kolibri";
@@ -688,9 +684,15 @@
     });
     focusRing(admin);
     panel.appendChild(admin);
+    // For anyone who opened the admin sign-in by mistake: only there while it's open.
+    var who = document.createElement("p");
+    who.textContent = "Learners and teachers: sign in with your Kolibri account.";
+    css(who, { margin: "10px 0 0", color: "inherit" });
+    panel.appendChild(who);
     var open = function (show, focus) {
       hide.forEach(function (el) { css(el, { display: show ? "" : "none" }); if (show) el.style.removeProperty("display"); });
       admin.setAttribute("aria-expanded", show ? "true" : "false");
+      css(who, { display: show ? "block" : "none" });
       admin.textContent = show ? "Hide the admin sign-in" : "Sign in as an admin";
       if (show && focus) { var first = box.querySelector("input[type=text], input[type=email], input:not([type])"); if (first) first.focus(); }
     };
