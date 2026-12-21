@@ -582,7 +582,8 @@ jobs:
           mkdir -p "$FAYA_ROOT/etc/faya-spot"
           printf 'FAYA_EMAIL_MAILBOX_MB=20\nFAYA_EMAIL_MAX_RECIPIENTS=5\nFAYA_EMAIL_BLOCKED_FILES="zip"\n' > "$FAYA_ROOT/etc/faya-spot/settings.conf"
           ./install.sh
-          grep -qx "virtual_mailbox_domains = new-name.lan faya.spot" "$main"
+          # (Other names that earlier checks gave the box can follow.)
+          grep -qE "^virtual_mailbox_domains = new-name\.lan faya\.spot( |$)" "$main"
           grep -qx "smtpd_recipient_limit = 5" "$main"
           grep -q "quota_storage_size = 20M" "$etc/dovecot.conf"
           grep -q "(zip)" "$etc/attachments"
