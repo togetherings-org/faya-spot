@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.1
+
+- IIAB's settings for new boxes (`local_vars.example.yml`): no detailed map of Sierra Leone, which can be added at any
+  time from the Maps page, and no Internet Archive, which crashes on start (#24).
+
 ## 0.1.0
 
 - The repository's start: rules (CLAUDE.md), the plan (README), IIAB's settings for a Faya Spot

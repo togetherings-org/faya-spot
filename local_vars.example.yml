@@ -3,8 +3,8 @@
 #   iiab_hostname: faya and iiab_domain: spot (the box is faya.spot); iiab_admin_user: pi;
 #   host_ssid: Faya Spot (open hotspot, as IIAB's default);
 #   off: WordPress, Code, Transmission, Matomo; on from large: Moodle, MediaWiki, JupyterHub, Gitea, Munin, vnStat;
-#   new Maps instead of the old vector maps, with Sierra Leone in full detail; captive portal on, listing faya.spot, then box.lan; Internet Archive on.
-#   MediaWiki, Internet Archive, JupyterHub, and Gitea are installed but turned off (_enabled: False).
+#   new Maps instead of the old vector maps, with no detailed regions; captive portal on, listing faya.spot, then box.lan.
+#   MediaWiki, JupyterHub, and Gitea are installed but turned off (_enabled: False).
 #   Moodle, Sugarizer, and Munin are installed but turned off on real boxes, to write less to the SD card
 #   (plans#22): Moodle's database and its job every minute, Sugarizer's MongoDB, and Munin's job every
 #   5 minutes are the biggest writers. The test Pi keeps them on (moodle_enabled, sugarizer_enabled, and
@@ -315,9 +315,12 @@ osm_vector_maps_enabled: False
 maps_install: True    # AND SET 'osm_vector_maps_install: False' above (BEFORE installing IIAB!)
 maps_enabled: True    # AND SET 'osm_vector_maps_enabled: False' above (BEFORE installing IIAB!)
 maps_region_downloader: True    # Download "Full Quality Regions" -- INSTRUCTIONS: https://github.com/iiab/iiab/tree/master/roles/maps#full-quality-regions
-maps_preset_full_quality_regions:    # Faya test image: all of Sierra Leone in full detail
-  - name: sierra_leone
-    bbox: -13.31,6.90,-10.26,10.00
+# faya-spot: no detailed regions, to keep new boxes small. The Maps page gives a command to add one at any time
+# (with internet). To have Sierra Leone (200 MB) from the start, use this instead of the empty list:
+# maps_preset_full_quality_regions:
+#   - name: sierra_leone
+#     bbox: -13.31,6.90,-10.26,10.00
+maps_preset_full_quality_regions: []
 
 # For details and valid values for these variables, see: https://github.com/iiab/iiab/blob/master/roles/maps/MAPS_CATALOG_DETAILS.md
 maps_vector_zoom: nat-z8
@@ -406,7 +409,7 @@ captiveportal_alt_hostnames: box.lan
 
 # Internet Archive Decentralized Web - create your own offline version box:4244
 # (or http://box/archive) arising from digital library https://dweb.archive.org
-internetarchive_install: True
+internetarchive_install: False    # faya-spot: it crashes on start (faya-spot#24)
 internetarchive_enabled: False
 
 # Luanti is an open source clone of the Minecraft building blocks game
