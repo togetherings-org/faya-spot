@@ -51,7 +51,7 @@ jobs:
           mkdir -p "$root/boot/firmware" "$root/etc/hostapd"
           printf "dtparam=audio=on\n[cm4]\notg_mode=1\n" > "$root/boot/firmware/config.txt"
           cp "$root/boot/firmware/config.txt" "$RUNNER_TEMP/config.txt.orig"
-          printf "interface=ap0\nssid=Faya Spot\n" > "$root/etc/hostapd/hostapd.conf"
+          printf "interface=wlan0\nssid=Faya Spot\n" > "$root/etc/hostapd/hostapd.conf"
           # IIAB's main web server file, copied from the test Pi (IIAB 8.3, named faya.spot).
           mkdir -p "$root/etc/nginx"
           cp tests/iiab/server.conf "$root/etc/nginx/server.conf"
@@ -244,7 +244,7 @@ jobs:
           sudo systemctl daemon-reload
           test "$(systemctl show cron -p Restart --value)" = "on-failure"
           test "$(systemctl show cron -p RestartUSec --value)" = "5s"
-          grep -qx "ExecStartPre=-/sbin/ip link set ap0 down" "$FAYA_ROOT/etc/systemd/system/hostapd.service.d/faya-spot-restart.conf"
+          grep -qx "ExecStartPre=-/sbin/ip link set wlan0 down" "$FAYA_ROOT/etc/systemd/system/hostapd.service.d/faya-spot-restart.conf"
           grep -qx "Restart=always" "$FAYA_ROOT/etc/systemd/system/hostapd.service.d/faya-spot-restart.conf"
       - name: "Shutdown button (plans#22): off unless turned on, and taken out cleanly"
         run: |

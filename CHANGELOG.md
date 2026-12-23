@@ -4,6 +4,8 @@
 
 - IIAB's settings for new boxes (`local_vars.example.yml`): no detailed map of Sierra Leone, which can be added at any
   time from the Maps page, and no Internet Archive, which crashes on start (#24).
+- IIAB's settings: the hotspot takes up to 24 devices, not 19 (`rpi3bplus_rpi4_wifi_firmware: 24`). This firmware
+  can't join another Wi-Fi network at the same time, so the box gets the internet by cable only (`wifi_up_down: False`).
 
 ## 0.1.0
 

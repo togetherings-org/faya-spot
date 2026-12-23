@@ -1,7 +1,8 @@
 # faya-spot: the IIAB settings for a Faya Spot and the test image (see docs/test-image.md).
 # Made from IIAB's vars/local_vars_medium.yml (iiab/iiab edc87b6ee, 2026-12-17). Our changes:
 #   iiab_hostname: faya and iiab_domain: spot (the box is faya.spot); iiab_admin_user: pi;
-#   host_ssid: Faya Spot (open hotspot, as IIAB's default);
+#   host_ssid: Faya Spot (open hotspot, as IIAB's default), with the Wi-Fi firmware for 24 devices, so the
+#   Wi-Fi is only for the hotspot (wifi_up_down: False);
 #   off: WordPress, Code, Transmission, Matomo; on from large: Moodle, MediaWiki, JupyterHub, Gitea, Munin, vnStat;
 #   new Maps instead of the old vector maps, with no detailed regions; captive portal on, listing faya.spot, then box.lan.
 #   MediaWiki, JupyterHub, and Gitea are installed but turned off (_enabled: False).
@@ -90,8 +91,8 @@ hostapd_password: changeme    # espec if WiFi firmware patched below?  #2696
 #
 #rpi3bplus_rpi4_wifi_firmware: os    # Use your OS's WiFi firmware e.g. 7.45.241
 #rpi3bplus_rpi4_wifi_firmware: ub    # Ubuntu-only OLD firmware e.g. 7.45.234
-rpi3bplus_rpi4_wifi_firmware: 19     # SEE: github.com/iiab/iiab/issues/2853
-#rpi3bplus_rpi4_wifi_firmware: 24    # REQUIRES "wifi_up_down: False" BELOW!
+#rpi3bplus_rpi4_wifi_firmware: 19    # SEE: github.com/iiab/iiab/issues/2853
+rpi3bplus_rpi4_wifi_firmware: 24     # faya-spot: up to 24 devices. REQUIRES "wifi_up_down: False" BELOW!
 #rpi3bplus_rpi4_wifi_firmware: 32    # UNRELIABLE (INTERMITTENT) with 2021+ OS's
 #
 # BACKGROUND: https://github.com/iiab/iiab/issues/823#issuecomment-662285202
@@ -103,7 +104,8 @@ rpizerow_rpi3_wifi_firmware: os     # Use yr OS WiFi firmware e.g. 7.45.98
 #rpizerow_rpi3_wifi_firmware: ub    # Ubuntu-only OLD firmware e.g. 7.45.98.118
 #rpizerow_rpi3_wifi_firmware: 30    # Or firmware 7.45.98.65 from 2018-09-28
 
-wifi_up_down: True    # AP+STA mode: Uses "ap0" WiFi adapter for upstream WiFi
+# faya-spot: off. The Wi-Fi is only for the hotspot; the box gets the internet by cable.
+wifi_up_down: False    # AP+STA mode: Uses "ap0" WiFi adapter for upstream WiFi
 # (e.g. to Internet) in addition to downstream WiFi (e.g. classroom hotspot).
 
 # Set True if client machines should have "passthrough" access to WAN/Internet:
