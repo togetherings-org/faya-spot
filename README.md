@@ -215,7 +215,7 @@ one is still there: delete the old one from `/library/zims/content/` and run `su
 - **`faya.spot` is the box's own name.** `local_vars.example.yml` sets `iiab_hostname: faya` and
   `iiab_domain: spot`, so IIAB itself uses `faya.spot`: the captive portal lists it first, and apps that
   remember their address (Moodle) use it. Set these before installing IIAB; changing them later means
-  running IIAB's roles again, and Moodle keeps its old address (see `docs/test-image.md`).
+  running IIAB's roles again, and Moodle keeps its old address.
 - **On the box's Wi-Fi,** `faya.spot` and `box.lan` both work, and `box.lan` goes on to `faya.spot`.
   Type `faya.spot`: Chrome takes a bare `box.lan` as a search, because `.lan` isn't a real domain ending.
 - **On another network** (a home or school network, through the Pi's network cable), neither name works:
@@ -233,6 +233,18 @@ Every step is tested on a separate test Raspberry Pi, starting from the known go
 [`docs/test-image.md`](docs/test-image.md): restore the image, run `install.sh` twice, then check from a
 computer and from a phone on the box's Wi-Fi. Once the recipe works, a second image with it applied saves
 time.
+
+The image has no accounts or books to test with. After the recipe, [`tools/test-accounts.py`](tools/test-accounts.py)
+makes a coach and four learners in Kolibri, with made-up names and random passwords, and adds the books and videos
+from a folder. It can take them all out again. It's only for test boxes: `install.sh` never runs it, and it refuses
+until you say the box is one.
+
+```bash
+sudo touch /etc/faya-spot/test-box
+sudo tools/test-accounts.py make [folder]
+sudo tools/test-accounts.py show
+sudo tools/test-accounts.py remove
+```
 
 ## Test mode
 
