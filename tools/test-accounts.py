@@ -152,8 +152,8 @@ def kolibri(script, want):
             json.dump(want, f)
         shutil.chown(path, "kolibri")
         out = subprocess.run(["runuser", "-u", "kolibri", "--", "env", "KOLIBRI_HOME=" + KOLIBRI_HOME,
-                              "TEST_ACCOUNTS=" + path, "kolibri", "shell", "-c", script],
-                             capture_output=True, text=True, cwd="/")
+                              "TEST_ACCOUNTS=" + path, "kolibri", "shell"],
+                             input=script, capture_output=True, text=True, cwd="/")
     finally:
         os.unlink(path)
     # A command beside the running Kolibri can wipe its cache.
