@@ -1,4 +1,4 @@
-# <img src="https://faya.togetherings.org/brand/faya-mascot-rounded.svg" alt="" width="32" height="32"> Faya Spot
+# <img src="https://faya.games/brand/faya-mascot-rounded.svg" alt="" width="32" height="32"> Faya Spot
 
 Everything Togetherings adds to a stock [Internet-in-a-Box](https://internet-in-a-box.org/) (IIAB) to make a
 Faya Spot, as one recipe that sets up a box and repairs it after IIAB updates. It adds to IIAB and never edits
@@ -6,7 +6,7 @@ IIAB's own files. The name comes from the box's address, `faya.spot`, and is a p
 
 What's done and what's next is in [#18](https://github.com/togetherings-org/faya-spot/issues/18), and everything still to do
 is in the [issues](https://github.com/togetherings-org/faya-spot/issues), also on the
-[plans page](https://faya.togetherings.org/plans/#faya-spot). More in [`docs/`](docs/): how it's
+[plans page](https://faya.games/plans/#faya-spot). More in [`docs/`](docs/): how it's
 [designed](docs/design.md), how we [test](docs/testing.md), and where the [content](docs/content.md) comes from.
 
 ## How it fits together

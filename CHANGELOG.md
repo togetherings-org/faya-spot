@@ -21,6 +21,7 @@
 - GitHub tells the plans page and the project board when an issue here changes, as the other repositories do.
 - Three notes in `docs/`, moved from #18, which now only says where the project stands: how it's designed
   (`design.md`), how we test (`testing.md`), and where the content comes from (`content.md`).
+- The website moved to **faya.games** (it was faya.togetherings.org, which still leads there), so links to it changed.
 
 ## 0.1.0
 
