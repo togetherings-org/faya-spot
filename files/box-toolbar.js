@@ -563,26 +563,61 @@
     if (!accountMenu.hidden) drawApps();
   }
 
-  // Sign out of Kolibri, then of the page's program, which ends on its own sign-in page.
+  // Sign out of Kolibri and the other programs that sign in with it, then of the page's program, which
+  // ends on its own sign-in page. A program that doesn't answer in a few seconds isn't waited for:
+  // refresh() signs it out when it's next opened.
   function signOutEverywhere() {
     var prog = onKolibri || onHome ? null : program();
-    kolibri("sign-out", false, function () {
+    var left = 1, gone = false;
+    var leave = function () {
+      if (gone) return;
+      gone = true;
       forget();
       if (prog && prog.signOut) window.location.href = prog.signOut;
       else window.location.reload();
+    };
+    var one = function () { left -= 1; if (!left) leave(); };
+    signingOut = true;
+    window.setTimeout(leave, 5000);
+    (signIns || []).forEach(function (app) {
+      if (!app || !app.path || area === "/" + app.path) return;
+      left += 1;
+      signedInTo(app.path, app.kind, function (yes) {
+        if (yes === true) signOutOf(app.path, app.kind, one);
+        else one();
+      });
     });
+    kolibri("sign-out", false, one);
+  }
+  // Sign out of a program from another one's page, without following it on to Kolibri's sign-out.
+  function signOutOf(path, kind, done) {
+    var out = function (address) {
+      return window.fetch(address, { credentials: "same-origin", redirect: "manual", cache: "no-store" });
+    };
+    if (kind === "calibre-web") {
+      out("/" + path + "/logout").then(done, done);
+    } else if (kind === "nextcloud") { // it wants its own token
+      out("/" + path + "/csrftoken").then(function (r) { return r.json(); }).then(function (got) {
+        return out("/" + path + "/logout?requesttoken=" + encodeURIComponent(got.token));
+      }).then(done, done);
+    } else {
+      done();
+    }
   }
 
-  // What Kolibri said when the program's current sign-in was first seen, per program on this device.
-  var key = "box-toolbar-sign-in:" + area;
+  // What Kolibri said when the program's current sign-in was first seen, per program on this device. In a
+  // cookie, like the sign-ins themselves: Nextcloud has the browser clear the box's local storage whenever
+  // someone signs out of it, and without this note the next person could stay in the last one's account.
+  var key = "box-toolbar-sign-in-" + encodeURIComponent(area.slice(1));
   function remembered() {
-    try { return JSON.parse(window.localStorage.getItem(key) || "null"); } catch (e) { return null; }
+    var found = document.cookie.split("; ").filter(function (c) { return c.indexOf(key + "=") === 0; })[0];
+    try { return found ? JSON.parse(decodeURIComponent(found.slice(key.length + 1))) : null; } catch (e) { return null; }
   }
   function remember(value) {
-    try { window.localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* private mode */ }
+    document.cookie = key + "=" + encodeURIComponent(JSON.stringify(value)) + "; path=/; max-age=31536000; samesite=lax";
   }
   function forget() {
-    try { window.localStorage.removeItem(key); } catch (e) { /* private mode */ }
+    document.cookie = key + "=; path=/; max-age=0; samesite=lax";
   }
 
   var signingOut = false;

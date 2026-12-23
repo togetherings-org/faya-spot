@@ -318,6 +318,8 @@ jobs:
           test -f "$FAYA_ROOT/usr/local/share/faya-spot/box-toolbar.js"
           node --check "$FAYA_ROOT/usr/local/share/faya-spot/box-toolbar.js"
           grep -q 'var LABEL = "Faya Home";' "$FAYA_ROOT/usr/local/share/faya-spot/box-toolbar.js"
+          # Its notes about who signed in stay out of local storage, which Nextcloud's sign-out clears.
+          if grep -q "localStorage" files/box-toolbar.js; then exit 1; fi
           # Behind a real nginx, with the nonce map at http level as on the box, and a stand-in app.
           rm -f web/conf.d/*.conf
           # nginx's workers can't read the runner's home folder, so the script goes in /tmp for them.
