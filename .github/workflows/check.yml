@@ -51,7 +51,7 @@ jobs:
           mkdir -p "$root/boot/firmware" "$root/etc/hostapd"
           printf "dtparam=audio=on\n[cm4]\notg_mode=1\n" > "$root/boot/firmware/config.txt"
           cp "$root/boot/firmware/config.txt" "$RUNNER_TEMP/config.txt.orig"
-          printf "interface=ap0\nssid=Faya Spot\n" > "$root/etc/hostapd/hostapd.conf"
+          printf "interface=wlan0\nssid=Faya Spot\n" > "$root/etc/hostapd/hostapd.conf"
           # IIAB's main web server file, copied from the test Pi (IIAB 8.3, named faya.spot).
           mkdir -p "$root/etc/nginx"
           cp tests/iiab/server.conf "$root/etc/nginx/server.conf"
@@ -244,7 +244,7 @@ jobs:
           sudo systemctl daemon-reload
           test "$(systemctl show cron -p Restart --value)" = "on-failure"
           test "$(systemctl show cron -p RestartUSec --value)" = "5s"
-          grep -qx "ExecStartPre=-/sbin/ip link set ap0 down" "$FAYA_ROOT/etc/systemd/system/hostapd.service.d/faya-spot-restart.conf"
+          grep -qx "ExecStartPre=-/sbin/ip link set wlan0 down" "$FAYA_ROOT/etc/systemd/system/hostapd.service.d/faya-spot-restart.conf"
           grep -qx "Restart=always" "$FAYA_ROOT/etc/systemd/system/hostapd.service.d/faya-spot-restart.conf"
       - name: "Shutdown button (plans#22): off unless turned on, and taken out cleanly"
         run: |
@@ -318,6 +318,8 @@ jobs:
           test -f "$FAYA_ROOT/usr/local/share/faya-spot/box-toolbar.js"
           node --check "$FAYA_ROOT/usr/local/share/faya-spot/box-toolbar.js"
           grep -q 'var LABEL = "Faya Home";' "$FAYA_ROOT/usr/local/share/faya-spot/box-toolbar.js"
+          # Its notes about who signed in stay out of local storage, which Nextcloud's sign-out clears.
+          if grep -q "localStorage" files/box-toolbar.js; then exit 1; fi
           # Behind a real nginx, with the nonce map at http level as on the box, and a stand-in app.
           rm -f web/conf.d/*.conf
           # nginx's workers can't read the runner's home folder, so the script goes in /tmp for them.
@@ -424,7 +426,8 @@ jobs:
           grep -q "var FayaTiles" "$share/home-page.js"
           grep -q "var FayaTiles" "$FAYA_ROOT/usr/local/share/faya-spot/box-toolbar.js"
           grep -q "<title>Faya Spot</title>" "$share/home.html"
-          test -f "$share/logo.svg"
+          cmp files/home-icons/faya-spot-logo.svg "$share/logo.svg"
+          grep -q '<link rel="icon" href="/faya-spot/home-page/logo.svg' "$share/home.html"
           # IIAB's menu and a few of its tiles (copied from the test Pi, IIAB 8.3).
           www="$FAYA_ROOT/library/www/html"
           mkdir -p "$www/home" "$www/js-menu/menu-files/images"
@@ -607,10 +610,29 @@ jobs:
           # The Admin Console keeps the box toolbar beside the new tab.
           grep -q "/admin/passwords/page.js?v=" "$FAYA_ROOT/etc/nginx/conf.d/faya-spot-admin-passwords.conf"
           grep -q "box-toolbar.js" "$FAYA_ROOT/etc/nginx/conf.d/faya-spot-admin-passwords.conf"
+      - name: "Kolibri's passwords for learners (plans#25): left alone in test mode"
+        run: |
+          ./install.sh | grep -A1 "^Kolibri's passwords for learners:" | grep -q "test mode"
+          # The part that runs inside Kolibri compiles.
+          sed -n "/<<'PY'/,/^PY$/p" steps/71-kolibri-passwords.sh | sed '1d;$d' > "$RUNNER_TEMP/kolibri-passwords.py"
+          test -s "$RUNNER_TEMP/kolibri-passwords.py"
+          python3 -c "import ast, sys; ast.parse(open(sys.argv[1]).read())" "$RUNNER_TEMP/kolibri-passwords.py"
+      - name: "Test accounts (#17): the script compiles, and refuses on a box that isn't for testing"
+        run: |
+          python3 - <<'EOF'
+          import runpy
+          script = runpy.run_path("tools/test-accounts.py", run_name="check")
+          for name in ("KOLIBRI_MAKE", "KOLIBRI_REMOVE", "CALIBRE_RUN"):
+              compile(script[name], name, "exec")
+          EOF
+          test ! -e /etc/faya-spot/test-box
+          if sudo python3 tools/test-accounts.py make > "$RUNNER_TEMP/test-accounts.txt" 2>&1; then exit 1; fi
+          grep -q "must never be on a real box" "$RUNNER_TEMP/test-accounts.txt"
+          test ! -e /etc/faya-spot/test-accounts.json
       - name: Turning the steps off takes them out
         run: |
           mkdir -p "$FAYA_ROOT/etc/faya-spot"
-          printf 'FAYA_DNS=no\nFAYA_WEB_NAME=no\nFAYA_LOG_IN_MEMORY=no\nFAYA_RESTART=no\nFAYA_KOLIBRI_CONTENT_PORT=no\nFAYA_IPV6_RELAY=no\nFAYA_TIME_FROM_DEVICES=no\nFAYA_CALIBRE_WEB_VIDEOS=no\nFAYA_CALIBRE_WEB_BOOKS=no\nFAYA_BOX_TOOLBAR=no\nFAYA_NEXTCLOUD_APPS=no\nFAYA_KOLIBRI_SIGN_IN=no\nFAYA_SIGN_IN_WITH_KOLIBRI=no\nFAYA_HOME_PAGE=no\nFAYA_LOCAL_NAME_IPV4=no\nFAYA_NEXTCLOUD_JOBS=no\nFAYA_NEXTCLOUD_STARTER_FILES=no\nFAYA_EMAIL=no\nFAYA_ADMIN_PASSWORDS=no\n' > "$FAYA_ROOT/etc/faya-spot/settings.conf"
+          printf 'FAYA_DNS=no\nFAYA_WEB_NAME=no\nFAYA_LOG_IN_MEMORY=no\nFAYA_RESTART=no\nFAYA_KOLIBRI_CONTENT_PORT=no\nFAYA_IPV6_RELAY=no\nFAYA_TIME_FROM_DEVICES=no\nFAYA_CALIBRE_WEB_VIDEOS=no\nFAYA_CALIBRE_WEB_BOOKS=no\nFAYA_BOX_TOOLBAR=no\nFAYA_NEXTCLOUD_APPS=no\nFAYA_KOLIBRI_PASSWORDS=no\nFAYA_KOLIBRI_SIGN_IN=no\nFAYA_SIGN_IN_WITH_KOLIBRI=no\nFAYA_HOME_PAGE=no\nFAYA_LOCAL_NAME_IPV4=no\nFAYA_NEXTCLOUD_JOBS=no\nFAYA_NEXTCLOUD_STARTER_FILES=no\nFAYA_EMAIL=no\nFAYA_ADMIN_PASSWORDS=no\n' > "$FAYA_ROOT/etc/faya-spot/settings.conf"
           ./install.sh
           test ! -e "$FAYA_ROOT/etc/systemd/journald.conf.d/faya-spot.conf"
           test -z "$(find "$FAYA_ROOT/etc/systemd/system" -name faya-spot-restart.conf)"

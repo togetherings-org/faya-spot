@@ -19,7 +19,7 @@
 // People sign in to the box's apps with Kolibri (togetherings-org/plans#25), but each app keeps its
 // own sign-in, so the toolbar also keeps them in step with Kolibri: when the person signed in to
 // Kolibri changes (someone else signs in, they sign out, or Kolibri's sign-in times out after a while
-// unused), it signs the page's app out too. While someone uses any app, it tells Kolibri, so
+// unused), it signs out of all the apps that person had signed in to, from whichever page is open. While someone uses any app, it tells Kolibri, so
 // Kolibri's sign-in doesn't time out under them. Kolibri's side is in files/faya_spot_home/urls.py;
 // without it, the toolbar only shows the app's own name.
 (function () {
@@ -454,14 +454,21 @@
   // The box's apps that people sign in to with Kolibri, and whether they're signed in to each, with
   // a link to sign in if not. The box lists them, and how they sign in, in
   // /faya-spot/sign-in-with-kolibri.json (88-sign-in-with-kolibri.sh); Kolibri itself comes first.
-  var signIns = null;
+  var signIns = null, signInsAsked = null;
+  function loadSignIns(done) { // done(null) if the list didn't load
+    signInsAsked = signInsAsked || window.fetch("/faya-spot/sign-in-with-kolibri.json", { credentials: "same-origin" })
+      .then(function (r) {
+        if (r.status === 404) return []; // no app signs in with Kolibri
+        if (!r.ok) throw new Error("no list");
+        return r.json();
+      })
+      .then(function (list) {
+        signIns = (Array.isArray(list) ? list : []).filter(function (app) { return app && app.path && app.name; });
+      }, function () { signInsAsked = null; }); // asks again next time
+    signInsAsked.then(function () { done(signIns); });
+  }
   function showApps() {
-    if (signIns === null) {
-      signIns = [];
-      window.fetch("/faya-spot/sign-in-with-kolibri.json", { credentials: "same-origin" })
-        .then(function (r) { return r.ok ? r.json() : []; })
-        .then(function (list) { signIns = Array.isArray(list) ? list : []; drawApps(); }, function () { drawApps(); });
-    }
+    if (signIns === null) loadSignIns(drawApps);
     drawApps();
   }
   function drawApps() {
@@ -563,26 +570,75 @@
     if (!accountMenu.hidden) drawApps();
   }
 
-  // Sign out of Kolibri, then of the page's program, which ends on its own sign-in page.
+  // Sign out of Kolibri and the programs that sign in with it. If the page's own program shows its
+  // sign-out address, that comes last, and ends on its sign-in page. A program that doesn't answer in a
+  // few seconds isn't waited for: refresh() signs it out from the next page.
   function signOutEverywhere() {
     var prog = onKolibri || onHome ? null : program();
-    kolibri("sign-out", false, function () {
-      forget();
-      if (prog && prog.signOut) window.location.href = prog.signOut;
-      else window.location.reload();
+    var left = 1, gone = false;
+    var leave = function () {
+      if (gone) return;
+      gone = true;
+      if (prog && prog.signOut) {
+        forget(area);
+        window.location.href = prog.signOut;
+      } else {
+        window.location.reload();
+      }
+    };
+    var one = function () { left -= 1; if (!left) leave(); };
+    signingOut = true;
+    window.setTimeout(leave, 5000);
+    loadSignIns(function (apps) {
+      (apps || []).forEach(function (app) {
+        if (prog && prog.signOut && area === "/" + app.path) return;
+        left += 1;
+        signOutOf(app, one);
+      });
+      kolibri("sign-out", false, one);
+    });
+  }
+  // Sign out of a program without its own sign-out link, and without following it on to Kolibri's
+  // sign-out (which would sign out whoever is there now). done(true) if nobody is signed in to it now;
+  // if it can't tell, its note stays, so refresh() tries again.
+  function signOutOf(app, done) {
+    var end = function (out) {
+      if (out) forget("/" + app.path);
+      done(out);
+    };
+    var get = function (address) {
+      return window.fetch("/" + app.path + address, { credentials: "same-origin", redirect: "manual", cache: "no-store" });
+    };
+    var ended = function (r) { end(r.ok || r.type === "opaqueredirect"); };
+    var fail = function () { end(false); };
+    signedInTo(app.path, app.kind, function (yes) {
+      if (yes !== true) {
+        end(yes === false);
+      } else if (app.kind === "calibre-web") {
+        get("/logout").then(ended, fail);
+      } else if (app.kind === "nextcloud") { // it wants its own token
+        get("/csrftoken").then(function (r) { return r.json(); }).then(function (got) {
+          return get("/logout?requesttoken=" + encodeURIComponent(got.token));
+        }).then(ended, fail);
+      } else {
+        end(false);
+      }
     });
   }
 
-  // What Kolibri said when the program's current sign-in was first seen, per program on this device.
-  var key = "box-toolbar-sign-in:" + area;
-  function remembered() {
-    try { return JSON.parse(window.localStorage.getItem(key) || "null"); } catch (e) { return null; }
+  // What Kolibri said when the program's current sign-in was first seen, per program on this device. In a
+  // cookie, like the sign-ins themselves: Nextcloud has the browser clear the box's local storage whenever
+  // someone signs out of it, and without this note the next person could stay in the last one's account.
+  function key(of) { return "box-toolbar-sign-in-" + encodeURIComponent(of.slice(1)); }
+  function remembered(of) {
+    var found = document.cookie.split("; ").filter(function (c) { return c.indexOf(key(of) + "=") === 0; })[0];
+    try { return found ? JSON.parse(decodeURIComponent(found.slice(key(of).length + 1))) : null; } catch (e) { return null; }
   }
   function remember(value) {
-    try { window.localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* private mode */ }
+    document.cookie = key(area) + "=" + encodeURIComponent(JSON.stringify(value)) + "; path=/; max-age=31536000; samesite=lax";
   }
-  function forget() {
-    try { window.localStorage.removeItem(key); } catch (e) { /* private mode */ }
+  function forget(of) {
+    document.cookie = key(of) + "=; path=/; max-age=0; samesite=lax";
   }
 
   var signingOut = false;
@@ -592,19 +648,61 @@
     kolibri("who", false, function (person) {
       lastPerson = person;
       showName(prog, person);
-      if (onKolibri || onHome || person === null) return; // Kolibri itself, or we can't tell
-      if (!prog || !prog.user) { forget(); return; }
-      var seen = remembered();
-      if (!seen || seen.user !== prog.user) {
+      if (person === null || signingOut) return; // we can't tell
+      signOutOthers(prog, person);
+      if (onKolibri || onHome) return;
+      if (!prog || !prog.user) { unnamed(person); return; }
+      var seen = remembered(area);
+      if (!seen || (seen.user && seen.user !== prog.user)) {
         remember({ user: prog.user, kolibri: person.id });
       } else if (seen.kolibri !== person.id && prog.signOut) {
         // Someone else is signed in to Kolibri now, or nobody: sign this program out too, without
         // following its own sign-out on to Kolibri (which would sign out the new person).
         signingOut = true;
-        forget();
+        forget(area);
         var reload = function () { window.location.reload(); };
         window.fetch(prog.signOut, { credentials: "same-origin", redirect: "manual" }).then(reload, reload);
+      } else if (!seen.user) {
+        remember({ user: prog.user, kolibri: seen.kolibri });
       }
+    });
+  }
+
+  // The programs whose sign-in came from someone who isn't signed in to Kolibri any more: sign out of
+  // them from whichever page is open, so the next person never finds them signed in. Sign-ins made while
+  // nobody was signed in to Kolibri (an admin's, with a program's own password) are left alone.
+  var tidying = false;
+  function signOutOthers(prog, person) {
+    if (tidying || document.cookie.indexOf("box-toolbar-sign-in-") < 0) return;
+    tidying = true;
+    loadSignIns(function (apps) {
+      var left = 1;
+      var one = function () { left -= 1; if (!left) tidying = false; };
+      (apps || []).forEach(function (app) {
+        var here = area === "/" + app.path;
+        var seen = remembered("/" + app.path);
+        if (!seen || !seen.kolibri || seen.kolibri === person.id || (here && prog && prog.user)) return;
+        left += 1;
+        signOutOf(app, function (out) {
+          one();
+          if (here && out && !signingOut) { signingOut = true; window.location.reload(); }
+        });
+      });
+      one();
+    });
+  }
+
+  // A page that doesn't say who is signed in (Calibre-Web's reading and listening pages, or a sign-in
+  // page): ask the program whether anyone is, and keep or start its note if so.
+  function unnamed(person) {
+    loadSignIns(function (apps) {
+      if (!apps) return;
+      var app = apps.filter(function (a) { return area === "/" + a.path; })[0];
+      if (!app) { forget(area); return; }
+      signedInTo(app.path, app.kind, function (yes) {
+        if (yes === false) forget(area);
+        else if (yes === true && !remembered(area)) remember({ user: "", kolibri: person.id });
+      });
     });
   }
 

@@ -2,6 +2,21 @@
 
 ## 0.1.1
 
+- IIAB's settings for new boxes (`local_vars.example.yml`): no detailed map of Sierra Leone, which can be added at any
+  time from the Maps page, and no Internet Archive, which crashes on start (#24).
+- IIAB's settings: the hotspot takes up to 24 devices, not 19 (`rpi3bplus_rpi4_wifi_firmware: 24`). This firmware
+  can't join another Wi-Fi network at the same time, so the box gets the internet by cable only (`wifi_up_down: False`).
+- Learners need their password to sign in to Kolibri, and can change it themselves (`71-kolibri-passwords.sh`,
+  plans#25). IIAB's setup lets them in with only a username. Set once on each box, then left to the school.
+- Sign out in the box toolbar signs out of every app that signs in with Kolibri, not only the one you're in. It also
+  fixes a way the next person could stay in the last one's account: signing out of Nextcloud cleared the toolbar's
+  notes about who had signed in to the other apps (#13). When someone signs out of Kolibri another way, or someone
+  else signs in, the next page they open signs out of all the apps, and reading a book no longer loses the notes.
+- The Faya mascot is the box's icon: the home page's logo and its browser tab icon (`FAYA_HOME_PAGE_LOGO` still changes
+  both).
+- A new test image, made with these settings, with no content and no test accounts (`docs/test-image.md`).
+- `tools/test-accounts.py` makes test accounts and adds sample books and videos on a test box, and takes them out
+  again (#17). It isn't part of the recipe, and refuses to run on a box that isn't marked as a test box.
 - The README starts with the Faya mascot, which is Faya Spot's icon on the website and the plans page.
 - GitHub tells the plans page and the project board when an issue here changes, as the other repositories do.
 - Three notes in `docs/`, moved from #18, which now only says where the project stands: how it's designed

@@ -13,6 +13,15 @@ The two Calibre-Webs (books and videos) share one install, so:
 
 Changing IIAB's own roles, for example to support two Calibre-Webs, is the owner's decision.
 
+## Learners need a password
+
+Decided in December 2026 ([plans#25](https://github.com/togetherings-org/plans/issues/25)). IIAB sets Kolibri up as a "formal" school, where learners sign in with only their username, even when they have a password. Kolibri is also the sign-in for the box's other apps, so anyone who knew a learner's username could open that learner's files, books, and email.
+
+- **`71-kolibri-passwords.sh` turns that off once on each box,** and lets learners change their own password. After that, both settings are the school's, in Kolibri under Facility > Settings.
+- **Accounts can still be made without a password.** Kolibri then asks the learner to create one at their first sign-in, so nobody has to hand out passwords. Kolibri's own spreadsheet import can't make such accounts, so we'll need a page of our own.
+- **Guest access stays on,** for people who only want to look at the lessons.
+- **Not enforced by a plugin of ours:** with Kolibri's setting on, Kolibri itself would still accept just a username, so a check of ours could be bypassed.
+
 ## Sharing it
 
 - **Versions** are GitHub Releases (a tag, with the files attached), so a box is set up from a known, tested version, not from whatever is newest on `main`. It isn't a package for GitHub Packages or PyPI: nothing installs scripts like these from a package registry.

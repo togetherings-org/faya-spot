@@ -89,6 +89,11 @@ Done:
   which `local_vars.example.yml` has IIAB install (`calibreweb_repo_url`); the fork can also sign people in
   with Kolibri or another OpenID Connect provider. Turning the step off keeps the library. Its title is
   "Calibre Videos" (`FAYA_CALIBRE_WEB_VIDEOS_TITLE`).
+- `71-kolibri-passwords.sh` ([plans#25](https://github.com/togetherings-org/plans/issues/25)): learners need
+  their password to sign in to Kolibri. IIAB's setup lets them in with only a username, even when they have a
+  password, and that would open their files and email too. They can also change their own password. The step sets
+  both once on each box; after that they're the school's, in Kolibri under Facility > Settings. A learner whose
+  account has no password is asked to make one.
 - `72-kolibri-sign-in.sh` ([plans#25](https://github.com/togetherings-org/plans/issues/25)): Kolibri becomes
   the box's sign-in provider (OpenID Connect), so people sign in to other apps with their Kolibri account.
   It installs Learning Equality's provider plugin and the library it needs, at pinned versions, makes
@@ -102,9 +107,9 @@ Done:
     with that name: Moodle's top menu (its own setting), Kolibri's side menu (a tiny plugin of ours,
     `files/faya_spot_home`), and Nextcloud's menu, through its official External sites app.
   - The account menu: who is signed in, by first name or initial (`FAYA_BOX_TOOLBAR_NAMES`), which apps
-    that sign in with Kolibri they're signed in to, and Sign out, which signs out of the app and Kolibri
-    together. When someone else signs in to Kolibri, it signs the app out too. Settings for this device:
-    the theme (like the device, light, or dark), the languages of content, and tiles with or without
+    that sign in with Kolibri they're signed in to, and Sign out, which signs out of Kolibri
+    and all of those apps together. When someone signs out of Kolibri another way, or someone else signs in,
+    the next page they open signs out of all of them too. Settings for this device: the theme (like the device, light, or dark), the languages of content, and tiles with or without
     descriptions.
   - On Calibre-Web's and Nextcloud's sign-in pages, "Sign in with Kolibri" comes first, and the name and
     password form folds away for admins.
@@ -208,7 +213,7 @@ one is still there: delete the old one from `/library/zims/content/` and run `su
 - **`faya.spot` is the box's own name.** `local_vars.example.yml` sets `iiab_hostname: faya` and
   `iiab_domain: spot`, so IIAB itself uses `faya.spot`: the captive portal lists it first, and apps that
   remember their address (Moodle) use it. Set these before installing IIAB; changing them later means
-  running IIAB's roles again, and Moodle keeps its old address (see `docs/test-image.md`).
+  running IIAB's roles again, and Moodle keeps its old address.
 - **On the box's Wi-Fi,** `faya.spot` and `box.lan` both work, and `box.lan` goes on to `faya.spot`.
   Type `faya.spot`: Chrome takes a bare `box.lan` as a search, because `.lan` isn't a real domain ending.
 - **On another network** (a home or school network, through the Pi's network cable), neither name works:
@@ -226,6 +231,18 @@ Every step is tested on a separate test Raspberry Pi, starting from the known go
 [`docs/test-image.md`](docs/test-image.md): restore the image, run `install.sh` twice, then check from a
 computer and from a phone on the box's Wi-Fi. Once the recipe works, a second image with it applied saves
 time.
+
+The image has no accounts or books to test with. After the recipe, [`tools/test-accounts.py`](tools/test-accounts.py)
+makes a coach and five learners in Kolibri, with made-up names and random passwords (one has none), and adds the books and videos
+from a folder. It can take them all out again. It's only for test boxes: `install.sh` never runs it, and it refuses
+until you say the box is one.
+
+```bash
+sudo touch /etc/faya-spot/test-box
+sudo tools/test-accounts.py make [folder]
+sudo tools/test-accounts.py show
+sudo tools/test-accounts.py remove
+```
 
 ## Test mode
 

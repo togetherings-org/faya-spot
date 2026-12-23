@@ -54,7 +54,7 @@ done
 # on purpose.
 hostapd_dropin=/etc/systemd/system/hostapd.service.d/faya-spot-restart.conf
 hostapd_iface="$(sed -n 's/^interface=//p' "$FAYA_ROOT/etc/hostapd/hostapd.conf" 2>/dev/null | tail -n 1 || true)"
-hostapd_iface="${hostapd_iface:-ap0}"
+hostapd_iface="${hostapd_iface:-wlan0}"
 if step_enabled RESTART && { [[ -n $FAYA_ROOT ]] || systemctl cat hostapd.service >/dev/null 2>&1; }; then
     if put_file "$hostapd_dropin" 644 <<EOF
 # faya-spot (github.com/togetherings-org/faya-spot): written by install.sh, don't edit.
