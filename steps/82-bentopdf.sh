@@ -70,16 +70,16 @@ pdf_get() {
 # pdf_install ARCHIVE LABEL: unpack a build and put it in place. LABEL is what .faya-spot/installed says.
 pdf_install() {
     echo "  unpacking $(basename "$1") (this takes a minute or two)"
-    rm -rf "${FAYA_ROOT:?}$pdf_new" "${FAYA_ROOT:?}$pdf_old"
+    rm -rf "$FAYA_ROOT${pdf_new:?}" "$FAYA_ROOT${pdf_old:?}"
     mkdir -p "$FAYA_ROOT$pdf_new"
     if ! python3 "$here/files/unpack-bentopdf.py" "$1" "$FAYA_ROOT$pdf_new" "$2"; then
-        rm -rf "${FAYA_ROOT:?}$pdf_new"
+        rm -rf "$FAYA_ROOT${pdf_new:?}"
         return 1
     fi
     mkdir -p "$(dirname "$FAYA_ROOT$pdf_dir")"
     if [[ -d $FAYA_ROOT$pdf_dir ]]; then mv "$FAYA_ROOT$pdf_dir" "$FAYA_ROOT$pdf_old" || return 1; fi
     mv "$FAYA_ROOT$pdf_new" "$FAYA_ROOT$pdf_dir" || return 1
-    rm -rf "${FAYA_ROOT:?}$pdf_old"
+    rm -rf "$FAYA_ROOT${pdf_old:?}"
     echo "  installed BentoPDF in $pdf_dir ($2)"
     FAYA_CHANGED=$((FAYA_CHANGED + 1))
 }
@@ -121,12 +121,12 @@ if step_enabled BENTOPDF; then
         mkdir -p "$FAYA_ROOT$pdf_cache"
         if pdf_room 630 && pdf_get SHA256SUMS && pdf_get "$pdf_name"; then
             if ! pdf_matches "$FAYA_ROOT$pdf_cache/$pdf_name" "$FAYA_ROOT$pdf_cache/SHA256SUMS"; then
-                rm -rf "${FAYA_ROOT:?}$pdf_cache"
+                rm -rf "$FAYA_ROOT${pdf_cache:?}"
                 echo "$pdf_name from BentoPDF's release doesn't match its checksum, so it was removed." >&2
                 exit 1
             fi
             pdf_install "$FAYA_ROOT$pdf_cache/$pdf_name" "release $pdf_version" || exit 1
-            rm -rf "${FAYA_ROOT:?}"/var/cache/faya-spot/bentopdf-offline-*
+            rm -rf "$FAYA_ROOT${pdf_cache%/*}"/bentopdf-offline-*
         fi
         rmdir "$FAYA_ROOT$pdf_cache" 2>/dev/null || true
     fi
@@ -150,11 +150,11 @@ else
     pdf_removed=0
     if remove_file "$pdf_nginx"; then pdf_removed=1; reload_service nginx; fi
     if [[ -n "$(pdf_installed)" ]]; then
-        rm -rf "${FAYA_ROOT:?}$pdf_dir"
+        rm -rf "$FAYA_ROOT${pdf_dir:?}"
         echo "  removed $pdf_dir"
         FAYA_CHANGED=$((FAYA_CHANGED + 1))
         pdf_removed=1
     fi
-    rm -rf "${FAYA_ROOT:?}$pdf_new" "${FAYA_ROOT:?}$pdf_old" "${FAYA_ROOT:?}"/var/cache/faya-spot/bentopdf-offline-*
+    rm -rf "$FAYA_ROOT${pdf_new:?}" "$FAYA_ROOT${pdf_old:?}" "$FAYA_ROOT${pdf_cache%/*}"/bentopdf-offline-*
     if [[ $pdf_removed -eq 0 ]]; then echo "  turned off"; fi
 fi

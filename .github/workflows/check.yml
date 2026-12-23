@@ -505,6 +505,8 @@ jobs:
           ./install.sh
       - name: "PDF tools (plans#66): a checked build, its nginx settings with the box toolbar, and the tile"
         run: |
+          # On a real box FAYA_ROOT is empty, so a step that insists on it works here and fails there.
+          if grep -rnF '{FAYA_ROOT:?' install.sh lib.sh steps; then exit 1; fi
           grep -q "test mode: not downloading SHA256SUMS" second-run.txt
           www="$FAYA_ROOT/library/www/html"
           tile="$www/js-menu/menu-files/menu-defs/en-faya_spot_pdf_tools.json"
