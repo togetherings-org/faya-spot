@@ -10,7 +10,8 @@
   plans#25). IIAB's setup lets them in with only a username. Set once on each box, then left to the school.
 - Sign out in the box toolbar signs out of every app that signs in with Kolibri, not only the one you're in. It also
   fixes a way the next person could stay in the last one's account: signing out of Nextcloud cleared the toolbar's
-  notes about who had signed in to the other apps (#13).
+  notes about who had signed in to the other apps (#13). When someone signs out of Kolibri another way, or someone
+  else signs in, the next page they open signs out of all the apps, and reading a book no longer loses the notes.
 - A new test image, made with these settings, with no content and no test accounts (`docs/test-image.md`).
 - `tools/test-accounts.py` makes test accounts and adds sample books and videos on a test box, and takes them out
   again (#17). It isn't part of the recipe, and refuses to run on a box that isn't marked as a test box.
