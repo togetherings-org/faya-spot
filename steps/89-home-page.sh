@@ -9,7 +9,7 @@
 # - The starting groups, written into that menu once, the first time (files/home-groups.json, by
 #   files/home-groups.py): Learn, Library, Explore, Collaborate, and Administration, as IIAB's own
 #   "tabs", with plainer titles for some apps' tiles (Lessons (Kolibri), Books, Files...) and tiles
-#   for apps IIAB has none for (Videos, Games, Chat, AWStats, and Munin). Set once, then the admin's:
+#   for apps IIAB has none for (Videos, Games, PDF tools, Chat, AWStats, and Munin). Set once, then the admin's:
 #   the step keeps a fingerprint of what it wrote (/var/lib/faya-spot/home-page/), and once the
 #   menu or a tile is changed since (in the Admin Console, or by IIAB adding an app), it leaves it
 #   alone. While it's still ours, Kiwix sites added to the box since are put in Library on the next run.
@@ -41,6 +41,7 @@ hp_groups() {
     [[ -f $FAYA_ROOT/etc/nginx/conf.d/faya-spot-calibre-web-videos.conf ]] && have+=" videos"
     site="$(python3 -c 'import site; print(site.getsitepackages()[0])' 2>/dev/null || true)"
     [[ -d $FAYA_ROOT$site/edugame_hub || -d $FAYA_ROOT/usr/local/lib/python3/dist-packages/edugame_hub ]] && have+=" games"
+    [[ -f $FAYA_ROOT/etc/nginx/conf.d/faya-spot-bentopdf.conf ]] && have+=" pdf-tools" # 82-bentopdf.sh
     [[ -d $FAYA_ROOT/library/www/nextcloud/apps/spreed || -d $FAYA_ROOT/library/www/nextcloud/custom_apps/spreed ]] && have+=" chat"
     [[ -f $FAYA_ROOT/var/lib/faya-spot/email/nextcloud-mail-added ]] && have+=" email" # 88-email.sh
     [[ -f $FAYA_ROOT/etc/nginx/conf.d/awstats-nginx.conf ]] && have+=" awstats"

@@ -396,7 +396,7 @@ jobs:
           if ./install.sh; then echo "a bad name choice should stop the recipe"; exit 1; fi
           rm "$FAYA_ROOT/etc/faya-spot/settings.conf"
           ./install.sh
-          grep -qF 'var POSITIONS = {"nextcloud": "right:10%"};' "$FAYA_ROOT/usr/local/share/faya-spot/box-toolbar.js"
+          grep -qF 'var POSITIONS = {"bentopdf": "right:4%", "nextcloud": "right:10%"};' "$FAYA_ROOT/usr/local/share/faya-spot/box-toolbar.js"
           # Nextcloud's pages, from IIAB's own Nextcloud section (copied from the test Pi), asked for uncompressed.
           cp tests/iiab/nextcloud-nginx.conf "$FAYA_ROOT/etc/nginx/conf.d/nextcloud-nginx.conf"
           ./install.sh
@@ -502,6 +502,93 @@ jobs:
           test ! -e "$share"
           test ! -e "$FAYA_ROOT/var/lib/faya-spot/home-page"
           rm "$FAYA_ROOT/etc/faya-spot/settings.conf"
+          ./install.sh
+      - name: "PDF tools (plans#66): a checked build, its nginx settings with the box toolbar, and the tile"
+        run: |
+          grep -q "test mode: not downloading SHA256SUMS" second-run.txt
+          www="$FAYA_ROOT/library/www/html"
+          tile="$www/js-menu/menu-files/menu-defs/en-faya_spot_pdf_tools.json"
+          test ! -e "$www/bentopdf"
+          test ! -e "$tile"
+          # A stand-in for the real build: the same layout, with two pages. $1 is the folder to put it in, $2 its text.
+          pack() {
+            rm -rf pdf-build && mkdir -p pdf-build/top/bentopdf/source "$1"
+            echo "<html><body>$2</body></html>" | tee pdf-build/top/bentopdf/index.html > pdf-build/top/bentopdf/merge-pdf.html
+            echo '{"build": "box", "version": "0.1.0"}' > pdf-build/top/bentopdf/source/build.json
+            cat > pdf-build/top/nginx.conf <<'EOF'
+          location ^~ /bentopdf/ {
+              root /library/www/html;
+              try_files $uri $uri.html $uri/index.html =404;
+              add_header Content-Security-Policy "script-src 'self'" always;
+          }
+          EOF
+            tar -cJf "$1/bentopdf-offline-box-0.1.0.tar.xz" -C pdf-build top
+          }
+          # A build from a file on the box, before its release.
+          pack "$FAYA_ROOT/home/pi" "test build"
+          mkdir -p "$FAYA_ROOT/etc/faya-spot"
+          echo "FAYA_BENTOPDF_FROM=/home/pi/bentopdf-offline-box-0.1.0.tar.xz" > "$FAYA_ROOT/etc/faya-spot/settings.conf"
+          ./install.sh | grep "no SHA256SUMS beside"
+          grep -q "test build" "$www/bentopdf/index.html"
+          grep -q '"title": "PDF tools"' "$tile"
+          python3 -c 'import json, sys; assert json.load(open(sys.argv[1]))["menu_items_4"] == ["en-nextcloud", "en-faya_spot_pdf_tools"]' "$www/home/menu.json"
+          ./install.sh | grep "Nothing to change"
+          # A checksum beside it that doesn't match, a damaged file, and a file that's something else: each stops the
+          # recipe, and what was there stays.
+          pi="$FAYA_ROOT/home/pi"
+          cp "$pi/bentopdf-offline-box-0.1.0.tar.xz" good.tar.xz
+          pack "$pi" "changed"
+          echo "$(sha256sum < good.tar.xz | cut -d' ' -f1)  bentopdf-offline-box-0.1.0.tar.xz" > "$pi/SHA256SUMS"
+          if ./install.sh; then echo "a wrong checksum should stop the recipe"; exit 1; fi
+          rm "$pi/SHA256SUMS"
+          # (Cut off near the end, so the pages themselves are all there.)
+          head -c -40 good.tar.xz > "$pi/bentopdf-offline-box-0.1.0.tar.xz"
+          if ./install.sh 2> damaged.txt; then echo "a damaged build should stop the recipe"; exit 1; fi
+          grep "it's damaged" damaged.txt
+          tar -cJf "$pi/bentopdf-offline-box-0.1.0.tar.xz" README.md
+          if ./install.sh; then echo "a file that isn't a build should stop the recipe"; exit 1; fi
+          grep -q "test build" "$www/bentopdf/index.html"
+          test ! -e "$FAYA_ROOT/library/www/faya-spot-bentopdf-new"
+          # Without the setting, the release takes its place, though both have the same version. Its files can be put
+          # in the cache first, and are checked there.
+          rm "$FAYA_ROOT/etc/faya-spot/settings.conf"
+          cache="$FAYA_ROOT/var/cache/faya-spot/bentopdf-offline-0.1.0"
+          pack "$cache" "release"
+          echo "$(printf '0%.0s' {1..64})  bentopdf-offline-box-0.1.0.tar.xz" > "$cache/SHA256SUMS"
+          if ./install.sh; then echo "a wrong checksum should stop the recipe"; exit 1; fi
+          test ! -e "$cache"
+          pack "$cache" "release"
+          (cd "$cache" && sha256sum -- *.tar.xz > SHA256SUMS)
+          ./install.sh
+          grep -q "release" "$www/bentopdf/index.html"
+          test "$(cat "$www/bentopdf/.faya-spot/installed")" = "release 0.1.0"
+          test ! -e "$cache"
+          ./install.sh | grep "Nothing to change"
+          # Behind a real nginx, with the box toolbar.
+          rm -f web/conf.d/*.conf
+          mkdir -p /tmp/faya-pdf && cp -r "$www/bentopdf" /tmp/faya-pdf/ && chmod -R a+rX /tmp/faya-pdf
+          sed "s|/library/www/html|/tmp/faya-pdf|" "$FAYA_ROOT/etc/nginx/conf.d/faya-spot-bentopdf.conf" > web/conf.d/bentopdf.conf
+          sed "s|/usr/local/share/faya-spot/|/tmp/faya-share/|" "$FAYA_ROOT/etc/nginx/conf.d/faya-spot-box-toolbar.conf" > web/conf.d/toolbar.conf
+          sudo nginx -t -c "$PWD/web/nginx.conf"
+          sudo nginx -c "$PWD/web/nginx.conf"
+          for page in "" merge-pdf; do
+            curl -s -H 'Host: faya.spot' "http://127.0.0.1:8080/bentopdf/$page" | grep '<script src="/faya-spot/box-toolbar.js'
+          done
+          sudo nginx -s stop -c "$PWD/web/nginx.conf"
+          # A folder of that name that isn't ours is left alone.
+          mv "$www/bentopdf/.faya-spot" pdf-ours
+          if ./install.sh; then echo "someone else's bentopdf folder should stop the recipe"; exit 1; fi
+          mv pdf-ours "$www/bentopdf/.faya-spot"
+          # Turned off: all of it goes, the tile too.
+          echo "FAYA_BENTOPDF=no" > "$FAYA_ROOT/etc/faya-spot/settings.conf"
+          ./install.sh
+          test ! -e "$www/bentopdf"
+          test ! -e "$FAYA_ROOT/etc/nginx/conf.d/faya-spot-bentopdf.conf"
+          test ! -e "$tile"
+          if grep -q "faya_spot_pdf_tools" "$www/home/menu.json"; then exit 1; fi
+          rm "$FAYA_ROOT/etc/faya-spot/settings.conf"
+          pack "$cache" "release"
+          (cd "$cache" && sha256sum -- *.tar.xz > SHA256SUMS)
           ./install.sh
       - name: "Kolibri sign-in (plans#25): our nginx file, with a stand-in Kolibri"
         run: |
@@ -632,7 +719,7 @@ jobs:
       - name: Turning the steps off takes them out
         run: |
           mkdir -p "$FAYA_ROOT/etc/faya-spot"
-          printf 'FAYA_DNS=no\nFAYA_WEB_NAME=no\nFAYA_LOG_IN_MEMORY=no\nFAYA_RESTART=no\nFAYA_KOLIBRI_CONTENT_PORT=no\nFAYA_IPV6_RELAY=no\nFAYA_TIME_FROM_DEVICES=no\nFAYA_CALIBRE_WEB_VIDEOS=no\nFAYA_CALIBRE_WEB_BOOKS=no\nFAYA_BOX_TOOLBAR=no\nFAYA_NEXTCLOUD_APPS=no\nFAYA_KOLIBRI_PASSWORDS=no\nFAYA_KOLIBRI_SIGN_IN=no\nFAYA_SIGN_IN_WITH_KOLIBRI=no\nFAYA_HOME_PAGE=no\nFAYA_LOCAL_NAME_IPV4=no\nFAYA_NEXTCLOUD_JOBS=no\nFAYA_NEXTCLOUD_STARTER_FILES=no\nFAYA_EMAIL=no\nFAYA_ADMIN_PASSWORDS=no\n' > "$FAYA_ROOT/etc/faya-spot/settings.conf"
+          printf 'FAYA_DNS=no\nFAYA_WEB_NAME=no\nFAYA_LOG_IN_MEMORY=no\nFAYA_RESTART=no\nFAYA_KOLIBRI_CONTENT_PORT=no\nFAYA_IPV6_RELAY=no\nFAYA_TIME_FROM_DEVICES=no\nFAYA_BENTOPDF=no\nFAYA_CALIBRE_WEB_VIDEOS=no\nFAYA_CALIBRE_WEB_BOOKS=no\nFAYA_BOX_TOOLBAR=no\nFAYA_NEXTCLOUD_APPS=no\nFAYA_KOLIBRI_PASSWORDS=no\nFAYA_KOLIBRI_SIGN_IN=no\nFAYA_SIGN_IN_WITH_KOLIBRI=no\nFAYA_HOME_PAGE=no\nFAYA_LOCAL_NAME_IPV4=no\nFAYA_NEXTCLOUD_JOBS=no\nFAYA_NEXTCLOUD_STARTER_FILES=no\nFAYA_EMAIL=no\nFAYA_ADMIN_PASSWORDS=no\n' > "$FAYA_ROOT/etc/faya-spot/settings.conf"
           ./install.sh
           test ! -e "$FAYA_ROOT/etc/systemd/journald.conf.d/faya-spot.conf"
           test -z "$(find "$FAYA_ROOT/etc/systemd/system" -name faya-spot-restart.conf)"
@@ -647,6 +734,8 @@ jobs:
           test ! -e "$FAYA_ROOT/usr/local/lib/faya-spot/time-from-devices.py"
           test ! -e "$FAYA_ROOT/etc/systemd/system/faya-spot-calibre-web-videos.service"
           test ! -e "$FAYA_ROOT/etc/nginx/conf.d/faya-spot-calibre-web-videos.conf"
+          test ! -e "$FAYA_ROOT/etc/nginx/conf.d/faya-spot-bentopdf.conf"
+          test ! -e "$FAYA_ROOT/library/www/html/bentopdf"
           test ! -e "$FAYA_ROOT/etc/nginx/conf.d/faya-spot-box-toolbar.conf"
           test ! -e "$FAYA_ROOT/etc/nginx/sites-enabled/faya-spot-box-toolbar-nonce.conf"
           test ! -e "$FAYA_ROOT/etc/systemd/system/faya-spot-nextcloud-app-order.timer"
