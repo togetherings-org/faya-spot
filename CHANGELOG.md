@@ -2,6 +2,9 @@
 
 ## 0.1.1
 
+- A public help page for `faya.spot` (`site/`, `docs/help-page.md`, #14), in English and French: people who open it
+  over the internet, usually with mobile data on, see how to get to their box. It never forces HTTPS, which browsers could
+  remember and then not open the box; checks look for that.
 - IIAB's settings for new boxes (`local_vars.example.yml`): no detailed map of Sierra Leone, which can be added at any
   time from the Maps page, and no Internet Archive, which crashes on start (#24).
 - IIAB's settings: the hotspot takes up to 24 devices, not 19 (`rpi3bplus_rpi4_wifi_firmware: 24`). This firmware

@@ -1,6 +1,6 @@
 # Reaching the box by name (#14). Sourced by install.sh. Switch: FAYA_DNS.
 #
-# - The box's DNS answers faya.spot with the box's address, as the public record does. Without
+# - The box's DNS answers faya.spot with the box's address (on the internet, it's a help page). Without
 #   this, faya.spot reaches the box only while IIAB's captive portal answers every name.
 # - Firefox's canary name, use-application-dns.net, gets "no such name", so Firefox turns off its
 #   own encrypted DNS and asks the box, and box.lan and faya.spot work in Firefox too.

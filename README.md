@@ -215,13 +215,16 @@ one is still there: delete the old one from `/library/zims/content/` and run `su
 - **On the box's Wi-Fi,** `faya.spot` and `box.lan` both work, and `box.lan` goes on to `faya.spot`.
   Type `faya.spot`: Chrome takes a bare `box.lan` as a search, because `.lan` isn't a real domain ending.
 - **On another network** (a home or school network, through the Pi's network cable), neither name works:
-  `faya.spot` leads nowhere, because its public record points to the box's Wi-Fi address, 10.10.10.10.
+  `faya.spot` opens the public help page there (below), not the box.
   Use **`faya.local`** instead, for SSH (`ssh pi@faya.local`) and in a browser (`http://faya.local/`). The
   Pi announces that name itself (mDNS, through IIAB's Avahi), so it works whatever the router, on Windows
   10 and later, macOS, Linux, and most phones. Some routers also give the Pi a name of their own, such as
   `faya.lan`, but the ending depends on the router, and that name in a browser is sent on to `faya.spot`.
   The Pi's address, such as `http://192.168.1.51/`, always works. This only matters for working on a box;
   people use a Faya Spot over its Wi-Fi.
+
+On the internet, away from a box, `faya.spot` is a public [help page](docs/help-page.md) that says how to get to the box. It
+must never force HTTPS, which browsers could remember and then not open the box.
 
 ## Testing
 
