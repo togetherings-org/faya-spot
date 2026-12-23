@@ -256,3 +256,12 @@ git clone https://github.com/togetherings-org/faya-spot.git
 cd faya-spot
 sudo ./install.sh
 ```
+
+## Licence
+
+[MIT](LICENSE), apart from the words that passphrases are made from (`files/passphrase-words.txt`): the top of that file says
+where they come from. Internet-in-a-Box and its apps have licences of their own.
+
+---
+
+A project by [Togetherings](https://github.com/togetherings-org), based on [Internet-in-a-Box](https://internet-in-a-box.org/).
