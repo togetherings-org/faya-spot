@@ -3,8 +3,8 @@
 - faya-spot holds everything we add to a stock Internet-in-a-Box (IIAB) to make a Faya Spot, as one recipe
   (`install.sh`) that sets up a box and repairs it after IIAB updates. How it's designed, how
   we test, and where the content comes from are in `docs/`.
-- **Issue #18 (`status`) says only where it stands: version, next, and done,** in under 2,000 characters. Anything
-  still to do gets its own issue, and reference goes in `docs/` (togetherings-org/plans' README, "Where it stands").
+- **Issue #18 (`status`) ("Current progress") has only the version, what's next, and what's done,** in under 2,000 characters. Anything
+  still to do gets its own issue, and reference goes in `docs/` (togetherings-org/plans' README, "Current progress").
 - **Never edit IIAB's own files:** nothing under `/opt/iiab`, none of IIAB's nginx, systemd, or dnsmasq
   files, and none of the files its roles write. Add files of our own beside them instead (our own nginx
   section, our own unit, our own folders such as `/library/calibre-web-videos/`). The one exception is
