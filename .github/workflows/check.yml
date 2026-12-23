@@ -426,7 +426,8 @@ jobs:
           grep -q "var FayaTiles" "$share/home-page.js"
           grep -q "var FayaTiles" "$FAYA_ROOT/usr/local/share/faya-spot/box-toolbar.js"
           grep -q "<title>Faya Spot</title>" "$share/home.html"
-          test -f "$share/logo.svg"
+          cmp files/home-icons/faya-spot-logo.svg "$share/logo.svg"
+          grep -q '<link rel="icon" href="/faya-spot/home-page/logo.svg' "$share/home.html"
           # IIAB's menu and a few of its tiles (copied from the test Pi, IIAB 8.3).
           www="$FAYA_ROOT/library/www/html"
           mkdir -p "$www/home" "$www/js-menu/menu-files/images"
