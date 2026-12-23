@@ -21,6 +21,7 @@
 - GitHub tells the plans page and the project board when an issue here changes, as the other repositories do.
 - Three notes in `docs/`, moved from #18, which now only says where the project stands: how it's designed
   (`design.md`), how we test (`testing.md`), and where the content comes from (`content.md`).
+- The new test image is tested: restored to a card, then the recipe run on it twice (#27).
 
 ## 0.1.0
 
