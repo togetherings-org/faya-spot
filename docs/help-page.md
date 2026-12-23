@@ -1,7 +1,7 @@
 # The help page at faya.spot
 
 On a box's own Wi-Fi, the box answers `faya.spot`. Anywhere else, such as with mobile data on, `faya.spot` is a public page
-that says how to get to the box ([plans#36](https://github.com/togetherings-org/plans/issues/36)). It's
+that says how to get to the box ([#14](https://github.com/togetherings-org/faya-spot/issues/14)). It's
 [`site/index.html`](../site/index.html), one small file with no parts to load, published on GitHub Pages by
 [`pages.yml`](../.github/workflows/pages.yml). The box doesn't use anything in `site/`.
 
