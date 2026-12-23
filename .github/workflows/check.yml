@@ -30,6 +30,15 @@ jobs:
       - name: yamllint
         run: yamllint --strict .
 
+  # The public page at faya.spot (docs/help-page.md).
+  help-page:
+    name: Help page
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the page
+        run: python3 tests/help-page.py
+
   # Runs install.sh twice in test mode (FAYA_ROOT): the second run must change nothing. Then
   # checks what each step wrote, with a real dnsmasq answering on a spare port.
   recipe:
@@ -670,7 +679,7 @@ jobs:
   checks-passed:
     name: Checks passed
     if: always()
-    needs: [shell, yaml, recipe]
+    needs: [shell, yaml, help-page, recipe]
     runs-on: ubuntu-latest
     steps:
       - name: Every check passed
