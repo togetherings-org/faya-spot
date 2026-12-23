@@ -6,8 +6,8 @@
     sudo tools/test-accounts.py show            list the accounts and their passwords
     sudo tools/test-accounts.py remove          delete those accounts, their files, and those books
 
-make adds a coach and four learners with made-up names to Kolibri, all in "Class 1", each with a random
-password. They get into the other apps by signing in with Kolibri, as people do on a real box. Books
+make adds a coach and five learners with made-up names to Kolibri, all in "Class 1", each with a random
+password, except one learner with none, for trying how Kolibri asks for a new one (plans#25). They get into the other apps by signing in with Kolibri, as people do on a real box. Books
 (.epub and .pdf) go to Calibre Books, and videos (.mp4 and .webm) to Calibre Videos. Running it again adds
 only what's missing.
 
@@ -37,8 +37,10 @@ PEOPLE = {
     "mariama": "Mariama Bangura",
     "abu": "Abu Conteh",
     "isatu": "Isatu Koroma",
+    "kadiatu": "Kadiatu Turay",
 }
 COACHES = ("fatmata_coach",)
+NO_PASSWORD = ("kadiatu",)
 # Each Calibre-Web: its service, its settings database, and the files that belong in it.
 LIBRARIES = {
     "books": ("calibre-web", "/library/calibre-web/config/app.db", (".epub", ".pdf")),
@@ -48,6 +50,7 @@ LIBRARIES = {
 # Run inside "kolibri shell". Prints one line of JSON after TEST-ACCOUNTS.
 KOLIBRI_MAKE = """
 import json, os
+from kolibri.core.auth.constants.demographics import NOT_SPECIFIED
 from kolibri.core.auth.models import Classroom, Facility, FacilityUser
 want = json.load(open(os.environ["TEST_ACCOUNTS"]))
 out = {"made": {}, "taken": [], "class": None}
@@ -61,7 +64,10 @@ for username, person in want["people"].items():
         out["taken"].append(username)
         continue
     user = FacilityUser(username=username, full_name=person["name"], facility=facility)
-    user.set_password(person["password"])
+    if person["password"]:
+        user.set_password(person["password"])
+    else:
+        user.password = NOT_SPECIFIED  # what Kolibri itself stores for an account with no password
     user.save()
     if person["coach"]:
         facility.add_coach(user)
@@ -187,7 +193,8 @@ def make(folder):
     state = load()
     with open(WORDS, encoding="utf-8") as f:
         words = [w.strip() for w in f if w.strip() and not w.startswith("#")]
-    missing = {u: {"name": n, "coach": u in COACHES, "password": "-".join(secrets.choice(words) for _ in range(4))}
+    missing = {u: {"name": n, "coach": u in COACHES,
+                   "password": None if u in NO_PASSWORD else "-".join(secrets.choice(words) for _ in range(4))}
                for u, n in PEOPLE.items() if u not in state["people"]}
     if missing:
         done = kolibri(KOLIBRI_MAKE, {"class": CLASS, "people": missing})
@@ -215,7 +222,8 @@ def show():
     state = load()
     for username, person in state["people"].items():
         print("%-15s %-17s %-8s %s" % (username, PEOPLE.get(username, ""),
-                                       "coach" if username in COACHES else "learner", person["password"]))
+                                       "coach" if username in COACHES else "learner",
+                                       person["password"] or "(made without one: Kolibri asks for a new one)"))
     for library in LIBRARIES:
         for name in state[library]:
             print("%s: %s" % (library, name))

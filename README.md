@@ -84,6 +84,11 @@ Done:
   which `local_vars.example.yml` has IIAB install (`calibreweb_repo_url`); the fork can also sign people in
   with Kolibri or another OpenID Connect provider. Turning the step off keeps the library. Its title is
   "Calibre Videos" (`FAYA_CALIBRE_WEB_VIDEOS_TITLE`).
+- `71-kolibri-passwords.sh` ([plans#25](https://github.com/togetherings-org/plans/issues/25)): learners need
+  their password to sign in to Kolibri. IIAB's setup lets them in with only a username, even when they have a
+  password, and that would open their files and email too. They can also change their own password. The step sets
+  both once on each box; after that they're the school's, in Kolibri under Facility > Settings. A learner whose
+  account has no password is asked to make one.
 - `72-kolibri-sign-in.sh` ([plans#25](https://github.com/togetherings-org/plans/issues/25)): Kolibri becomes
   the box's sign-in provider (OpenID Connect), so people sign in to other apps with their Kolibri account.
   It installs Learning Equality's provider plugin and the library it needs, at pinned versions, makes
@@ -235,7 +240,7 @@ computer and from a phone on the box's Wi-Fi. Once the recipe works, a second im
 time.
 
 The image has no accounts or books to test with. After the recipe, [`tools/test-accounts.py`](tools/test-accounts.py)
-makes a coach and four learners in Kolibri, with made-up names and random passwords, and adds the books and videos
+makes a coach and five learners in Kolibri, with made-up names and random passwords (one has none), and adds the books and videos
 from a folder. It can take them all out again. It's only for test boxes: `install.sh` never runs it, and it refuses
 until you say the box is one.
 

@@ -6,6 +6,8 @@
   time from the Maps page, and no Internet Archive, which crashes on start (#24).
 - IIAB's settings: the hotspot takes up to 24 devices, not 19 (`rpi3bplus_rpi4_wifi_firmware: 24`). This firmware
   can't join another Wi-Fi network at the same time, so the box gets the internet by cable only (`wifi_up_down: False`).
+- Learners need their password to sign in to Kolibri, and can change it themselves (`71-kolibri-passwords.sh`,
+  plans#25). IIAB's setup lets them in with only a username. Set once on each box, then left to the school.
 - A new test image, made with these settings, with no content and no test accounts (`docs/test-image.md`).
 - `tools/test-accounts.py` makes test accounts and adds sample books and videos on a test box, and takes them out
   again (#17). It isn't part of the recipe, and refuses to run on a box that isn't marked as a test box.
