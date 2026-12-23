@@ -22,6 +22,8 @@
 - Three notes in `docs/`, moved from #18, which now only says where the project stands: how it's designed
   (`design.md`), how we test (`testing.md`), and where the content comes from (`content.md`).
 - The new test image is tested: restored to a card, then the recipe run on it twice (#27).
+- Updating the Edugame Hub also updates its games when they changed but kept their version. Before, a box kept the old
+  ones (#27).
 
 ## 0.1.0
 
