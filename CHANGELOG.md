@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.1
+
+- The README starts with the Faya mascot, which is Faya Spot's icon on the website and the plans page.
+- GitHub tells the plans page and the project board when an issue here changes, as the other repositories do.
+
 ## 0.1.0
 
 - The repository's start: rules (CLAUDE.md), the plan (README), IIAB's settings for a Faya Spot

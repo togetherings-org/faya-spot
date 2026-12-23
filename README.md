@@ -1,3 +1,5 @@
+<img src="https://faya.togetherings.org/brand/faya-mascot-rounded.svg" alt="" width="96" height="96">
+
 # faya-spot
 
 Everything Togetherings adds to a stock [Internet-in-a-Box](https://internet-in-a-box.org/) (IIAB) to make a
