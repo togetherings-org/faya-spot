@@ -1,6 +1,6 @@
 # The known good test image
 
-The starting point for every test of the faya-spot recipe on the test Raspberry Pi. The rule: the image holds what IIAB and the hardware need; faya-spot holds what we change, so every test proves the recipe works. See #18.
+The starting point for every test of the faya-spot recipe on the test Raspberry Pi. The rule: the image holds what IIAB and the hardware need; faya-spot holds what we change, so every test proves the recipe works. How we test, and what goes in the image, is in [`testing.md`](testing.md).
 
 Each test notes which image it ran on, by file name and SHA-256.
 

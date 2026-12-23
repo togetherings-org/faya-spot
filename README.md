@@ -1,10 +1,15 @@
+<img src="https://faya.togetherings.org/brand/faya-mascot-rounded.svg" alt="" width="96" height="96">
+
 # faya-spot
 
 Everything Togetherings adds to a stock [Internet-in-a-Box](https://internet-in-a-box.org/) (IIAB) to make a
 Faya Spot, as one recipe that sets up a box and repairs it after IIAB updates. It adds to IIAB and never edits
 IIAB's own files. The name comes from the box's address, `faya.spot`, and is a play on "hotspot".
 
-The plan is in [#18](https://github.com/togetherings-org/faya-spot/issues/18).
+What's done and what's next is in [#18](https://github.com/togetherings-org/faya-spot/issues/18), and everything still to do
+is in the [issues](https://github.com/togetherings-org/faya-spot/issues), also on the
+[plans page](https://faya.togetherings.org/plans/#faya-spot). More in [`docs/`](docs/): how it's
+[designed](docs/design.md), how we [test](docs/testing.md), and where the [content](docs/content.md) comes from.
 
 ## How it fits together
 
@@ -63,7 +68,7 @@ Done:
   the top of [`files/time-from-devices.py`](files/time-from-devices.py); its numbers are settings.
   IIAB's menu setting `allow_server_time_update` (in the Admin Console's menu settings) turns the sending on
   and off.
-- `65-content.sh` ([#18](https://github.com/togetherings-org/faya-spot/issues/18)): the box's content, from the
+- `65-content.sh` ([docs/content.md](docs/content.md)): the box's content, from the
   list in [`files/content.list`](files/content.list): Wikipedia for Schools, WikiMed, and Wiktionary in
   Kiwix, and Blockly Games, Sciensation, and PhET's Middle School topic in Kolibri. It adds only what's missing,
   from a USB drive if there is one, and downloads the rest. It never deletes content. See
@@ -177,18 +182,6 @@ Done:
   - The page's password generator makes a password for changing one by hand. It changes nothing itself.
   - The Admin Console's own account isn't changed. The page warns while its password is a published one.
   - The words are the [Electronic Frontier Foundation's long list](https://www.eff.org/dice) (CC BY 3.0 US).
-
-Next, in #18's order of work:
-
-1. The rest of surviving power cuts (plans#22): a pull-the-plug test, and a battery board once the hardware
-   is chosen.
-2. The rest of the Edugame Hub: a Games item on the IIAB home page, and the standalone hub at `/games/` for
-   boxes without Kolibri ([edugame-hub#29](https://github.com/togetherings-org/edugame-hub/issues/29),
-   [#30](https://github.com/togetherings-org/edugame-hub/issues/30)).
-3. The rest of the home page ([#13](https://github.com/togetherings-org/faya-spot/issues/13)): the box
-   toolbar built into the apps' own top bars, and a way to edit the groups in the Admin Console.
-4. Sharing between phones and a local app store
-   ([plans#27](https://github.com/togetherings-org/plans/issues/27)).
 
 ## Content
 

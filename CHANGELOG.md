@@ -11,6 +11,10 @@
 - A new test image, made with these settings, with no content and no test accounts (`docs/test-image.md`).
 - `tools/test-accounts.py` makes test accounts and adds sample books and videos on a test box, and takes them out
   again (#17). It isn't part of the recipe, and refuses to run on a box that isn't marked as a test box.
+- The README starts with the Faya mascot, which is Faya Spot's icon on the website and the plans page.
+- GitHub tells the plans page and the project board when an issue here changes, as the other repositories do.
+- Three notes in `docs/`, moved from #18, which now only says where the project stands: how it's designed
+  (`design.md`), how we test (`testing.md`), and where the content comes from (`content.md`).
 
 ## 0.1.0
 
