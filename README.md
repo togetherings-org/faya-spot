@@ -1,6 +1,4 @@
-<img src="https://faya.togetherings.org/brand/faya-mascot-rounded.svg" alt="" width="96" height="96">
-
-# faya-spot
+# <img src="https://faya.togetherings.org/brand/faya-mascot-rounded.svg" alt="" width="32" height="32"> Faya Spot
 
 Everything Togetherings adds to a stock [Internet-in-a-Box](https://internet-in-a-box.org/) (IIAB) to make a
 Faya Spot, as one recipe that sets up a box and repairs it after IIAB updates. It adds to IIAB and never edits
