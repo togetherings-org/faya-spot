@@ -1,8 +1,10 @@
 # Notes for working on this repository
 
 - faya-spot holds everything we add to a stock Internet-in-a-Box (IIAB) to make a Faya Spot, as one recipe
-  (`install.sh`) that sets up a box and repairs it after IIAB updates. The plan and where it stands
-  are in this repository's issue #18.
+  (`install.sh`) that sets up a box and repairs it after IIAB updates. How it's designed, how
+  we test, and where the content comes from are in `docs/`.
+- **Issue #18 (`status`) says only where it stands: version, next, and done,** in under 2,000 characters. Anything
+  still to do gets its own issue, and reference goes in `docs/` (togetherings-org/plans' README, "Where it stands").
 - **Never edit IIAB's own files:** nothing under `/opt/iiab`, none of IIAB's nginx, systemd, or dnsmasq
   files, and none of the files its roles write. Add files of our own beside them instead (our own nginx
   section, our own unit, our own folders such as `/library/calibre-web-videos/`). The one exception is
@@ -24,7 +26,7 @@
   a phone on the box's Wi-Fi. Change the Pi only through the recipe, except when only exploring.
 - The Pi is for testing only. Ask the owner before anything that deletes data, reformats, or can't be undone.
 - When something works or fails, note it in the issue it belongs to by editing the issue's description,
-  not by commenting. Recipe tasks have issues here (#18 lists them); broader plans that reach beyond the
+  not by commenting. Recipe tasks have issues here; broader plans that reach beyond the
   recipe (power cuts, Kolibri sign-in, messaging) stay in togetherings-org/plans.
 - Shell scripts: `#!/usr/bin/env bash` with `set -euo pipefail`, run as root on Raspberry Pi OS (Debian 13),
   and kept to what a stock IIAB box has. `.gitattributes` keeps them with Unix line endings.

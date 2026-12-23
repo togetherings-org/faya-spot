@@ -4,6 +4,8 @@
 
 - The README starts with the Faya mascot, which is Faya Spot's icon on the website and the plans page.
 - GitHub tells the plans page and the project board when an issue here changes, as the other repositories do.
+- Three notes in `docs/`, moved from #18, which now only says where the project stands: how it's designed
+  (`design.md`), how we test (`testing.md`), and where the content comes from (`content.md`).
 
 ## 0.1.0
 
