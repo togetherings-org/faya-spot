@@ -95,7 +95,7 @@ These are IIAB's, not ours.
 4. Grow the file system to fill the card (the image was shrunk without PiShrink's first-boot step): `sudo raspi-config nonint do_expand_rootfs`, then restart.
 5. Run the recipe: `sudo ./install.sh` from a copy of this repository.
 
-**Restore not tested yet.**
+**Restore tested on 2026-12-23,** on a 64 GB card: it started with every service running, step 4 grew the file system to 59 GB, and the recipe then ran twice (129 changes in 27 minutes, then none). After a restart, every app opened.
 
 ## Rebuilding it for a new IIAB release
 
@@ -103,7 +103,7 @@ These are IIAB's, not ours.
 2. Give `pi` passwordless `sudo`.
 3. Copy `local_vars.example.yml` to `/etc/iiab/local_vars.yml`, and turn on Moodle, Sugarizer, and Munin there. Run IIAB's installer in fast mode (`curl iiab.io/fast.txt | bash`, then `sudo iiab -f` after each restart it asks for), and restart when it's done.
 4. Check every app from a computer, and from a phone on the hotspot.
-5. Shut down, read the card, shrink it with PiShrink (`-s`), compress it with xz, make its SHA-256, test a restore, and add a new section to this file.
+5. Run `sudo touch /.expand-rootfs`, so IIAB grows the file system by itself when a restored card first starts (not tested yet). Then shut down, read the card, shrink it with PiShrink (`-s`), compress it with xz, make its SHA-256, test a restore, and add a new section to this file.
 
 ## Earlier image: 2026-12-17
 

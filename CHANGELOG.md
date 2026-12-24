@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.2
+
+- The Edugame Hub 0.3.1, up from 0.3.0.
+- Updating the Edugame Hub also updates its games when they changed but kept their version. Before, a box kept the old
+  ones (#27).
+- The new test image is tested: restored to a card, then the recipe run on it twice (#27).
+
 ## 0.1.1
 
 - A public help page for `faya.spot` (`site/`, `docs/help-page.md`, #14), in English and French: people who open it
