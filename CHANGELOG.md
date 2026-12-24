@@ -26,6 +26,8 @@
   (`design.md`), how we test (`testing.md`), and where the content comes from (`content.md`).
 - The website moved to **faya.games** (it was faya.togetherings.org, which still leads there), so links to it changed.
 - A licence for the recipe: MIT. The README says what it covers.
+- Kolibri's tile on the home page shows Kolibri's new logo, copied from the Kolibri on the box, so it matches what people
+  see when they open it (#13). Internet-in-a-Box's tile has the older one.
 
 ## 0.1.0
 
