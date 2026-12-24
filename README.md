@@ -87,6 +87,11 @@ Done:
   which `local_vars.example.yml` has IIAB install (`calibreweb_repo_url`); the fork can also sign people in
   with Kolibri or another OpenID Connect provider. Turning the step off keeps the library. Its title is
   "Calibre Videos" (`FAYA_CALIBRE_WEB_VIDEOS_TITLE`).
+- `82-bentopdf.sh` ([plans#66](https://github.com/togetherings-org/plans/issues/66)): PDF tools at `/bentopdf/`
+  (combine, split, fill in, sign, convert, and more), from a pinned release of our offline
+  [BentoPDF build](https://github.com/togetherings-org/bentopdf-offline) (`FAYA_BENTOPDF_VERSION`, checked against
+  the release's checksums). They work in each visitor's own browser, so PDFs never leave the device. It takes about
+  400 MB. A build that isn't released yet can be tried from a file on the box (`FAYA_BENTOPDF_FROM`).
 - `71-kolibri-passwords.sh` ([plans#25](https://github.com/togetherings-org/plans/issues/25)): learners need
   their password to sign in to Kolibri. IIAB's setup lets them in with only a username, even when they have a
   password, and that would open their files and email too. They can also change their own password. The step sets
@@ -122,7 +127,7 @@ Done:
     (`/library/www/html/home/menu.json`), so the Admin Console's menu editor still decides what it shows.
   - The starting groups (`files/home-groups.json`): Learn, Library, Explore (where IIAB puts new apps),
     Collaborate, and Administration, as IIAB's own "tabs" in its menu, with plainer tile titles and tiles
-    for Videos, Games, Chat, Email, AWStats, and Munin. They're written once; once the menu or a tile is changed
+    for Videos, Games, PDF tools, Chat, Email, AWStats, and Munin. They're written once; once the menu or a tile is changed
     since, the step leaves it alone. `sudo ./install.sh --reset-home-groups` writes them again, keeping a copy
     of the menu in `/var/lib/faya-spot/home-page/`. IIAB adds an app it doesn't see in its first group to
     that group again, even when it's in another; the step takes those copies out.

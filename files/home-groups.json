@@ -39,6 +39,7 @@
     "nextcloud": 4,
     "faya_spot_chat": 4,
     "faya_spot_email": 4,
+    "faya_spot_pdf_tools": 4,
     "mediawiki": 4,
     "map_admin": 5,
     "faya_spot_awstats": 5,
@@ -68,6 +69,7 @@
     "nextcloud",
     "faya_spot_chat",
     "faya_spot_email",
+    "faya_spot_pdf_tools",
     "mediawiki",
     "map_admin",
     "faya_spot_awstats",
@@ -150,6 +152,13 @@
       "logo_url": "faya-spot-games.svg",
       "title": "Games",
       "description": "Learning games from Faya"
+    },
+    "faya_spot_pdf_tools": {
+      "needs": "pdf-tools",
+      "start_url": "bentopdf/",
+      "logo_url": "faya-spot-pdf-tools.svg",
+      "title": "PDF tools",
+      "description": "Combine, split, fill in, and sign PDF files (BentoPDF)"
     },
     "faya_spot_chat": {
       "needs": "chat",
