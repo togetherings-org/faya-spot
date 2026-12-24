@@ -14,7 +14,7 @@ jobs:
     name: Shell scripts
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Check syntax
         run: find . -name '*.sh' -not -path './.git/*' -print0 | xargs -0 -n1 bash -n
       - name: ShellCheck
@@ -24,7 +24,7 @@ jobs:
     name: YAML files
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Install yamllint
         run: pip install --quiet yamllint
       - name: yamllint
@@ -35,7 +35,7 @@ jobs:
     name: Help page
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Check the page
         run: python3 tests/help-page.py
 
@@ -45,7 +45,7 @@ jobs:
     name: Recipe in test mode
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Install dnsmasq and dig
         run: |
           sudo apt-get update -qq
