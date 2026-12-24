@@ -1,0 +1,60 @@
+# Once a day: when the Edugame Hub, Kolibri's dark theme, or our BentoPDF build has a new release, open a pull request
+# that updates the recipe to it (tools/new-releases.py). To check right away: Actions > New releases > Run workflow.
+#
+# It needs "Allow GitHub Actions to create and approve pull requests" in Settings > Actions > General. The checks on
+# its pull request wait for someone to select "Approve workflows to run", as GitHub asks for ones a workflow opens.
+# GitHub pauses scheduled workflows in a public repository after 60 days with no activity; the Actions page says so.
+name: New releases
+
+on:
+  schedule:
+    - cron: "17 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: new-releases
+
+jobs:
+  update:
+    name: Update the recipe
+    if: github.repository == 'togetherings-org/faya-spot'
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      BRANCH: new-releases
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Look for new releases
+        run: python3 tools/new-releases.py --summary "$RUNNER_TEMP/summary.md"
+      - name: Open or update the pull request
+        run: |
+          if git diff --quiet; then exit 0; fi
+          title="Update what the recipe installs to the newest releases"
+          last="$(gh pr list --head "$BRANCH" --base main --state all --limit 1 --json number,state --jq '.[0] | "\(.state) \(.number)"')"
+          # Closed by hand: leave it closed until there's a newer release.
+          versions() { grep -E '^[+]#FAYA_[A-Z_]+_VERSION=' | sort; }
+          if [[ $last == CLOSED* && "$(git diff | versions)" == "$(gh pr diff "${last#* }" | versions)" ]]; then
+            echo "Pull request ${last#* } had these and was closed."
+            exit 0
+          fi
+          # The same change as in the open one: leave its branch alone, so its checks stay.
+          patch() { git patch-id --stable | cut -d' ' -f1; }
+          if git fetch -q origin "$BRANCH" 2>/dev/null && [[ "$(git diff | patch)" == "$(git diff origin/main...FETCH_HEAD | patch)" ]]; then
+            echo "The branch already has this change."
+          else
+            git switch -q -c "$BRANCH"
+            git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qam "$title"
+            git push -q --force origin "$BRANCH"
+          fi
+          if [[ $last == OPEN* ]]; then
+            gh pr edit "${last#* }" --body-file "$RUNNER_TEMP/summary.md"
+          else
+            gh pr create --head "$BRANCH" --base main --title "$title" --body-file "$RUNNER_TEMP/summary.md"
+          fi

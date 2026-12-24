@@ -3,11 +3,14 @@
 ## 0.1.2
 
 - A dark theme for Kolibri (`73-kolibri-dark-theme.sh`, #33): a Theme page in its side menu, with Auto, Light, and Dark,
-  kept with each person's account.
+  kept with each person's account, and tidier channel cards, which people can turn off there. It installs the theme's
+  0.1.2.
 - The Edugame Hub 0.3.1, up from 0.3.0.
 - Updating the Edugame Hub also updates its games when they changed but kept their version. Before, a box kept the old
   ones (#27).
 - The new test image is tested: restored to a card, then the recipe run on it twice (#27).
+- When the Edugame Hub, Kolibri's dark theme, or our BentoPDF build has a new release, a workflow opens a pull request
+  that updates the recipe to it (`tools/new-releases.py`, `docs/design.md`).
 
 ## 0.1.1
 

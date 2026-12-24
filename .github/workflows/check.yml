@@ -39,6 +39,15 @@ jobs:
       - name: Check the page
         run: python3 tests/help-page.py
 
+  # The script behind the New releases workflow, with made-up releases.
+  new-releases:
+    name: New releases script
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check the script
+        run: python3 tests/new-releases.py
+
   # Runs install.sh twice in test mode (FAYA_ROOT): the second run must change nothing. Then
   # checks what each step wrote, with a real dnsmasq answering on a spare port.
   recipe:
@@ -810,7 +819,7 @@ jobs:
   checks-passed:
     name: Checks passed
     if: always()
-    needs: [shell, yaml, help-page, recipe]
+    needs: [shell, yaml, help-page, new-releases, recipe]
     runs-on: ubuntu-latest
     steps:
       - name: Every check passed
