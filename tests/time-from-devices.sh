@@ -155,6 +155,8 @@ echo "A restart of the helper carries on where it was."
 start restart
 send 10.10.10.2 60
 send 10.10.10.3 60
+# The helper answers a device before it saves, so wait for that: stopped in between, it has nothing to carry on.
+for _ in $(seq 50); do grep -q '"phase": "checking"' "$state/state.json" && break; sleep 0.1; done
 kill "$pid"; wait "$pid" 2>/dev/null || true; pid=""
 env FAYA_TIME_DRY_RUN=1 FAYA_TIME_STATE_DIR="$state" FAYA_TIME_SYNCED_FILE="$state/synced" \
     FAYA_TIME_RTC_FILE="$state/rtc" FAYA_TIME_LISTEN=127.0.0.1:8929 python3 "$helper" >> "$state/log" 2>&1 &
