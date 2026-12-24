@@ -26,8 +26,11 @@
   (`design.md`), how we test (`testing.md`), and where the content comes from (`content.md`).
 - The website moved to **faya.games** (it was faya.togetherings.org, which still leads there), so links to it changed.
 - A licence for the recipe: MIT. The README says what it covers.
-- Kolibri's tile on the home page shows Kolibri's new logo, copied from the Kolibri on the box, so it matches what people
-  see when they open it (#13). Internet-in-a-Box's tile has the older one.
+- New pictures on the home page (#13). Apps known by their names have their own, current logos: Kolibri, Moodle, Sugarizer,
+  Wikipedia, and Wiktionary. The rest have ours: Books, Videos, Files, Chat, Maps, USB stick, and Admin Console (which had
+  the Windows logo). Games has the Edugame logo. Our icons fill their square, with no white border.
+- The home page's USB stick tile shows only while a stick is plugged in, first in Collaborate. An admin can keep it there
+  all the time (`FAYA_HOME_PAGE_USB_ALWAYS=yes`). `docs/usb-sticks.md` says how teachers use one.
 
 ## 0.1.0
 

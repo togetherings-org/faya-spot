@@ -12,8 +12,8 @@ leaves it alone. "reset" writes the layout again anyway, keeping a copy of menu.
 "remove" puts back the files as they were before, where nobody has changed them since.
 Kiwix sites added to the box since get a place too, by their kind, while the menu is still ours.
 HAVE lists what's installed for the new tiles ("videos games chat awstats munin").
-Kolibri's tile gets the logo that comes with the Kolibri on the box, in place of IIAB's older one, so it matches
-Kolibri's own pages. We keep no copy of it here: it's a trademark of Learning Equality.
+Kolibri's and Sugarizer's pictures come from the apps on the box, so they match the apps, and we keep no copies here
+(files/home-icons/README.md says whose each picture is).
 Exits 0 when it changed something, 3 when it didn't.
 """
 import hashlib
@@ -33,7 +33,6 @@ defs_dir = www + "/js-menu/menu-files/menu-defs"
 images_dir = www + "/js-menu/menu-files/images"
 state_dir = root + "/var/lib/faya-spot/home-page"
 state_path = state_dir + "/state.json"
-KOLIBRI_LOGO = "kolibri/plugins/default_theme/static/assets/default_theme/kolibri-logo-192.png"
 changed = False
 
 
@@ -103,14 +102,33 @@ def put_picture(source, name, icons):
     return True
 
 
-def kolibri_logo():
-    """The logo in the Kolibri that's installed on the box, or None."""
-    folders = [p for p in sys.path if p.endswith("-packages")]
-    for folder in folders + ["/usr/lib/python3/dist-packages"]:
-        path = "%s%s/%s" % (root, folder, KOLIBRI_LOGO)
+def app_picture(place):
+    """A picture that comes with an app on the box: a full address, or a file in a Python package. None if it's not there."""
+    if place.startswith("/"):
+        paths = [root + place]
+    else:
+        folders = [p for p in sys.path if p.endswith("-packages")] + ["/usr/lib/python3/dist-packages"]
+        paths = ["%s%s/%s" % (root, folder, place) for folder in folders]
+    for path in paths:
         if os.path.isfile(path) and os.path.getsize(path):
             return path
     return None
+
+
+def with_picture(tile, icons):
+    """The tile's words, and its picture if the box has it. Without one, the tile keeps IIAB's."""
+    tile = dict(tile)
+    logo, place = tile.pop("logo_url", None), tile.pop("logo_from", None)
+    if not logo:
+        return tile
+    there = os.path.exists(images_dir + "/" + logo)
+    if place:
+        # If an update of the app moves its picture, our last copy of it stays.
+        source = app_picture(place)
+        there = put_picture(source, logo, icons) if source else there and logo in icons
+    elif logo.startswith("faya-spot-"):
+        there = put_picture(icons_dir + "/" + logo, logo, icons)
+    return dict(tile, logo_url=logo) if there else tile
 
 
 def new_sites(menu, lang):
@@ -196,11 +214,6 @@ def apply(reset):
     # Existing tiles: a new title and description (and Nextcloud's address), on top of IIAB's own;
     # Kiwix's sites by the start of their zim_name.
     tiles = dict(layout["tiles"])
-    # Without Kolibri's own logo there (a future Kolibri may move it), our last copy of it stays, or else IIAB's.
-    logo, source = "faya-spot-kolibri.png", kolibri_logo()
-    if os.path.exists("%s/%s-kolibri.json" % (defs_dir, lang)) and (
-            put_picture(source, logo, icons) if source else logo in icons and os.path.exists(images_dir + "/" + logo)):
-        tiles["kolibri"] = dict(tiles["kolibri"], logo_url=logo)
     in_menu = [menu.get(k) or [] for _, k in sorted((int(k.rsplit("_", 1)[1]), k) for k in lists)]
     for some in in_menu + [added]:
         for item in some:
@@ -225,7 +238,7 @@ def apply(reset):
             os.makedirs(originals, exist_ok=True)
             shutil.copyfile(path, backup)
         data = json.loads(read(backup))
-        data.update(tile)
+        data.update(with_picture(tile, icons))
         # As the Admin Console marks a tile it changed, so IIAB's updates of its tiles keep ours.
         data.update({"edit_status": "local_change", "change_ref": "faya-spot", "upload_flag": False,
                      "download_flag": False})

@@ -20,6 +20,12 @@
       return promise.then(null, function () { return fallback; });
     }
 
+    // Is a USB stick plugged in? The box lists its sticks at /faya-spot/usb/ (steps/89-home-page.sh). null when it
+    // doesn't, since an admin wants the tile there all the time (FAYA_HOME_PAGE_USB_ALWAYS).
+    function usb() {
+      return maybe(getJSON("/faya-spot/usb/").then(function (list) { return Array.isArray(list) ? list.length > 0 : null; }), null);
+    }
+
     // A tile's address, as IIAB's calc*Link and calcItemHtml work it out. null: no link.
     function address(def, config, zims) {
       var host = window.location.protocol + "//" + window.location.hostname;
@@ -61,13 +67,15 @@
     }
 
     // Promise of { name, groups: [{ id, name, closed, tiles: [{ name, title, description, lang, href,
-    // logo }] }], grouped (false when the menu has no groups), langs (the tiles' languages) }.
+    // logo }] }], grouped (false when the menu has no groups), langs (the tiles' languages), usb }.
+    // The USB stick's tile is left out while no stick is plugged in.
     function load(fresh) {
       if (cache && !fresh) return cache;
       cache = Promise.all([
         getJSON("/home/menu.json"),
         maybe(getJSON("/js-menu/config.json"), {}),
-        maybe(getJSON("/common/assets/zim_version_idx.json"), {})
+        maybe(getJSON("/common/assets/zim_version_idx.json"), {}),
+        usb()
       ]).then(function (got) {
         var menu = got[0], config = got[1], zims = got[2];
         var names = Array.isArray(menu.tab_names) ? menu.tab_names : [];
@@ -99,6 +107,7 @@
             var tiles = [];
             (menu["menu_items_" + n] || []).forEach(function (item) {
               var def = defs[item];
+              if (got[3] === false && /-usb$/.test(item)) return;
               if (!def || seen[item] || (n === 1 && grouped && elsewhere[item])) return;
               seen[item] = true;
               var lang = def.lang || item.split("-")[0];
@@ -110,7 +119,7 @@
             });
             return { number: n, id: slug(name), name: name, closed: closed.indexOf(n) >= 0, tiles: tiles };
           });
-          return { groups: groups, grouped: grouped, langs: langs, menu: menu, config: config };
+          return { groups: groups, grouped: grouped, langs: langs, menu: menu, config: config, usb: got[3] };
         });
       });
       cache.then(null, function () { cache = null; });
@@ -180,5 +189,5 @@
       return langNames.then(function (names) { return names[code] || code; });
     }
 
-    return { load: load, current: current, settings: settings, langName: langName };
+    return { load: load, usb: usb, current: current, settings: settings, langName: langName };
   })();

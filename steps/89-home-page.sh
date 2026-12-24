@@ -9,8 +9,8 @@
 # - The starting groups, written into that menu once, the first time (files/home-groups.json, by
 #   files/home-groups.py): Learn, Library, Explore, Collaborate, and Administration, as IIAB's own
 #   "tabs", with plainer titles for some apps' tiles (Lessons (Kolibri), Books, Files...) and tiles
-#   for apps IIAB has none for (Videos, Games, Chat, AWStats, and Munin). Kolibri's tile shows the logo
-#   that comes with the Kolibri on the box, copied from there on each run. Set once, then the admin's:
+#   for apps IIAB has none for (Videos, Games, Chat, AWStats, and Munin). The tiles' pictures are
+#   ours, each app's own, or IIAB's (files/home-icons/README.md). Set once, then the admin's:
 #   the step keeps a fingerprint of what it wrote (/var/lib/faya-spot/home-page/), and once the
 #   menu or a tile is changed since (in the Admin Console, or by IIAB adding an app), it leaves it
 #   alone. While it's still ours, Kiwix sites added to the box since are put in Library on the next run.
@@ -97,6 +97,19 @@ for key, value in (("NAME", html.escape(sys.argv[2])), ("LOGO", sys.argv[3]), ("
     text = text.replace("{{" + key + "}}", value)
 sys.stdout.write(text)
 ' "$here/files/home-page.html" "$hp_name" "/faya-spot/home-page/logo.$hp_logo_ext?v=$hp_logo_version" "$hp_version"); then hp_changed=1; fi
+    # The USB stick's tile shows only while a stick is plugged in: IIAB links each stick in local_content while it's
+    # there, and the page asks for the list. Without this address, the page always shows the tile.
+    hp_usb="
+# The USB sticks plugged in now, for the home page (empty: none).
+location = /faya-spot/usb/ {
+    alias /library/www/html/local_content/;
+    index faya-spot-none;
+    autoindex on;
+    autoindex_format json;
+    add_header Cache-Control no-store;
+    access_log off;
+}"
+    if [[ ${FAYA_HOME_PAGE_USB_ALWAYS:-no} == yes ]]; then hp_usb=""; fi
     if put_file "$hp_nginx" 644 <<EOF
 # faya-spot (github.com/togetherings-org/faya-spot): written by install.sh, don't edit.
 # The home page (#13): ours at /home/, in place of IIAB's (which stays on disk).
@@ -114,7 +127,7 @@ location ^~ /faya-spot/home-page/ {
         default_type text/html;
         expires -1;
     }
-}
+}$hp_usb
 EOF
     then hp_changed=1; fi
     if [[ $hp_changed -eq 1 ]]; then
