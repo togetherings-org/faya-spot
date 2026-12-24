@@ -447,10 +447,34 @@ jobs:
           test "$(menu 'm["tab_names"]')" = '["Explore", "Learn", "Library", "Collaborate", "Administration"]'
           test "$(menu 'm["tab_order"]')" = '[2, 3, 1, 4, 5]'
           test "$(menu 'm["menu_items_2"]')" = '["en-kolibri"]'
-          test "$(menu 'm["menu_items_3"]')" = '["en-calibreweb", "en-faya_spot_videos", "en-usb"]'
+          test "$(menu 'm["menu_items_3"]')" = '["en-calibreweb", "en-faya_spot_videos"]'
+          test "$(menu 'm["menu_items_4"][0]')" = '"en-usb"'
           test "$(menu 'm["menu_items_5"]')" = '["en-map_admin"]'
+          # Our pictures, and none that the box doesn't have.
+          for picture in "$www"/js-menu/menu-files/images/faya-spot-*; do cmp "$picture" "files/home-icons/$(basename "$picture")"; done
+          grep -q '"logo_url": "faya-spot-files.svg"' "$www/js-menu/menu-files/menu-defs/en-nextcloud.json"
+          test -f "$www/js-menu/menu-files/images/faya-spot-files.svg"
           # Videos (this step's own tile) is there, as Calibre-Web for videos is.
           test -f "$www/js-menu/menu-files/images/faya-spot-videos.svg"
+          # No Kolibri here yet, so its tile keeps IIAB's picture. With one, the tile has Kolibri's own logo, and a
+          # newer logo follows.
+          kolibri_tile="$www/js-menu/menu-files/menu-defs/en-kolibri.json"
+          kolibri_picture="$www/js-menu/menu-files/images/faya-spot-kolibri.png"
+          grep -q '"logo_url": "kolibri.png"' "$kolibri_tile"
+          kolibri_logo="$FAYA_ROOT/usr/lib/python3/dist-packages/kolibri/plugins/default_theme/static/assets/default_theme/kolibri-logo-192.png"
+          mkdir -p "$(dirname "$kolibri_logo")"
+          printf '\211PNG\377one' > "$kolibri_logo" # not text, as a real picture isn't
+          ./install.sh
+          grep -q '"logo_url": "faya-spot-kolibri.png"' "$kolibri_tile"
+          cmp "$kolibri_logo" "$kolibri_picture"
+          ./install.sh | grep -q "Nothing to change"
+          printf '\211PNG\377two' > "$kolibri_logo"
+          ./install.sh
+          cmp "$kolibri_logo" "$kolibri_picture"
+          # If a future Kolibri moves its logo, the last one stays.
+          rm -r "$FAYA_ROOT/usr/lib/python3/dist-packages/kolibri"
+          ./install.sh | grep -q "Nothing to change"
+          test -f "$kolibri_picture"
           # The samples and Credits (in the page's footer) are left out; the tiles get their new titles.
           if grep -q "en-oob\\|en-credits" "$www/home/menu.json"; then exit 1; fi
           grep -q '"title": "Lessons (Kolibri)"' "$www/js-menu/menu-files/menu-defs/en-kolibri.json"
@@ -461,7 +485,7 @@ jobs:
           echo '{"test": {"file_name": "test"}, "wiktionary_en_english-only_nopic": {"file_name": "wiktionary_en_english-only_nopic_2026-11", "language": "en"}}' > "$www/common/assets/zim_version_idx.json"
           echo '<library><book id="1" path="content/wiktionary_en_english-only_nopic_2026-11.zim" title="Wiktionary (English)"/></library>' > "$FAYA_ROOT/library/zims/library.xml"
           ./install.sh
-          test "$(menu 'm["menu_items_3"]')" = '["en-wiktionary_en_english-only_nopic", "en-calibreweb", "en-faya_spot_videos", "en-usb"]'
+          test "$(menu 'm["menu_items_3"]')" = '["en-wiktionary_en_english-only_nopic", "en-calibreweb", "en-faya_spot_videos"]'
           grep -q '"title": "Dictionary"' "$www/js-menu/menu-files/menu-defs/en-wiktionary_en_english-only_nopic.json"
           ./install.sh | grep -q "Nothing to change"
           # IIAB adds again to its first group the apps it doesn't find there: those copies come out,
@@ -502,11 +526,25 @@ jobs:
           test "$(curl -s -o /dev/null -w '%{content_type}' -H 'Host: faya.spot' "http://127.0.0.1:8080/faya-spot/home-page/home-page.css")" = text/css
           test "$(curl -s -o /dev/null -w '%{http_code}' -H 'Host: faya.spot' "http://127.0.0.1:8080/faya-spot/home-page/home-page.js")" = 200
           sudo nginx -s stop -c "$PWD/web/nginx.conf"
+          # The USB sticks plugged in, as a list for the page: none, then one. Always showing the tile takes the list out.
+          usb_root=/tmp/faya-usb; mkdir -p "$usb_root/stick" /tmp/faya-usb-links
+          sed "s|/library/www/html/local_content/|/tmp/faya-usb-links/|" web/conf.d/home-page.conf > web/conf.d/home-page.new
+          mv web/conf.d/home-page.new web/conf.d/home-page.conf; chmod -R a+rX "$usb_root" /tmp/faya-usb-links
+          sudo nginx -c "$PWD/web/nginx.conf"
+          usb_list() { curl -s -H 'Host: faya.spot' http://127.0.0.1:8080/faya-spot/usb/ | python3 -c 'import json, sys; print([i["name"] for i in json.load(sys.stdin)])'; }
+          test "$(usb_list)" = "[]"
+          ln -s "$usb_root/stick" /tmp/faya-usb-links/USB0
+          test "$(usb_list)" = "['USB0']"
+          sudo nginx -s stop -c "$PWD/web/nginx.conf"
+          echo "FAYA_HOME_PAGE_USB_ALWAYS=yes" > "$FAYA_ROOT/etc/faya-spot/settings.conf"
+          ./install.sh
+          if grep -q "/faya-spot/usb/" "$FAYA_ROOT/etc/nginx/conf.d/faya-spot-home-page.conf"; then exit 1; fi
           # Turned off: IIAB's menu and tiles as they were, and our files gone.
           echo "FAYA_HOME_PAGE=no" > "$FAYA_ROOT/etc/faya-spot/settings.conf"
           ./install.sh
           cmp "$www/home/menu.json" tests/iiab/home/menu.json
           cmp "$www/js-menu/menu-files/menu-defs/en-kolibri.json" tests/iiab/home/menu-defs/en-kolibri.json
+          test ! -e "$kolibri_picture"
           test ! -e "$FAYA_ROOT/etc/nginx/conf.d/faya-spot-home-page.conf"
           test ! -e "$share"
           test ! -e "$FAYA_ROOT/var/lib/faya-spot/home-page"

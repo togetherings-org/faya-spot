@@ -13,6 +13,8 @@ leaves it alone. "reset" writes the layout again anyway, keeping a copy of menu.
 Kiwix sites added to the box since get a place too, by their kind, while the menu is still ours.
 HAVE lists what's installed for the new tiles ("videos games pdf-tools chat email awstats munin").
 Exits 0 when it changed something, 3 when it didn't.
+Kolibri's and Sugarizer's pictures come from the apps on the box, so they match the apps, and we keep no copies here
+(files/home-icons/README.md says whose each picture is).
 """
 import hashlib
 import json
@@ -40,6 +42,11 @@ def say(text):
 
 def sha(text):
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def sha_file(path):
+    with open(path, "rb") as f:
+        return hashlib.sha256(f.read()).hexdigest()
 
 
 def read(path):
@@ -77,6 +84,51 @@ def save_state(state):
     if not os.path.exists(state_path) or read(state_path) != text:
         with open(state_path, "w", encoding="utf-8") as f:
             f.write(text)
+
+
+def put_picture(source, name, icons):
+    """Copy a picture beside IIAB's tiles' pictures, unless someone changed the one there. True when it's there."""
+    path = images_dir + "/" + name
+    if os.path.exists(path) and (name not in icons or sha_file(path) != icons[name]):
+        return True  # someone else's, or changed since
+    if not os.path.exists(path) or sha_file(path) != sha_file(source):
+        global changed
+        os.makedirs(images_dir, exist_ok=True)
+        shutil.copyfile(source, path)
+        os.chmod(path, 0o644)
+        changed = True
+        say("picture %s" % name)
+    icons[name] = sha_file(path)
+    return True
+
+
+def app_picture(place):
+    """A picture that comes with an app on the box: a full address, or a file in a Python package. None if it's not there."""
+    if place.startswith("/"):
+        paths = [root + place]
+    else:
+        folders = [p for p in sys.path if p.endswith("-packages")] + ["/usr/lib/python3/dist-packages"]
+        paths = ["%s%s/%s" % (root, folder, place) for folder in folders]
+    for path in paths:
+        if os.path.isfile(path) and os.path.getsize(path):
+            return path
+    return None
+
+
+def with_picture(tile, icons):
+    """The tile's words, and its picture if the box has it. Without one, the tile keeps IIAB's."""
+    tile = dict(tile)
+    logo, place = tile.pop("logo_url", None), tile.pop("logo_from", None)
+    if not logo:
+        return tile
+    there = os.path.exists(images_dir + "/" + logo)
+    if place:
+        # If an update of the app moves its picture, our last copy of it stays.
+        source = app_picture(place)
+        there = put_picture(source, logo, icons) if source else there and logo in icons
+    elif logo.startswith("faya-spot-"):
+        there = put_picture(icons_dir + "/" + logo, logo, icons)
+    return dict(tile, logo_url=logo) if there else tile
 
 
 def new_sites(menu, lang):
@@ -186,7 +238,7 @@ def apply(reset):
             os.makedirs(originals, exist_ok=True)
             shutil.copyfile(path, backup)
         data = json.loads(read(backup))
-        data.update(tile)
+        data.update(with_picture(tile, icons))
         # As the Admin Console marks a tile it changed, so IIAB's updates of its tiles keep ours.
         data.update({"edit_status": "local_change", "change_ref": "faya-spot", "upload_flag": False,
                      "download_flag": False})
@@ -221,15 +273,7 @@ def apply(reset):
             write(path, text)
             say("tile %s: %s" % (name, tile["title"]))
         defs[name] = {"sha": sha(text), "created": True}
-        icon_path = images_dir + "/" + logo
-        icon_text = read(icons_dir + "/" + logo)
-        if os.path.exists(icon_path):
-            if logo not in icons or sha(read(icon_path)) != icons[logo]:
-                continue
-            if read(icon_path) == icon_text:
-                continue
-        write(icon_path, icon_text)
-        icons[logo] = sha(icon_text)
+        put_picture(icons_dir + "/" + logo, logo, icons)
 
     # The menu itself.
     if first and not os.path.exists(state_dir + "/original-menu.json"):
@@ -339,7 +383,7 @@ def remove():
                 say("tile %s: put back as it was" % name)
     for logo, digest in state.get("icons", {}).items():
         path = images_dir + "/" + logo
-        if os.path.exists(path) and sha(read(path)) == digest:
+        if os.path.exists(path) and sha_file(path) == digest:
             os.remove(path)
             changed = True
     shutil.rmtree(state_dir, ignore_errors=True)

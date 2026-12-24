@@ -19,6 +19,7 @@
 #   expects the box's admin to change, and the step only changes it while nobody else has.
 # Turning it off puts back IIAB's page, and IIAB's menu and tiles as they were where nobody has
 # changed them since.
+# files/home-icons/README.md says whose each tile's picture is, and where it comes from.
 # This step runs last, so the apps the other steps add have their tiles.
 # shellcheck shell=bash disable=SC2154 # $here is install.sh's folder
 
@@ -97,6 +98,19 @@ for key, value in (("NAME", html.escape(sys.argv[2])), ("LOGO", sys.argv[3]), ("
     text = text.replace("{{" + key + "}}", value)
 sys.stdout.write(text)
 ' "$here/files/home-page.html" "$hp_name" "/faya-spot/home-page/logo.$hp_logo_ext?v=$hp_logo_version" "$hp_version"); then hp_changed=1; fi
+    # The USB stick's tile shows only while a stick is plugged in: IIAB links each stick in local_content while it's
+    # there, and the page asks for the list. Without this address, the page always shows the tile.
+    hp_usb="
+# The USB sticks plugged in now, for the home page (empty: none).
+location = /faya-spot/usb/ {
+    alias /library/www/html/local_content/;
+    index faya-spot-none;
+    autoindex on;
+    autoindex_format json;
+    add_header Cache-Control no-store;
+    access_log off;
+}"
+    if [[ ${FAYA_HOME_PAGE_USB_ALWAYS:-no} == yes ]]; then hp_usb=""; fi
     if put_file "$hp_nginx" 644 <<EOF
 # faya-spot (github.com/togetherings-org/faya-spot): written by install.sh, don't edit.
 # The home page (#13): ours at /home/, in place of IIAB's (which stays on disk).
@@ -114,7 +128,7 @@ location ^~ /faya-spot/home-page/ {
         default_type text/html;
         expires -1;
     }
-}
+}$hp_usb
 EOF
     then hp_changed=1; fi
     if [[ $hp_changed -eq 1 ]]; then

@@ -1,5 +1,5 @@
 {
-  "about": "The home page's starting groups (#13), written into IIAB's menu.json by steps/86-home-page.sh. Groups use IIAB's own menu.json keys (tab_names, menu_items_1, menu_items_2, ...); tab_order and tab_start_closed are ours. Tiles are named without their language (kolibri for en-kolibri). zim_tiles names Kiwix sites by the start of their zim_name.",
+  "about": "The home page's starting groups (#13), written into IIAB's menu.json by steps/86-home-page.sh. Groups use IIAB's own menu.json keys (tab_names, menu_items_1, menu_items_2, ...); tab_order and tab_start_closed are ours. Tiles are named without their language (kolibri for en-kolibri). zim_tiles names Kiwix sites by the start of their zim_name. A tile's logo_url is one of ours (files/home-icons, faya-spot-...), or one of IIAB's, used only where the box has it. With logo_from, the picture comes from the app on the box: a file in a Python package, or a full address.",
   "tab_names": [
     "Explore",
     "Learn",
@@ -31,7 +31,7 @@
     "jupyterhub": 2,
     "calibreweb": 3,
     "faya_spot_videos": 3,
-    "usb": 3,
+    "usb": 4,
     "internetarchive": 3,
     "faya_spot_games": 1,
     "osm_viewer_v2": 1,
@@ -61,11 +61,11 @@
     "@zim",
     "calibreweb",
     "faya_spot_videos",
-    "usb",
     "internetarchive",
     "faya_spot_games",
     "osm_viewer_v2",
     "wordpress",
+    "usb",
     "nextcloud",
     "faya_spot_chat",
     "faya_spot_email",
@@ -78,15 +78,20 @@
   "tiles": {
     "kolibri": {
       "title": "Lessons (Kolibri)",
-      "description": "Lessons, exercises, and videos by subject, with your progress"
+      "description": "Lessons, exercises, and videos by subject, with your progress",
+      "logo_url": "faya-spot-kolibri.png",
+      "logo_from": "kolibri/plugins/default_theme/static/assets/default_theme/kolibri-logo-192.png"
     },
     "moodle": {
       "title": "Courses (Moodle)",
-      "description": "Your teachers' courses, quizzes, and assignments"
+      "description": "Your teachers' courses, quizzes, and assignments",
+      "logo_url": "faya-spot-moodle.png"
     },
     "sugarizer": {
       "title": "Activities (Sugarizer)",
-      "description": "Learning activities for young children"
+      "description": "Learning activities for young children",
+      "logo_url": "faya-spot-sugarizer.png",
+      "logo_from": "/opt/iiab/sugarizer/icon.png"
     },
     "jupyterhub": {
       "title": "Coding (JupyterHub)",
@@ -94,11 +99,13 @@
     },
     "calibreweb": {
       "title": "Books",
-      "description": "Storybooks, textbooks, and more to read"
+      "description": "Storybooks, textbooks, and more to read",
+      "logo_url": "faya-spot-books.svg"
     },
     "usb": {
       "title": "USB stick",
-      "description": "Whatever a teacher has plugged in"
+      "description": "Open files on the attached USB stick, or save yours to it",
+      "logo_url": "faya-spot-usb.svg"
     },
     "internetarchive": {
       "title": "Internet Archive",
@@ -106,12 +113,14 @@
     },
     "osm_viewer_v2": {
       "title": "Maps",
-      "description": "Maps of your area and the whole world, with satellite photos"
+      "description": "Maps of your area and the whole world, with satellite photos",
+      "logo_url": "faya-spot-maps.svg"
     },
     "nextcloud": {
       "title": "Files",
       "description": "Your files and shared folders (Nextcloud)",
-      "start_url": "nextcloud/apps/files/"
+      "start_url": "nextcloud/apps/files/",
+      "logo_url": "faya-spot-files.svg"
     },
     "mediawiki": {
       "title": "Wiki",
@@ -119,15 +128,18 @@
     },
     "map_admin": {
       "title": "Admin Console",
-      "description": "Set up the box, its apps, and its content"
+      "description": "Set up the box, its apps, and its content",
+      "logo_url": "faya-spot-admin.svg"
     }
   },
   "zim_tiles": {
     "wikipedia_en_for-schools": {
-      "title": "Wikipedia"
+      "title": "Wikipedia",
+      "logo_url": "220px-Wikipedia-logo-v2.svg.png"
     },
     "wikipedia_en_for_schools": {
-      "title": "Wikipedia"
+      "title": "Wikipedia",
+      "logo_url": "220px-Wikipedia-logo-v2.svg.png"
     },
     "wikipedia_en_medicine": {
       "title": "Medical encyclopedia",
@@ -135,7 +147,8 @@
     },
     "wiktionary_en": {
       "title": "Dictionary",
-      "description": "Words, what they mean, and how to say them (Wiktionary)"
+      "description": "Words, what they mean, and how to say them (Wiktionary)",
+      "logo_url": "220px-Wiktionary-logo.svg.png"
     }
   },
   "new_tiles": {
@@ -165,7 +178,7 @@
       "start_url": "nextcloud/apps/spreed/",
       "logo_url": "faya-spot-chat.svg",
       "title": "Chat",
-      "description": "Messages and calls with your class (Nextcloud Talk)"
+      "description": "Message with other people on this box (Nextcloud Talk)"
     },
     "faya_spot_email": {
       "needs": "email",

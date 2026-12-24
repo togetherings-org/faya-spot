@@ -131,6 +131,9 @@ Done:
     since, the step leaves it alone. `sudo ./install.sh --reset-home-groups` writes them again, keeping a copy
     of the menu in `/var/lib/faya-spot/home-page/`. IIAB adds an app it doesn't see in its first group to
     that group again, even when it's in another; the step takes those copies out.
+  - Whose each tile's picture is, and where it comes from: [`files/home-icons/README.md`](files/home-icons/README.md).
+  - The USB stick tile shows only while a stick is plugged in ([`docs/usb-sticks.md`](docs/usb-sticks.md)), or always with
+    `FAYA_HOME_PAGE_USB_ALWAYS=yes`.
   - Kiwix sites added to the box since go to Library on the next run, while the menu is still the recipe's.
   - Turned off, IIAB's page, menu, and tiles come back as they were, where nobody changed them since.
 - `86-nextcloud-starter-files.sh` (#16): new Nextcloud accounts start empty, instead of each getting its own

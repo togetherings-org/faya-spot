@@ -46,10 +46,11 @@
   }
 
   function plate(tile) {
-    var p = el("span", { class: "plate", "aria-hidden": "true" });
+    var ours = /\/faya-spot-[^\/]*\.svg$/.test(tile.logo);
+    var p = el("span", { class: ours ? "plate full" : "plate", "aria-hidden": "true" });
     if (tile.logo) {
       var img = el("img", { src: tile.logo, alt: "", loading: "lazy" });
-      img.addEventListener("error", function () { p.textContent = ""; p.appendChild(el("span", { class: "letter", text: letter(tile.title) })); });
+      img.addEventListener("error", function () { p.className = "plate"; p.textContent = ""; p.appendChild(el("span", { class: "letter", text: letter(tile.title) })); });
       p.appendChild(img);
     } else {
       p.appendChild(el("span", { class: "letter", text: letter(tile.title) }));
@@ -98,6 +99,23 @@
   function setOpen(section, open) {
     section.classList.toggle("closed", !open);
     section.querySelector("h2 button").setAttribute("aria-expanded", open ? "true" : "false");
+  }
+
+  // The USB stick's tile comes and goes with the stick, on pages that are already open too.
+  function checkUsb() {
+    if (!data || data.usb === null || document.hidden) return;
+    FayaTiles.usb().then(function (here) {
+      if (here === null || here === data.usb) return;
+      return FayaTiles.load(true).then(function (got) {
+        var focused = document.activeElement && document.activeElement.getAttribute("href");
+        data = got;
+        drawGroups();
+        if (!focused) return;
+        document.querySelectorAll("#groups a.tile").forEach(function (a) {
+          if (a.getAttribute("href") === focused) a.focus({ preventScroll: true });
+        });
+      });
+    }).then(null, function () { /* the box isn't answering: the next check may */ });
   }
 
   // /home/#library: that group, opened.
@@ -399,6 +417,9 @@
       document.querySelector(".search input").value = query;
       if (query) search(query.trim());
       sendTime(menu);
+      window.setInterval(checkUsb, 60000);
+      document.addEventListener("visibilitychange", checkUsb);
+      window.addEventListener("pageshow", function (event) { if (event.persisted) checkUsb(); });
     }, function () {
       document.getElementById("groups").textContent = "The list of apps couldn't be loaded. Please reload the page.";
     });
