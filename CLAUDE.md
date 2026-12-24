@@ -6,6 +6,8 @@
 - **Issue #18 ("Faya Spot: current progress", label `status`) has only the version, what's next, and what's done,** in
   under 2,000 characters. Anything still to do gets its own issue, and reference goes in `docs/`
   (togetherings-org/plans' README, "Current progress").
+- **New issues** get the labels in togetherings-org/plans' README: `planned` or `idea`, `from-owner` or `from-claude`,
+  and a kind when one fits (`bug`, `accessibility`, `translation`, `documentation`, `help wanted`).
 - **Never edit IIAB's own files:** nothing under `/opt/iiab`, none of IIAB's nginx, systemd, or dnsmasq
   files, and none of the files its roles write. Add files of our own beside them instead (our own nginx
   section, our own unit, our own folders such as `/library/calibre-web-videos/`). The one exception is
