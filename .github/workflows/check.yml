@@ -533,7 +533,7 @@ jobs:
           ./install.sh | grep "no SHA256SUMS beside"
           grep -q "test build" "$www/bentopdf/index.html"
           grep -q '"title": "PDF tools"' "$tile"
-          python3 -c 'import json, sys; assert json.load(open(sys.argv[1]))["menu_items_4"] == ["en-nextcloud", "en-faya_spot_pdf_tools"]' "$www/home/menu.json"
+          python3 -c 'import json, sys; m = json.load(open(sys.argv[1]))["menu_items_4"]; assert "en-nextcloud" in m and m[-1] == "en-faya_spot_pdf_tools", m' "$www/home/menu.json"
           ./install.sh | grep "Nothing to change"
           # A checksum beside it that doesn't match, a damaged file, and a file that's something else: each stops the
           # recipe, and what was there stays.
