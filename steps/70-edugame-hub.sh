@@ -12,12 +12,12 @@
 # internet can be given the release's files in that folder first. Turning the step off removes
 # the plugin and our games; results stay in Kolibri's database.
 #
-# Settings: FAYA_EDUGAME_HUB_VERSION (a release, 0.3.0 if unset), and FAYA_WIKI_BLAZE_ZIM (the
+# Settings: FAYA_EDUGAME_HUB_VERSION (a release, 0.3.1 if unset), and FAYA_WIKI_BLAZE_ZIM (the
 # Wikipedia file; the newest wikipedia_en_for-schools*.zim in IIAB's ZIM folder if unset).
 # shellcheck shell=bash
 
 echo "The Edugame Hub in Kolibri:"
-hub_version="${FAYA_EDUGAME_HUB_VERSION:-0.3.0}"
+hub_version="${FAYA_EDUGAME_HUB_VERSION:-0.3.1}"
 hub_kolibri_home=/library/kolibri
 hub_games="$hub_kolibri_home/edugame_hub/games"
 hub_cache="/var/cache/faya-spot/edugame-hub-$hub_version"
@@ -45,7 +45,7 @@ elif ! systemctl cat kolibri.service >/dev/null 2>&1; then
     echo "  Kolibri isn't installed here: skipped"
 elif step_enabled EDUGAME_HUB; then
     if [[ ! $hub_version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-        echo "FAYA_EDUGAME_HUB_VERSION must be a release number like 0.3.0, not '$hub_version'." >&2
+        echo "FAYA_EDUGAME_HUB_VERSION must be a release number like 0.3.1, not '$hub_version'." >&2
         exit 1
     fi
     hub_changed=0
@@ -56,9 +56,12 @@ elif step_enabled EDUGAME_HUB; then
     hub_bundle="edugame-hub-kolibri-$hub_version.tar.gz"
     hub_files=()
     [[ "$(hub_installed)" == "$hub_version" ]] || hub_files+=("$hub_bundle")
-    while read -r game; do
-        [[ -f $hub_games/$(basename "$game") ]] || hub_files+=("$game")
-    done < <(sed -n 's|^[0-9a-f]\{64\}  \(games/org\.togetherings\.[a-z0-9-]*-[0-9.]*\.zip\)$|\1|p' "$hub_cache/SHA256SUMS")
+    # A game can change in a new release of the hub and keep its own version, and so its file name, so
+    # compare the files, not only their names.
+    while read -r sum game; do
+        installed="$hub_games/$(basename "$game")"
+        [[ -f $installed && "$(sha256sum < "$installed" | cut -d' ' -f1)" == "$sum" ]] || hub_files+=("$game")
+    done < <(sed -n 's|^\([0-9a-f]\{64\}\)  \(games/org\.togetherings\.[a-z0-9-]*-[0-9.]*\.zip\)$|\1 \2|p' "$hub_cache/SHA256SUMS")
     for file in "${hub_files[@]}"; do
         hub_get "$file"
     done
@@ -95,7 +98,7 @@ elif step_enabled EDUGAME_HUB; then
         [[ $file == games/* ]] || continue
         install -D -m 644 -o kolibri "$hub_cache/$file" "$hub_games/$(basename "$file")"
         rm -f "${hub_cache:?}/$file"
-        echo "  added $(basename "$file") to the games page"
+        echo "  put $(basename "$file") on the games page"
         FAYA_CHANGED=$((FAYA_CHANGED + 1))
         hub_changed=1
     done
