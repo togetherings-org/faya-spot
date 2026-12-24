@@ -9,8 +9,7 @@
 # - The starting groups, written into that menu once, the first time (files/home-groups.json, by
 #   files/home-groups.py): Learn, Library, Explore, Collaborate, and Administration, as IIAB's own
 #   "tabs", with plainer titles for some apps' tiles (Lessons (Kolibri), Books, Files...) and tiles
-#   for apps IIAB has none for (Videos, Games, Chat, AWStats, and Munin). The tiles' pictures are
-#   ours, each app's own, or IIAB's (files/home-icons/README.md). Set once, then the admin's:
+#   for apps IIAB has none for (Videos, Games, Chat, AWStats, and Munin). Set once, then the admin's:
 #   the step keeps a fingerprint of what it wrote (/var/lib/faya-spot/home-page/), and once the
 #   menu or a tile is changed since (in the Admin Console, or by IIAB adding an app), it leaves it
 #   alone. While it's still ours, Kiwix sites added to the box since are put in Library on the next run.
@@ -20,6 +19,7 @@
 #   expects the box's admin to change, and the step only changes it while nobody else has.
 # Turning it off puts back IIAB's page, and IIAB's menu and tiles as they were where nobody has
 # changed them since.
+# files/home-icons/README.md says whose each tile's picture is, and where it comes from.
 # This step runs last, so the apps the other steps add have their tiles.
 # shellcheck shell=bash disable=SC2154 # $here is install.sh's folder
 

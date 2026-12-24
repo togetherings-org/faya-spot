@@ -12,9 +12,9 @@ leaves it alone. "reset" writes the layout again anyway, keeping a copy of menu.
 "remove" puts back the files as they were before, where nobody has changed them since.
 Kiwix sites added to the box since get a place too, by their kind, while the menu is still ours.
 HAVE lists what's installed for the new tiles ("videos games chat awstats munin").
+Exits 0 when it changed something, 3 when it didn't.
 Kolibri's and Sugarizer's pictures come from the apps on the box, so they match the apps, and we keep no copies here
 (files/home-icons/README.md says whose each picture is).
-Exits 0 when it changed something, 3 when it didn't.
 """
 import hashlib
 import json
