@@ -102,7 +102,7 @@
     },
     "usb": {
       "title": "USB stick",
-      "description": "Open files on the teacher's USB stick, or save yours to it",
+      "description": "Open files on the attached USB stick, or save yours to it",
       "logo_url": "faya-spot-usb.svg"
     },
     "internetarchive": {
