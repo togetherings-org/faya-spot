@@ -2,6 +2,8 @@
 
 ## 0.1.2
 
+- A dark theme for Kolibri (`73-kolibri-dark-theme.sh`, #33): a Theme page in its side menu, with Auto, Light, and Dark,
+  kept with each person's account.
 - The Edugame Hub 0.3.1, up from 0.3.0.
 - Updating the Edugame Hub also updates its games when they changed but kept their version. Before, a box kept the old
   ones (#27).
