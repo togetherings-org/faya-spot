@@ -75,6 +75,10 @@ Done:
   bundle (`FAYA_EDUGAME_HUB_VERSION`, checked against the release's checksums), with the release's Server
   Games (Wiki BLAZE and Smoke Signals). Wiki BLAZE uses the Wikipedia for Schools file Kiwix already
   serves, unless an administrator chose another on the hub's Setup page. Skipped on boxes without Kolibri.
+- `73-kolibri-dark-theme.sh` (#33): a dark theme for Kolibri, from a pinned release of our plugin,
+  [kolibri-dark-theme](https://github.com/togetherings-org/kolibri-dark-theme) (`FAYA_KOLIBRI_DARK_THEME_VERSION`,
+  checked against the release's checksums). People choose Auto, Light, or Dark on the Theme page in Kolibri's side
+  menu, and Kolibri keeps it with their account. Skipped on boxes without Kolibri.
 - `75-calibre-web-books.sh` (#13): IIAB's Calibre-Web is titled "Calibre Books" (the logo text at the
   top of its pages) instead of "Internet in a Box", as a setting (`FAYA_CALIBRE_WEB_BOOKS_TITLE`). Turning it
   off puts back the title it had.
