@@ -169,7 +169,7 @@
       "start_url": "nextcloud/apps/spreed/",
       "logo_url": "faya-spot-chat.svg",
       "title": "Chat",
-      "description": "Messages with other people on this box (Nextcloud Talk)"
+      "description": "Message with other people on this box (Nextcloud Talk)"
     },
     "faya_spot_email": {
       "needs": "email",
