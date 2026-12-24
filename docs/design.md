@@ -22,6 +22,16 @@ Decided in December 2026 ([plans#25](https://github.com/togetherings-org/plans/i
 - **Guest access stays on,** for people who only want to look at the lessons.
 - **Not enforced by a plugin of ours:** with Kolibri's setting on, Kolibri itself would still accept just a username, so a check of ours could be bypassed.
 
+## New releases of what it installs
+
+The recipe installs one exact release of the Edugame Hub, Kolibri's dark theme, and our BentoPDF build, not whatever is newest, so every box on the same faya-spot has the same tested apps, and repairing a box never updates them by surprise.
+
+Once a day, the **New releases** workflow looks for newer ones. When there are some, it opens one pull request that updates the versions and the CHANGELOG, and keeps it up to date until it's merged. To check right away, use Actions > New releases > Run workflow. It's one workflow here, not one in each of their repositories, because those would each need a stored key that can write to this one.
+
+- **To add a resource,** add a line to `RESOURCES` in `tools/new-releases.py`.
+- **It needs a setting:** Settings > Actions > General > "Allow GitHub Actions to create and approve pull requests".
+- **Its checks wait for a person:** select "Approve workflows to run" in the pull request.
+
 ## Sharing it
 
 - **Versions** are GitHub Releases (a tag, with the files attached), so a box is set up from a known, tested version, not from whatever is newest on `main`. It isn't a package for GitHub Packages or PyPI: nothing installs scripts like these from a package registry.
