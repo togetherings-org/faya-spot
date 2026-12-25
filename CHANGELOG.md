@@ -11,6 +11,7 @@
 - The new test image is tested: restored to a card, then the recipe run on it twice (#27).
 - When the Edugame Hub, Kolibri's dark theme, or our BentoPDF build has a new release, a workflow opens a pull request
   that updates the recipe to it (`tools/new-releases.py`, `docs/design.md`).
+- Kolibri's dark theme 0.1.3, up from 0.1.2.
 
 ## 0.1.1
 
