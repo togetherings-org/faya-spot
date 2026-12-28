@@ -38,6 +38,8 @@ each release of the app, above all when these change:
   can turn both off in its manifest ([Android's page](https://developer.android.com/develop/ui/views/layout/webapps/managing-webview)). The policy
   can lose that part if ours does.
 
+**The contact** is `privacy@faya.games`, once in each language. If it changes, keep the old address working for a while.
+
 [Google Play's rules](https://support.google.com/googleplay/android-developer/answer/10144311) also ask for a way to contact us in the
 policy, the app's name, how long data is kept, and a link to the policy inside the app. Its address, `faya.spot/app/privacy/`, must keep
 working.
