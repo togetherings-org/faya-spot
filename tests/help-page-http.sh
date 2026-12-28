@@ -16,6 +16,13 @@ if grep -qi '^location: *https:' <<< "$http"; then
     echo "::error::http://$host goes to HTTPS. Turn off \"Enforce HTTPS\" in Settings > Pages now."
     bad=1
 fi
+# The app's pages, with and without the last slash (docs/app-page.md).
+for page in /app /app/ /app/privacy /app/privacy/; do
+    if grep -qi '^location: *https:' <<< "$(ask "http://$host$page" || true)"; then
+        echo "::error::http://$host$page goes to HTTPS."
+        bad=1
+    fi
+done
 # HTTPS may not answer until GitHub has made a certificate, which is fine.
 https="$(ask "https://$host/" 2> /dev/null || true)"
 if grep -qi '^strict-transport-security:' <<< "$http"$'\n'"$https"; then

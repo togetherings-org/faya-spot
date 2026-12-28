@@ -236,7 +236,8 @@ one is still there: delete the old one from `/library/zims/content/` and run `su
   people use a Faya Spot over its Wi-Fi.
 
 On the internet, away from a box, `faya.spot` is a public [help page](docs/help-page.md) that says how to get to the box. It
-must never force HTTPS, which browsers could remember and then not open the box.
+must never force HTTPS, which browsers could remember and then not open the box. [`faya.spot/app`](docs/app-page.md) is about the
+Android app.
 
 ## Testing
 

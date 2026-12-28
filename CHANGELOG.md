@@ -11,6 +11,8 @@
 - The new test image is tested: restored to a card, then the recipe run on it twice (#27).
 - When the Edugame Hub, Kolibri's dark theme, or our BentoPDF build has a new release, a workflow opens a pull request
   that updates the recipe to it (`tools/new-releases.py`, `docs/design.md`).
+- A public page about the Android app at `faya.spot/app`, and its privacy policy, in English and French (`site/app/`,
+  `docs/app-page.md`). The app can't be downloaded yet, and the page says so.
 
 ## 0.1.1
 
