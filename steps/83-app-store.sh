@@ -1,4 +1,4 @@
-# The app store for phones, at /apps/ (plans#27). Sourced by install.sh. Switch: FAYA_APP_STORE.
+# The app store for phones, at /app-store/ (plans#27). Sourced by install.sh. Switch: FAYA_APP_STORE.
 #
 # A page of Android apps, so phones can install them from the box with no internet, and a mirror of the F-Droid store
 # with only those apps, so the F-Droid app can update them from the box. This step installs a pinned release of our
@@ -14,11 +14,11 @@
 #   have to change together. .faya-spot/installed in the folder says what's there.
 # Turning the step off removes all of it. Apps people installed stay on their phones.
 #
-# Settings: FAYA_APP_STORE_VERSION (a release, 0.1.0 if unset), and FAYA_APP_STORE_FROM.
+# Settings: FAYA_APP_STORE_VERSION (a release, 0.2.0 if unset), and FAYA_APP_STORE_FROM.
 # shellcheck shell=bash disable=SC2154 # $here is install.sh's folder
 
 echo "App store for phones:"
-apps_version="${FAYA_APP_STORE_VERSION:-0.1.0}"
+apps_version="${FAYA_APP_STORE_VERSION:-0.2.0}"
 apps_from="${FAYA_APP_STORE_FROM:-}"
 apps_dir=/library/www/offline-app-store
 apps_new=/library/www/faya-spot-app-store-new
