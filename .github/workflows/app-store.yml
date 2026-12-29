@@ -1,5 +1,5 @@
 # The phone apps a Faya Spot offers (docs/app-store.md): downloads the apps in app-store/apps.json from F-Droid, and
-# checks them against F-Droid's signed list. On main, it publishes them as a release, apps-<version>, for the recipe to
+# checks them against F-Droid's signed list, which goes along whole, so a box can be a mirror of F-Droid. On main, it publishes them as a release, apps-<version>, for the recipe to
 # download. On any other branch, it only checks. It changes nothing in the apps, so it needs no key.
 name: App store
 
@@ -52,7 +52,7 @@ jobs:
           "$RUNNER_TEMP/venv/bin/pip" install --quiet fdroidserver==2.4.6
       - name: Download the apps from F-Droid
         run: |
-          "$RUNNER_TEMP/venv/bin/python" app-store/app-store.py fetch "$RUNNER_TEMP/store"
+          "$RUNNER_TEMP/venv/bin/python" -u app-store/app-store.py fetch "$RUNNER_TEMP/store"
           python3 app-store/app-store.py pack "$RUNNER_TEMP/store" "$RUNNER_TEMP/out"
           {
             echo "Android apps for a Faya Spot's Phone apps page (docs/app-store.md), copied unchanged from F-Droid. The recipe installs them."
@@ -63,10 +63,10 @@ jobs:
         run: |
           mkdir "$RUNNER_TEMP/box"
           python3 files/app-store.py unpack "$RUNNER_TEMP"/out/*.tar "$RUNNER_TEMP/box" test
-          ls -l "$RUNNER_TEMP/box/site"
+          (cd "$RUNNER_TEMP/box/site" && find . -type f -printf '%10s %p\n')
           python3 files/app-store.py page "$RUNNER_TEMP/box" > "$RUNNER_TEMP/page.html"
           grep '<li id=' "$RUNNER_TEMP/page.html"
-          test "$(grep -c '<img src="[A-Za-z0-9._]*.png"' "$RUNNER_TEMP/page.html")" = "$(jq '.apps | length' app-store/apps.json)"
+          test "$(grep -c '<img src="/fdroid/repo/[^"]*"' "$RUNNER_TEMP/page.html")" = "$(jq '.apps | length' app-store/apps.json)"
       - uses: actions/upload-artifact@v7
         with:
           name: faya-spot-apps

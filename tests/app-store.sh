@@ -15,16 +15,26 @@ fail() { echo "$1" >&2; exit 1; }
 # pack FILE TEXT: a stand-in with one "app", which holds TEXT.
 pack() {
     python3 - "$1" "$2" <<'EOF'
-import hashlib, io, json, os, sys, tarfile
+import gzip, hashlib, io, json, os, sys, tarfile, zipfile
 path, text = sys.argv[1:]
 app = text.encode()
 listed = {"kind": "faya-spot-apps", "version": "2026-01-01", "apps": [{
     "id": "org.example", "title": "Example & more", "what": "An app.", "signer": "0" * 64, "license": "MIT",
     "source": None, "picture": None, "files": [{"name": "org.example_1.apk", "label": None, "code": 1, "version": "1.0",
     "size": len(app), "sha256": hashlib.sha256(app).hexdigest(), "min_sdk": 24, "processors": []}]}]}
-files = {"apps.json": json.dumps(listed).encode(), "org.example_1.apk": app + (b" tampered" if "bad" in text else b"")}
+sha = lambda data: hashlib.sha256(data).hexdigest()
+index, diff = b'{"packages": {}}' + b" " * 2000, b'{"diff": 1}'
+jar = io.BytesIO()
+with zipfile.ZipFile(jar, "w") as z:
+    z.writestr("entry.json", json.dumps({"index": {"name": "/index-v2.json", "sha256": sha(index)},
+                                         "diffs": {"5": {"name": "/diff/5.json", "sha256": sha(diff)}}}))
+files = {"apps.json": json.dumps(listed).encode(), "repo/org.example_1.apk": app + (b" tampered" if "bad" in text else b""),
+         "repo/entry.jar": jar.getvalue(), "repo/index-v2.json.gz": gzip.compress(index + (b" " if "wrong list" in text else b"")),
+         "repo/diff/5.json.gz": gzip.compress(diff)}
+if "no diff" in text:
+    del files["repo/diff/5.json.gz"]
 if "extra" in text:
-    files["other.apk"] = b"not in the list"
+    files["repo/other.apk"] = b"not in the list"
 os.makedirs(os.path.dirname(path), exist_ok=True)
 with tarfile.open(path, "w") as tar:
     for name, data in files.items():
@@ -44,21 +54,25 @@ mkdir -p "$root/etc/faya-spot"
 pack "$root/home/pi/store.tar" "first"
 echo "FAYA_APP_STORE_FROM=/home/pi/store.tar" > "$settings"
 ./install.sh
-[[ "$(cat "$apps/site/org.example_1.apk")" == first ]]
-grep -q "Example &amp; more" "$apps/site/index.html"
+[[ "$(cat "$apps/site/fdroid/repo/org.example_1.apk")" == first ]]
+grep -q "Example &amp; more" "$apps/site/apps/index.html"
 grep -q '"title": "Phone apps"' "$tile"
 grep -q "en-faya_spot_apps" "$www/home/menu.json"
 ./install.sh > "$work/again.txt"
 grep -q "Nothing to change" "$work/again.txt"
 
-# An app that isn't the one in the list, one that isn't in it at all, and a damaged file: each stops the recipe, and what was there stays.
+# An app that isn't the one in the list, one that isn't in it at all, a list that isn't the
+# signed one, a missing part of it, and a damaged file: each stops the recipe, and what was there stays.
 pack "$root/home/pi/store.tar" "bad"
 if ./install.sh; then fail "an app that was changed should stop the recipe"; fi
-pack "$root/home/pi/store.tar" "extra"
-if ./install.sh; then fail "an app that isn't in the list should stop the recipe"; fi
+for wrong in "extra" "wrong list" "no diff"; do
+    pack "$root/home/pi/store.tar" "$wrong"
+    if ./install.sh > "$work/wrong.txt" 2>&1; then fail "'$wrong' should stop the recipe"; fi
+    grep -q "isn't a set of phone apps" "$work/wrong.txt"
+done
 head -c 3000 /dev/urandom > "$root/home/pi/store.tar"
 if ./install.sh; then fail "a damaged file should stop the recipe"; fi
-[[ "$(cat "$apps/site/org.example_1.apk")" == first ]]
+[[ "$(cat "$apps/site/fdroid/repo/org.example_1.apk")" == first ]]
 [[ ! -e $root/library/www/faya-spot-apps-new ]]
 
 # The release, put in the cache first: a wrong checksum stops the recipe, and the right one replaces the test store.
@@ -74,9 +88,9 @@ pack "$cache/faya-spot-apps-$version.tar" "release"
 [[ "$(cat "$apps/installed")" == "release $version" && ! -e $cache ]]
 
 # The page is made again when only the page changed.
-echo "old" > "$apps/site/index.html"
+echo "old" > "$apps/site/apps/index.html"
 ./install.sh > "$work/page.txt"
-grep -q "wrote /library/www/faya-spot-apps/site/index.html" "$work/page.txt"
+grep -q "wrote /library/www/faya-spot-apps/site/apps/index.html" "$work/page.txt"
 
 # Behind a real nginx: IIAB's file types, the page, the list, and the apps.
 mkdir "$work/www"
@@ -105,10 +119,21 @@ curl -s -o "$work/page.html" http://127.0.0.1:8086/apps/
 grep -q "Phone apps" "$work/page.html"
 expect /apps "302 * http://127.0.0.1:8086/apps/"
 expect /apps/apps.json "200 application/json*"
-expect /apps/org.example_1.apk "200 application/vnd.android.package-archive*"
-expect /apps/none.apk "404 *"
 expect /apps/installed "404 *"
 expect /apps/../installed "404 *"
+expect /fdroid/repo "302 * http://127.0.0.1:8086/apps/"
+expect "/fdroid/repo/?fingerprint=ABC" "302 * http://127.0.0.1:8086/apps/"
+expect /fdroid/repo/org.example_1.apk "200 application/vnd.android.package-archive*"
+expect /fdroid/repo/none.apk "404 *"
+expect /fdroid/repo/entry.jar "200 *"
+expect /fdroid/repo/diff/5.json "200 application/json*"
+# The list, as F-Droid asks for it (small), and as anything else does.
+list=http://127.0.0.1:8086/fdroid/repo/index-v2.json
+cmp <(curl -s "$list") "$apps/site/fdroid/repo/index-v2.json"
+cmp <(curl -s --compressed "$list") "$apps/site/fdroid/repo/index-v2.json"
+curl -s -D "$work/headers" -o "$work/small" -H "Accept-Encoding: gzip" -H "Range: bytes=5-" "$list"
+cmp "$work/small" "$apps/site/fdroid/repo/index-v2.json.gz"
+grep -qi "content-encoding: gzip" "$work/headers"
 curl -sI -o "$work/headers" http://127.0.0.1:8086/apps/
 grep -qi "cache-control: no-cache" "$work/headers"
 

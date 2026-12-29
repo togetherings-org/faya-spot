@@ -15,8 +15,9 @@
   `docs/app-page.md`). The app can't be downloaded yet, and the page says so.
 - Kolibri's dark theme 0.1.3, up from 0.1.2.
 - An app store for Android phones (`83-app-store.sh`, plans#27, `docs/app-store.md`): a "Phone apps" page at `/apps/` with
-  F-Droid, LocalSend, and PaperKnife+. A workflow copies them unchanged from F-Droid, checks them, and publishes them for
-  the recipe (`app-store/`).
+  F-Droid, LocalSend, and PaperKnife+, and a mirror of the real F-Droid store with the files for only those apps, so the
+  F-Droid app can update them from the box. A workflow copies them unchanged from F-Droid with its signed list, checks
+  them, and publishes them for the recipe (`app-store/`).
 
 ## 0.1.1
 

@@ -1,7 +1,8 @@
 # The app store for phones (plans#27, docs/app-store.md). Sourced by install.sh. Switch: FAYA_APP_STORE.
 #
 # A page of Android apps at /apps/, so phones can install them from the box with no internet. The apps are unchanged
-# copies from F-Droid. This step installs a release made by the App store workflow, checked against the release's
+# copies from F-Droid. Beside the page, the box is a mirror of the real F-Droid store at /fdroid/repo, with F-Droid's own
+# signed list and the files for only these apps, so the F-Droid app can also update them from the box. This step installs a release made by the App store workflow, checked against the release's
 # SHA256SUMS, in /library/www/faya-spot-apps, and makes the page for it. The home page step adds the tile.
 #
 # - The version is the one in app-store/apps.json. The download (about 110 MB) goes to
@@ -111,21 +112,38 @@ if step_enabled APP_STORE; then
     if [[ -n "$(apps_installed)" ]]; then
         # Made on the box, so the page can change without new apps, and apps without a new page.
         apps_page="$(python3 "$here/files/app-store.py" page "$FAYA_ROOT$apps_dir")" || exit 1
-        put_file "$apps_dir/site/index.html" 644 <<< "$apps_page" || true
+        put_file "$apps_dir/site/apps/index.html" 644 <<< "$apps_page" || true
         if put_file "$apps_nginx" 644 <<EOF
 # faya-spot (github.com/togetherings-org/faya-spot): written by install.sh, don't edit.
-# The app store for phones (plans#27): the page at /apps/, with the apps beside it.
+# The app store for phones (plans#27): the page at /apps/, and a mirror of F-Droid's store, with only our apps.
 location = /apps {
     return 302 /apps/;
 }
 location ^~ /apps/ {
-    alias $apps_dir/site/;
+    root $apps_dir/site;
     index index.html;
     expires -1;
+}
+# Someone who opens the mirror's address in a browser gets the page.
+location ~ ^/fdroid(/(repo/?)?)?\$ {
+    return 302 /apps/;
+}
+location ^~ /fdroid/repo/ {
+    root $apps_dir/site;
+    location = /fdroid/repo/ {
+        return 302 /apps/;
+    }
+    # F-Droid's list. Phones ask for the small one (.gz), and check for a new one each time. No carrying on halfway:
+    # they count in the whole file's size, not the small one's.
+    location ~ (\.json|/entry\.jar)\$ {
+        root $apps_dir/site;
+        gzip_static on;
+        max_ranges 0;
+        expires -1;
+    }
     # nginx's own list of file types has no Android apps, though IIAB's does. Without the type, phones can't open them.
     location ~ \.apk\$ {
-        root /library/www;
-        rewrite ^/apps/(.*)\$ /faya-spot-apps/site/\$1 break;
+        root $apps_dir/site;
         types { }
         default_type application/vnd.android.package-archive;
     }

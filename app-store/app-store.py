@@ -6,8 +6,10 @@
     app-store.py contents DIR   list what's in it, for the release's notes
 
 fetch needs fdroidserver (to check the signature on F-Droid's list) and apksigner.
-DIR/app-store gets the apps, their pictures, and apps.json, which says what each file is (files/app-store.py reads it).
+DIR/app-store/apps.json says what each app's files are (files/app-store.py reads it). DIR/app-store/repo is laid out like
+F-Droid's own store: its signed list, whole and unchanged (entry.jar, and what it names), with the files for only our apps.
 """
+import gzip
 import hashlib
 import json
 import re
@@ -16,8 +18,11 @@ import subprocess
 import sys
 import tarfile
 import urllib.request
+import zipfile
+from datetime import datetime, timezone
 from pathlib import Path
 
+PROCESSORS = ("armeabi-v7a", "arm64-v8a")  # what phones have; the box doesn't aim to serve Android on a PC
 LIST = json.loads((Path(__file__).resolve().parent / "apps.json").read_text(encoding="utf-8"))
 
 
@@ -40,22 +45,64 @@ def signer_of(apk):
     return found.pop()
 
 
-def download(file, path):
-    """A file from F-Droid's list, checked against it."""
+def download(file, repo):
+    """A file from F-Droid's list, checked against it, at the same place in our folder."""
+    path = place(repo, file["name"])
     with urllib.request.urlopen(LIST["source"]["address"] + file["name"], timeout=60) as answer, open(path, "wb") as f:
         shutil.copyfileobj(answer, f)
     if sha256(path) != file["sha256"]:
         sys.exit("%s doesn't match F-Droid's list" % path.name)
+    return path
 
 
-def fetch(folder):
+def place(repo, name):
+    path = (repo / name.lstrip("/")).resolve()
+    if repo not in path.parents:
+        sys.exit("%r is outside the folder" % name)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    return path
+
+
+def compress(path):
+    """Lists are big and shrink a lot, so the release has them as .gz."""
+    with open(path, "rb") as plain, open("%s.gz" % path, "wb") as f, gzip.GzipFile("", "wb", 9, f, mtime=0) as small:
+        shutil.copyfileobj(plain, small)
+    path.unlink()
+
+
+def newest(package, processor):
+    """The version F-Droid offers a phone with this kind of processor: the highest one that isn't a test version."""
+    fits = [v["manifest"]["versionCode"] for v in package["versions"].values() if not v.get("releaseChannels")
+            and (not v["manifest"].get("nativecode") or processor in v["manifest"]["nativecode"])]
+    return max(fits, default=None)
+
+
+def fetch_list(repo):
+    """F-Droid's signed list, and the smaller files that take a phone from an older list to this one."""
     from fdroidserver import common, index
     common.get_config()  # finds jarsigner, which checks the list's signature
     print("reading F-Droid's list")
-    listed, _ = index.download_repo_index_v2("%s?fingerprint=%s" % (LIST["source"]["address"], LIST["source"]["fingerprint"]))
-    shutil.rmtree(folder / "app-store", ignore_errors=True)
+    jar = place(repo, "entry.jar")
+    with urllib.request.urlopen(LIST["source"]["address"] + "/entry.jar", timeout=60) as answer, open(jar, "wb") as f:
+        shutil.copyfileobj(answer, f)
+    index.get_index_from_jar(str(jar), LIST["source"]["fingerprint"])
+    with zipfile.ZipFile(jar) as z:
+        entry = json.loads(z.read("entry.json"))
+    listed = json.loads(download(entry["index"], repo).read_text(encoding="utf-8"))
+    # Phones ask for these when the list names them, and give up when one is missing.
+    for diff in entry["diffs"].values():
+        download(diff, repo)
+    print("the list is from %s, with %d apps and %d smaller files" % (
+        datetime.fromtimestamp(entry["timestamp"] / 1000, timezone.utc).date(), len(listed["packages"]), len(entry["diffs"])))
+    return entry, listed
+
+
+def fetch(folder):
     store = folder / "app-store"
-    store.mkdir(parents=True)
+    shutil.rmtree(store, ignore_errors=True)
+    repo = store / "repo"
+    repo.mkdir(parents=True)
+    entry_of_list, listed = fetch_list(repo)
     apps, problems = [], []
     for app in LIST["apps"]:
         package = listed["packages"].get(app["id"])
@@ -67,18 +114,17 @@ def fetch(folder):
         icons = about.get("icon") or {}
         icon = icons.get("en-US") or next(iter(icons.values()), None)
         if icon and icon["name"].endswith(".png"):
-            entry["picture"] = app["id"] + ".png"
-            download(icon, store / entry["picture"])
+            download(icon, repo)
+            entry["picture"] = icon["name"].lstrip("/")
         by_code = {v["manifest"]["versionCode"]: v for v in package["versions"].values()}
         for wanted in app["versions"]:
             version = by_code.get(wanted["code"])
             if not version:
                 sys.exit("%s has no version %d in F-Droid's list, only %s" % (app["id"], wanted["code"], sorted(by_code)))
             manifest = version["manifest"]
-            name = "%s_%d.apk" % (app["id"], wanted["code"])
+            name = version["file"]["name"].lstrip("/")
             print("downloading %s %s (%d)" % (app["title"], manifest["versionName"], wanted["code"]))
-            download(version["file"], store / name)
-            signer = signer_of(store / name)
+            signer = signer_of(download(version["file"], repo))
             if signer != app["signer"]:
                 problems.append("%s is signed by %s, but apps.json has %s" % (name, signer, app["signer"]))
             entry["files"].append({
@@ -87,10 +133,19 @@ def fetch(folder):
                 "min_sdk": manifest["usesSdk"]["minSdkVersion"],
                 "processors": manifest.get("nativecode") or []})  # empty: any phone
         apps.append(entry)
+        # The list and the files must match: F-Droid offers what the list has as newest, so the box must have it.
+        codes = {v["code"] for v in app["versions"]}
+        for processor in PROCESSORS:
+            code = newest(package, processor)
+            if code is not None and code not in codes:
+                problems.append("F-Droid now offers %s %d on %s phones. Put it in apps.json, and change the version there." % (
+                    app["title"], code, processor))
     if problems:
         sys.exit("\n".join(problems))
+    for path in [repo / "index-v2.json", *(repo / "diff").glob("*.json")]:
+        compress(path)
     (store / "apps.json").write_text(json.dumps(
-        {"kind": "faya-spot-apps", "version": LIST["version"], "apps": apps}, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+        {"kind": "faya-spot-apps", "version": LIST["version"], "list_time": entry_of_list["timestamp"], "apps": apps}, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
 
 
 def pack(folder, out):
