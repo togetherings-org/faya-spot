@@ -12,9 +12,8 @@ if [[ -z $folder || ! -d $folder ]]; then
     echo "Usage: bash app-store/make-key.sh FOLDER (a folder that's there already, outside this repository)" >&2
     exit 2
 fi
-here="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 folder="$(cd "$folder" && pwd)"
-if [[ $folder/ == "$here"/* ]] || git -C "$folder" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+if git -C "$folder" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
     echo "That folder is in a git repository, where the key could be published by mistake. Choose another." >&2
     exit 1
 fi
