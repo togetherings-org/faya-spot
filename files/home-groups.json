@@ -40,6 +40,7 @@
     "faya_spot_chat": 4,
     "faya_spot_email": 4,
     "faya_spot_pdf_tools": 4,
+    "faya_spot_apps": 4,
     "mediawiki": 4,
     "map_admin": 5,
     "faya_spot_awstats": 5,
@@ -70,6 +71,7 @@
     "faya_spot_chat",
     "faya_spot_email",
     "faya_spot_pdf_tools",
+    "faya_spot_apps",
     "mediawiki",
     "map_admin",
     "faya_spot_awstats",
@@ -172,6 +174,13 @@
       "logo_url": "faya-spot-pdf-tools.svg",
       "title": "PDF tools",
       "description": "Combine, split, fill in, and sign PDF files (BentoPDF)"
+    },
+    "faya_spot_apps": {
+      "needs": "apps",
+      "start_url": "apps/",
+      "logo_url": "faya-spot-apps.svg",
+      "title": "Phone apps",
+      "description": "Apps for your Android phone that work without the internet"
     },
     "faya_spot_chat": {
       "needs": "chat",

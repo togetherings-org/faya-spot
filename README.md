@@ -96,6 +96,10 @@ Done:
   [BentoPDF build](https://github.com/togetherings-org/bentopdf-offline) (`FAYA_BENTOPDF_VERSION`, checked against
   the release's checksums). They work in each visitor's own browser, so PDFs never leave the device. It takes about
   400 MB. A build that isn't released yet can be tried from a file on the box (`FAYA_BENTOPDF_FROM`).
+- `83-app-store.sh` ([plans#27](https://github.com/togetherings-org/plans/issues/27)): an app store for Android phones,
+  with a "Phone apps" page at `/apps/` and the same apps as an F-Droid repository, so phones install and update apps from
+  the box ([`docs/app-store.md`](docs/app-store.md)). From a pinned release (`FAYA_APP_STORE_VERSION`), checked against
+  its checksums. A store that isn't released yet can be tried from a file on the box (`FAYA_APP_STORE_FROM`).
 - `71-kolibri-passwords.sh` ([plans#25](https://github.com/togetherings-org/plans/issues/25)): learners need
   their password to sign in to Kolibri. IIAB's setup lets them in with only a username, even when they have a
   password, and that would open their files and email too. They can also change their own password. The step sets

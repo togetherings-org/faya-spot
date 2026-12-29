@@ -7,6 +7,8 @@ People on a box's Wi-Fi can install Android apps from the box, with no internet 
 
 **Every box carries the same store.** It's made here, in one place, by the [App store workflow](../.github/workflows/app-store.yml), and published as a release named `apps-<date>`. All boxes have the same address, so they need the same key: F-Droid refuses a repository it knows when it's suddenly signed by another key, and a phone may visit more than one box.
 
+**The recipe installs one exact release** (`steps/83-app-store.sh`). After a new one is published, change the date in that step and in `settings.example.conf`, in a pull request: the New releases workflow doesn't look for these.
+
 ## Changing the apps
 
 The list is [`app-store/apps.json`](../app-store/apps.json). Add an app or change a version there, in a pull request. When it's merged, the workflow makes and publishes the new store by itself.
