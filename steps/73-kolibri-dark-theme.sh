@@ -10,11 +10,11 @@
 # - An admin who turns the plugin off in Kolibri keeps it off: the step only turns it on when it's new on the box.
 # Turning the step off removes the plugin. People's choices stay in Kolibri's database, for if it comes back.
 #
-# Setting: FAYA_KOLIBRI_DARK_THEME_VERSION (a release, 0.1.2 if unset).
+# Setting: FAYA_KOLIBRI_DARK_THEME_VERSION (a release, 0.1.3 if unset).
 # shellcheck shell=bash
 
 echo "Kolibri's dark theme:"
-kdt_version="${FAYA_KOLIBRI_DARK_THEME_VERSION:-0.1.2}"
+kdt_version="${FAYA_KOLIBRI_DARK_THEME_VERSION:-0.1.3}"
 kdt_home=/library/kolibri
 kdt_cache="/var/cache/faya-spot/kolibri-dark-theme-$kdt_version"
 kdt_wheel="kolibri_dark_theme-$kdt_version-py3-none-any.whl"
@@ -53,7 +53,7 @@ elif ! systemctl cat kolibri.service >/dev/null 2>&1; then
     echo "  Kolibri isn't installed here: skipped"
 elif step_enabled KOLIBRI_DARK_THEME; then
     if [[ ! $kdt_version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-        echo "FAYA_KOLIBRI_DARK_THEME_VERSION must be a release number like 0.1.2, not '$kdt_version'." >&2
+        echo "FAYA_KOLIBRI_DARK_THEME_VERSION must be a release number like 0.1.3, not '$kdt_version'." >&2
         exit 1
     fi
     kdt_was="$(kdt_installed)"
