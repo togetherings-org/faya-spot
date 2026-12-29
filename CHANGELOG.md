@@ -16,7 +16,8 @@
 - Kolibri's dark theme 0.1.3, up from 0.1.2.
 - An app store for Android phones (`83-app-store.sh`, plans#27), from our
   [offline app store](https://github.com/togetherings-org/offline-app-store): a "Phone apps" page at `/app-store/`, and a
-  mirror of the F-Droid store with only those apps, so the F-Droid app can update them from the box.
+  mirror of the F-Droid store with only those apps, so the F-Droid app can update them from the box. The page is in
+  English and French, and takes the theme chosen in the box toolbar.
 
 ## 0.1.1
 

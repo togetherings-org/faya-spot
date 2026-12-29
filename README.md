@@ -121,8 +121,9 @@ Done:
   - The account menu: who is signed in, by first name or initial (`FAYA_BOX_TOOLBAR_NAMES`), which apps
     that sign in with Kolibri they're signed in to, and Sign out, which signs out of Kolibri
     and all of those apps together. When someone signs out of Kolibri another way, or someone else signs in,
-    the next page they open signs out of all of them too. Settings for this device: the theme (like the device, light, or dark), the languages of content, and tiles with or without
-    descriptions.
+    the next page they open signs out of all of them too. Settings for this device: the theme (like the
+    device, light, or dark) of the toolbar, the home page, and the app store, the languages of content, and
+    tiles with or without descriptions.
   - On Calibre-Web's and Nextcloud's sign-in pages, "Sign in with Kolibri" comes first, and the name and
     password form folds away for admins.
   - AWStats opens in its view without frames, since a page of frames has no place for the toolbar, and our script
