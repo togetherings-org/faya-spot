@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<!-- The box's page of apps for phones, at /apps/ (docs/app-store.md). app-store.py fills in the parts in double braces.
+<!-- The box's page of apps for phones, at /apps/ (docs/app-store.md). files/app-store.py puts the apps in place of APPS in double braces.
      No links to https://faya.spot, ever: a box only has HTTP. -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -21,15 +21,13 @@ a{color:var(--accent)}
 .apps li{display:flex;gap:1rem;padding:1.1rem 0;border-top:1px solid var(--line)}
 .apps img{flex:none;border-radius:12px}
 .apps div{flex:1;min-width:0}
-.go,button{display:inline-block;background:var(--accent);color:var(--on);border:0;border-radius:.6rem;padding:.7rem 1.1rem;font:inherit;font-weight:700;text-decoration:none;cursor:pointer}
+.go{display:inline-block;background:var(--accent);color:var(--on);border:0;border-radius:.6rem;padding:.7rem 1.1rem;font:inherit;font-weight:700;text-decoration:none}
 .go span{font-weight:400}
 .other{display:block;padding:.7rem 0 0}
 ol,ul{margin:.3rem 0;padding-left:1.4rem}li{margin-bottom:.5rem}
-.address{display:block;width:100%;margin:.5rem 0;padding:.6rem;border:1px solid var(--text2);border-radius:.5rem;background:var(--soft);color:var(--text);font:.95rem/1.4 ui-monospace,monospace;resize:none}
 details{border-top:1px solid var(--line)}details:last-of-type{border-bottom:1px solid var(--line)}
 summary{padding:.8rem 0;font-weight:700;cursor:pointer}
-.qr{display:block;width:13rem;height:13rem;background:#fff;padding:.5rem;border-radius:.5rem}
-a:focus-visible,button:focus-visible,summary:focus-visible,textarea:focus-visible{outline:3px solid var(--text);outline-offset:3px}
+a:focus-visible,summary:focus-visible{outline:3px solid var(--text);outline-offset:3px}
 </style>
 </head>
 <body>
@@ -47,26 +45,8 @@ a:focus-visible,button:focus-visible,summary:focus-visible,textarea:focus-visibl
 {{APPS}}
 </ul>
 
-<h2>Get updates from this box</h2>
-<p>With F-Droid, your phone can find newer versions whenever you're on a Faya Spot's Wi-Fi. You do this once.</p>
-<ol>
-<li>Install <a href="#org.fdroid.fdroid">F-Droid</a> from the list above.</li>
-<li><a class="go" href="{{OPEN}}">Add this box to F-Droid</a></li>
-<li>In F-Droid, tap Add.</li>
-</ol>
-<details>
-<summary>If the button does nothing</summary>
-<ol>
-<li>Copy this address: <textarea class="address" id="address" rows="4" readonly aria-label="Address for F-Droid">{{ADDRESS}}</textarea><button type="button" id="copy">Copy</button> <span id="copied" role="status"></span></li>
-<li>In F-Droid, open the menu at the top, then Repositories, then the plus sign.</li>
-<li>Choose to enter the address manually, and paste it.</li>
-</ol>
-</details>
-<details>
-<summary>If you're reading this on another screen</summary>
-<p>In F-Droid, open the menu at the top, then Repositories, then the plus sign, and scan this code.</p>
-<img class="qr" src="qr.svg" alt="QR code with this box's address for F-Droid">
-</details>
+<h2>Keep your apps up to date</h2>
+<p>Install <a href="#org.fdroid.fdroid">F-Droid</a> from the list above. When your phone is online, open it and look at Updates: it can find newer versions of the apps from this page.</p>
 
 <h2>If something goes wrong</h2>
 <details>
@@ -87,14 +67,5 @@ a:focus-visible,button:focus-visible,summary:focus-visible,textarea:focus-visibl
 <p>Only do this for apps from a place you trust, such as this page. If someone is telling you to do it over the phone or in a message, stop: it may be a scam.</p>
 </details>
 </main>
-<script>
-document.getElementById("copy").addEventListener("click", function () {
-  // The newer way to copy needs HTTPS, which a box doesn't have.
-  var box = document.getElementById("address"), done = false;
-  box.focus(); box.select(); box.setSelectionRange(0, box.value.length);
-  try { done = document.execCommand("copy"); } catch (e) { done = false; }
-  document.getElementById("copied").textContent = done ? "Copied" : "Press and hold the address to copy it";
-});
-</script>
 </body>
 </html>

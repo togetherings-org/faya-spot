@@ -1,18 +1,13 @@
-# The app store a Faya Spot carries (docs/app-store.md): downloads the apps in app-store/apps.json from F-Droid, checks
-# them, and makes an F-Droid repository and a download page.
-#
-# On any branch, it signs them with a key made for that run and thrown away, to test. On main, it signs them with the
-# real key and publishes them as a release, apps-<date>. To publish again: Actions > App store > Run workflow, on main.
-#
-# The real key is the secret APP_STORE_KEY in the environment "app-store", which only main can use. Only the job "sign"
-# asks for it, and that job installs nothing but Ubuntu's own apksigner.
+# The phone apps a Faya Spot offers (docs/app-store.md): downloads the apps in app-store/apps.json from F-Droid, and
+# checks them against F-Droid's signed list. On main, it publishes them as a release, apps-<version>, for the recipe to
+# download. On any other branch, it only checks. It changes nothing in the apps, so it needs no key.
 name: App store
 
 on:
   push:
     paths:
       - "app-store/**"
-      - "files/unpack-app-store.py"
+      - "files/app-store*"
       - ".github/workflows/app-store.yml"
   workflow_dispatch:
 
@@ -23,126 +18,78 @@ concurrency:
   group: app-store-${{ github.ref }}
 
 jobs:
-  build:
+  apps:
     name: Download and check the apps
     runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      published: ${{ steps.version.outputs.published }}
     steps:
       - uses: actions/checkout@v7
+      - name: Look for this version among the releases
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="$(jq -r .version app-store/apps.json)"
+          published=no
+          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/apps-$version" >/dev/null 2>&1; then
+            published=yes
+            # A box that has this version wouldn't download it again, so other apps need another version.
+            gh api -H "Accept: application/vnd.github.raw+json" \
+              "repos/$GITHUB_REPOSITORY/contents/app-store/apps.json?ref=apps-$version" > "$RUNNER_TEMP/published.json"
+            if ! diff <(jq -S 'del(.about)' "$RUNNER_TEMP/published.json") <(jq -S 'del(.about)' app-store/apps.json); then
+              echo "::error::apps.json changed, but apps-$version is already published. Change its version too."
+              exit 1
+            fi
+          fi
+          printf 'version=%s\npublished=%s\n' "$version" "$published" | tee -a "$GITHUB_OUTPUT"
       - name: Install fdroidserver and apksigner
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq --no-install-recommends apksigner >/dev/null
           python3 -m venv "$RUNNER_TEMP/venv"
           "$RUNNER_TEMP/venv/bin/pip" install --quiet fdroidserver==2.4.6
-          echo "$RUNNER_TEMP/venv/bin" >> "$GITHUB_PATH"
       - name: Download the apps from F-Droid
-        run: python app-store/app-store.py fetch "$RUNNER_TEMP/store"
-      - name: Choose the key
         run: |
-          if [[ $GITHUB_REF == refs/heads/main ]]; then
-            if [[ ! -f app-store/fingerprint.txt ]]; then
-              echo "::error::There's no app-store/fingerprint.txt yet. docs/app-store.md says how to make the key."
-              exit 1
-            fi
-            fingerprint="$(cat app-store/fingerprint.txt)"
-          else
-            mkdir "$RUNNER_TEMP/test-key"
-            fingerprint="$(bash app-store/make-key.sh "$RUNNER_TEMP/test-key" | tail -n 1)"
-          fi
-          echo "FINGERPRINT=$fingerprint" >> "$GITHUB_ENV"
-      - name: Make the repository and the page
-        run: python app-store/app-store.py build "$RUNNER_TEMP/store" "$FINGERPRINT"
-      - name: Sign it with a test key
-        if: github.ref != 'refs/heads/main'
-        run: |
-          key="$RUNNER_TEMP/test-key/faya-spot-app-store-key.pem"
-          # Another key than the one in the fingerprint must be refused.
-          mkdir "$RUNNER_TEMP/other-key"
-          bash app-store/make-key.sh "$RUNNER_TEMP/other-key" >/dev/null
-          if python3 app-store/app-store.py sign "$RUNNER_TEMP/store" "$RUNNER_TEMP/other-key/faya-spot-app-store-key.pem" "$FINGERPRINT"; then
-            echo "::error::It signed with the wrong key"; exit 1
-          fi
-          python3 app-store/app-store.py sign "$RUNNER_TEMP/store" "$key" "$FINGERPRINT"
-          python3 app-store/app-store.py pack "$RUNNER_TEMP/store" "$(date -u +%F)" "$RUNNER_TEMP/out"
-          python3 app-store/app-store.py contents "$RUNNER_TEMP/store" | tee -a "$GITHUB_STEP_SUMMARY"
-          # F-Droid's own tool must accept the signature too.
-          python - "$RUNNER_TEMP/store/repo/entry.jar" "$FINGERPRINT" <<'EOF'
-          import sys
-          from fdroidserver import common, index
-          common.get_config()
-          index.get_index_from_jar(sys.argv[1], sys.argv[2])
-          EOF
-      - name: Unpack it the way a box does
-        if: github.ref != 'refs/heads/main'
+          "$RUNNER_TEMP/venv/bin/python" app-store/app-store.py fetch "$RUNNER_TEMP/store"
+          python3 app-store/app-store.py pack "$RUNNER_TEMP/store" "$RUNNER_TEMP/out"
+          {
+            echo "Android apps for a Faya Spot's Phone apps page (docs/app-store.md), copied unchanged from F-Droid. The recipe installs them."
+            echo
+            python3 app-store/app-store.py contents "$RUNNER_TEMP/store"
+          } | tee "$RUNNER_TEMP/out/notes.md" >> "$GITHUB_STEP_SUMMARY"
+      - name: Unpack them the way a box does
         run: |
           mkdir "$RUNNER_TEMP/box"
-          python3 files/unpack-app-store.py "$RUNNER_TEMP"/out/*.tar "$RUNNER_TEMP/box" test
-          ls -l "$RUNNER_TEMP/box/page" "$RUNNER_TEMP/box/repo"
-          grep '<li id=' "$RUNNER_TEMP/box/page/index.html"
-          test "$(grep -c '<img src="[a-z._]*.png"' "$RUNNER_TEMP/box/page/index.html")" = "$(grep -c '"id":' app-store/apps.json)"
-      - name: Keep the test build
-        if: github.ref != 'refs/heads/main'
-        uses: actions/upload-artifact@v7
+          python3 files/app-store.py unpack "$RUNNER_TEMP"/out/*.tar "$RUNNER_TEMP/box" test
+          ls -l "$RUNNER_TEMP/box/site"
+          python3 files/app-store.py page "$RUNNER_TEMP/box" > "$RUNNER_TEMP/page.html"
+          grep '<li id=' "$RUNNER_TEMP/page.html"
+          test "$(grep -c '<img src="[A-Za-z0-9._]*.png"' "$RUNNER_TEMP/page.html")" = "$(jq '.apps | length' app-store/apps.json)"
+      - uses: actions/upload-artifact@v7
         with:
-          name: app-store-test-key
+          name: faya-spot-apps
           path: ${{ runner.temp }}/out
           retention-days: 14
-      - name: Pass it on, not signed yet
-        if: github.ref == 'refs/heads/main'
-        uses: actions/upload-artifact@v7
-        with:
-          name: app-store-unsigned
-          path: |
-            ${{ runner.temp }}/store/repo
-            ${{ runner.temp }}/store/page
-          retention-days: 1
 
-  sign:
-    name: Sign and publish
-    needs: build
-    if: github.ref == 'refs/heads/main'
+  publish:
+    name: Publish the release
+    needs: apps
+    if: github.ref == 'refs/heads/main' && needs.apps.outputs.published == 'no'
     runs-on: ubuntu-latest
-    environment: app-store
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
         with:
-          name: app-store-unsigned
-          path: ${{ runner.temp }}/store
-      - name: Install apksigner
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq --no-install-recommends apksigner >/dev/null
-      - name: Check the apps again, and sign
-        env:
-          APP_STORE_KEY: ${{ secrets.APP_STORE_KEY }}
-        run: |
-          if [[ -z $APP_STORE_KEY ]]; then
-            echo "::error::The secret APP_STORE_KEY isn't in the environment app-store. docs/app-store.md says how to add it."
-            exit 1
-          fi
-          umask 077
-          key="$(mktemp)"
-          trap 'rm -f "$key"' EXIT
-          # Pasting on Windows can add carriage returns.
-          printf '%s\n' "$APP_STORE_KEY" | tr -d '\r' > "$key"
-          python3 app-store/app-store.py sign "$RUNNER_TEMP/store" "$key" "$(cat app-store/fingerprint.txt)"
-      - name: Publish the release
+          name: faya-spot-apps
+          path: out
+      - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.apps.outputs.version }}
         run: |
-          chmod -R a+rX "$RUNNER_TEMP/store"
-          day="$(date -u +%F)" version="$day" number=2
-          while gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/apps-$version" >/dev/null 2>&1; do
-            version="$day.$number"; number=$((number + 1))
-          done
-          python3 app-store/app-store.py pack "$RUNNER_TEMP/store" "$version" "$RUNNER_TEMP/out"
-          {
-            echo "The app store for a Faya Spot (docs/app-store.md): an F-Droid repository and a download page. The recipe installs it."
-            echo
-            python3 app-store/app-store.py contents "$RUNNER_TEMP/store"
-          } > "$RUNNER_TEMP/notes.md"
-          gh release create "apps-$version" "$RUNNER_TEMP"/out/* --target "$GITHUB_SHA" --latest=false \
-            --title "Apps for phones, $version" --notes-file "$RUNNER_TEMP/notes.md"
+          (cd out && sha256sum -c SHA256SUMS)
+          gh release create "apps-$VERSION" out/*.tar out/SHA256SUMS --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --latest=false --title "Apps for phones, $VERSION" --notes-file out/notes.md

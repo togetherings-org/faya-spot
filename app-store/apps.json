@@ -1,5 +1,6 @@
 {
-  "about": "The apps in a Faya Spot's app store (docs/app-store.md). Copied unchanged from F-Droid, and checked against its signed list. 'versions' has the version codes to carry, the best one for most phones first, each with the label its button gets on the page when there's more than one. 'signer' is the SHA-256 of the certificate the app is signed with: it must never change for an app, or phones refuse the update.",
+  "about": "The apps on a Faya Spot's page of phone apps (docs/app-store.md). Copied unchanged from F-Droid, and checked against its signed list. 'version' names the release the box downloads: change it, to the day's date, with any other change here. An app's 'versions' has the version codes to carry, the best one for most phones first, each with the label its button gets on the page when there's more than one. 'signer' is the SHA-256 of the certificate the app is signed with: it must never change for an app, or phones refuse the update.",
+  "version": "2026-12-29",
   "source": {
     "address": "https://f-droid.org/repo",
     "fingerprint": "43238d512c1e5eb2d6569f4a3afbf5523418b82e0a3ed1552770abb9a9c9ccab"
@@ -8,7 +9,7 @@
     {
       "id": "org.fdroid.fdroid",
       "title": "F-Droid",
-      "what": "An app store with only free and open-source apps. It also keeps the apps from this page up to date.",
+      "what": "An app store with only free and open-source apps. When your phone is online, it can also update the apps from this page.",
       "signer": "43238d512c1e5eb2d6569f4a3afbf5523418b82e0a3ed1552770abb9a9c9ccab",
       "versions": [{"code": 2000053}]
     },
