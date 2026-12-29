@@ -13,6 +13,7 @@
   that updates the recipe to it (`tools/new-releases.py`, `docs/design.md`).
 - A public page about the Android app at `faya.spot/app`, and its privacy policy, in English and French (`site/app/`,
   `docs/app-page.md`). The app can't be downloaded yet, and the page says so.
+- Kolibri's dark theme 0.1.3, up from 0.1.2.
 
 ## 0.1.1
 
