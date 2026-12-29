@@ -14,6 +14,9 @@
 - A public page about the Android app at `faya.spot/app`, and its privacy policy, in English and French (`site/app/`,
   `docs/app-page.md`). The app can't be downloaded yet, and the page says so.
 - Kolibri's dark theme 0.1.3, up from 0.1.2.
+- The start of an app store for phones (plans#27, `docs/app-store.md`): the list of apps (`app-store/`), and a workflow
+  that copies them from F-Droid, checks them, and publishes them as an F-Droid repository and a download page. The recipe
+  doesn't install it yet.
 
 ## 0.1.1
 

@@ -1,0 +1,139 @@
+# The app store a Faya Spot carries (docs/app-store.md): downloads the apps in app-store/apps.json from F-Droid, checks
+# them, and makes an F-Droid repository and a download page.
+#
+# On any branch, it signs them with a key made for that run and thrown away, to test. On main, it signs them with the
+# real key and publishes them as a release, apps-<date>. To publish again: Actions > App store > Run workflow, on main.
+#
+# The real key is the secret APP_STORE_KEY in the environment "app-store", which only main can use. Only the job "sign"
+# asks for it, and that job installs nothing but Ubuntu's own apksigner.
+name: App store
+
+on:
+  push:
+    paths:
+      - "app-store/**"
+      - ".github/workflows/app-store.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: app-store-${{ github.ref }}
+
+jobs:
+  build:
+    name: Download and check the apps
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install fdroidserver and apksigner
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends apksigner >/dev/null
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --quiet fdroidserver==2.4.6
+          echo "$RUNNER_TEMP/venv/bin" >> "$GITHUB_PATH"
+      - name: Download the apps from F-Droid
+        run: python app-store/app-store.py fetch "$RUNNER_TEMP/store"
+      - name: Choose the key
+        run: |
+          if [[ $GITHUB_REF == refs/heads/main ]]; then
+            if [[ ! -f app-store/fingerprint.txt ]]; then
+              echo "::error::There's no app-store/fingerprint.txt yet. docs/app-store.md says how to make the key."
+              exit 1
+            fi
+            fingerprint="$(cat app-store/fingerprint.txt)"
+          else
+            mkdir "$RUNNER_TEMP/test-key"
+            fingerprint="$(bash app-store/make-key.sh "$RUNNER_TEMP/test-key" | tail -n 1)"
+          fi
+          echo "FINGERPRINT=$fingerprint" >> "$GITHUB_ENV"
+      - name: Make the repository and the page
+        run: python app-store/app-store.py build "$RUNNER_TEMP/store" "$FINGERPRINT"
+      - name: Sign it with a test key
+        if: github.ref != 'refs/heads/main'
+        run: |
+          key="$RUNNER_TEMP/test-key/faya-spot-app-store-key.pem"
+          # Another key than the one in the fingerprint must be refused.
+          mkdir "$RUNNER_TEMP/other-key"
+          bash app-store/make-key.sh "$RUNNER_TEMP/other-key" >/dev/null
+          if python3 app-store/app-store.py sign "$RUNNER_TEMP/store" "$RUNNER_TEMP/other-key/faya-spot-app-store-key.pem" "$FINGERPRINT"; then
+            echo "::error::It signed with the wrong key"; exit 1
+          fi
+          python3 app-store/app-store.py sign "$RUNNER_TEMP/store" "$key" "$FINGERPRINT"
+          python3 app-store/app-store.py pack "$RUNNER_TEMP/store" "$(date -u +%F)" "$RUNNER_TEMP/out"
+          python3 app-store/app-store.py contents "$RUNNER_TEMP/store" | tee -a "$GITHUB_STEP_SUMMARY"
+          # F-Droid's own tool must accept the signature too.
+          python - "$RUNNER_TEMP/store/repo/entry.jar" "$FINGERPRINT" <<'EOF'
+          import sys
+          from fdroidserver import common, index
+          common.get_config()
+          index.get_index_from_jar(sys.argv[1], sys.argv[2])
+          EOF
+      - name: Keep the test build
+        if: github.ref != 'refs/heads/main'
+        uses: actions/upload-artifact@v7
+        with:
+          name: app-store-test-key
+          path: ${{ runner.temp }}/out
+          retention-days: 14
+      - name: Pass it on, not signed yet
+        if: github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@v7
+        with:
+          name: app-store-unsigned
+          path: |
+            ${{ runner.temp }}/store/repo
+            ${{ runner.temp }}/store/page
+          retention-days: 1
+
+  sign:
+    name: Sign and publish
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: app-store
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: app-store-unsigned
+          path: ${{ runner.temp }}/store
+      - name: Install apksigner
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends apksigner >/dev/null
+      - name: Check the apps again, and sign
+        env:
+          APP_STORE_KEY: ${{ secrets.APP_STORE_KEY }}
+        run: |
+          if [[ -z $APP_STORE_KEY ]]; then
+            echo "::error::The secret APP_STORE_KEY isn't in the environment app-store. docs/app-store.md says how to add it."
+            exit 1
+          fi
+          umask 077
+          key="$(mktemp)"
+          trap 'rm -f "$key"' EXIT
+          # Pasting on Windows can add carriage returns.
+          printf '%s\n' "$APP_STORE_KEY" | tr -d '\r' > "$key"
+          python3 app-store/app-store.py sign "$RUNNER_TEMP/store" "$key" "$(cat app-store/fingerprint.txt)"
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          chmod -R a+rX "$RUNNER_TEMP/store"
+          day="$(date -u +%F)" version="$day" number=2
+          while gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/apps-$version" >/dev/null 2>&1; do
+            version="$day.$number"; number=$((number + 1))
+          done
+          python3 app-store/app-store.py pack "$RUNNER_TEMP/store" "$version" "$RUNNER_TEMP/out"
+          {
+            echo "The app store for a Faya Spot (docs/app-store.md): an F-Droid repository and a download page. The recipe installs it."
+            echo
+            python3 app-store/app-store.py contents "$RUNNER_TEMP/store"
+          } > "$RUNNER_TEMP/notes.md"
+          gh release create "apps-$version" "$RUNNER_TEMP"/out/* --target "$GITHUB_SHA" --latest=false \
+            --title "Apps for phones, $version" --notes-file "$RUNNER_TEMP/notes.md"
