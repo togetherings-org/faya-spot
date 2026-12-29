@@ -33,7 +33,7 @@ the internet.
 ## How it works
 
 - **It looks different from the box's home page on purpose,** so nobody thinks they've arrived.
-- **It answers every address,** so a poster's `faya.spot/kolibri/` gets it too, and its button goes back to that address.
+- **It answers every address** but `/app`, which has [a page of its own](app-page.md), so a poster's `faya.spot/kolibri/` gets it too, and its button goes back to that address.
 - **Saved copies:** a browser can keep the page for about 10 minutes, and show it again on the box's Wi-Fi. So the button adds
   the time to the address (`?try=...`), which always asks for a new page.
 - **It notices a box:** when it opens, and when the connection changes or someone comes back to it, it asks for one small file.
