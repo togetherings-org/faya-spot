@@ -652,6 +652,8 @@ jobs:
           pack "$cache" "release"
           (cd "$cache" && sha256sum -- *.tar.xz > SHA256SUMS)
           ./install.sh
+      - name: "App store for phones (plans#27): a checked store, its addresses, and the tile"
+        run: tests/app-store.sh
       - name: "Kolibri sign-in (plans#25): our nginx file, with a stand-in Kolibri"
         run: |
           grep -q "test mode: Kolibri isn't here, so only our nginx file" second-run.txt
@@ -781,7 +783,7 @@ jobs:
       - name: Turning the steps off takes them out
         run: |
           mkdir -p "$FAYA_ROOT/etc/faya-spot"
-          printf 'FAYA_DNS=no\nFAYA_KOLIBRI_DARK_THEME=no\nFAYA_WEB_NAME=no\nFAYA_LOG_IN_MEMORY=no\nFAYA_RESTART=no\nFAYA_KOLIBRI_CONTENT_PORT=no\nFAYA_IPV6_RELAY=no\nFAYA_TIME_FROM_DEVICES=no\nFAYA_BENTOPDF=no\nFAYA_CALIBRE_WEB_VIDEOS=no\nFAYA_CALIBRE_WEB_BOOKS=no\nFAYA_BOX_TOOLBAR=no\nFAYA_NEXTCLOUD_APPS=no\nFAYA_KOLIBRI_PASSWORDS=no\nFAYA_KOLIBRI_SIGN_IN=no\nFAYA_SIGN_IN_WITH_KOLIBRI=no\nFAYA_HOME_PAGE=no\nFAYA_LOCAL_NAME_IPV4=no\nFAYA_NEXTCLOUD_JOBS=no\nFAYA_NEXTCLOUD_STARTER_FILES=no\nFAYA_EMAIL=no\nFAYA_ADMIN_PASSWORDS=no\n' > "$FAYA_ROOT/etc/faya-spot/settings.conf"
+          printf 'FAYA_DNS=no\nFAYA_KOLIBRI_DARK_THEME=no\nFAYA_WEB_NAME=no\nFAYA_LOG_IN_MEMORY=no\nFAYA_RESTART=no\nFAYA_KOLIBRI_CONTENT_PORT=no\nFAYA_IPV6_RELAY=no\nFAYA_TIME_FROM_DEVICES=no\nFAYA_BENTOPDF=no\nFAYA_APP_STORE=no\nFAYA_CALIBRE_WEB_VIDEOS=no\nFAYA_CALIBRE_WEB_BOOKS=no\nFAYA_BOX_TOOLBAR=no\nFAYA_NEXTCLOUD_APPS=no\nFAYA_KOLIBRI_PASSWORDS=no\nFAYA_KOLIBRI_SIGN_IN=no\nFAYA_SIGN_IN_WITH_KOLIBRI=no\nFAYA_HOME_PAGE=no\nFAYA_LOCAL_NAME_IPV4=no\nFAYA_NEXTCLOUD_JOBS=no\nFAYA_NEXTCLOUD_STARTER_FILES=no\nFAYA_EMAIL=no\nFAYA_ADMIN_PASSWORDS=no\n' > "$FAYA_ROOT/etc/faya-spot/settings.conf"
           ./install.sh
           test ! -e "$FAYA_ROOT/etc/systemd/journald.conf.d/faya-spot.conf"
           test -z "$(find "$FAYA_ROOT/etc/systemd/system" -name faya-spot-restart.conf)"
@@ -798,6 +800,7 @@ jobs:
           test ! -e "$FAYA_ROOT/etc/nginx/conf.d/faya-spot-calibre-web-videos.conf"
           test ! -e "$FAYA_ROOT/etc/nginx/conf.d/faya-spot-bentopdf.conf"
           test ! -e "$FAYA_ROOT/library/www/html/bentopdf"
+          test ! -e "$FAYA_ROOT/etc/nginx/conf.d/faya-spot-app-store.conf"
           test ! -e "$FAYA_ROOT/etc/nginx/conf.d/faya-spot-box-toolbar.conf"
           test ! -e "$FAYA_ROOT/etc/nginx/sites-enabled/faya-spot-box-toolbar-nonce.conf"
           test ! -e "$FAYA_ROOT/etc/systemd/system/faya-spot-nextcloud-app-order.timer"

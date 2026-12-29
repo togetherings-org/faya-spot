@@ -1,5 +1,6 @@
-# Once a day: when the Edugame Hub, Kolibri's dark theme, or our BentoPDF build has a new release, open a pull request
-# that updates the recipe to it (tools/new-releases.py). To check right away: Actions > New releases > Run workflow.
+# Once a day: when the Edugame Hub, Kolibri's dark theme, our BentoPDF build, or our offline app store has a new
+# release, open a pull request that updates the recipe to it (tools/new-releases.py). To check right away: Actions >
+# New releases > Run workflow.
 #
 # It needs "Allow GitHub Actions to create and approve pull requests" in Settings > Actions > General. The checks on
 # its pull request wait for someone to select "Approve workflows to run", as GitHub asks for ones a workflow opens.

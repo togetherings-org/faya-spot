@@ -11,7 +11,7 @@ reach the box; once someone changes it (the Admin Console, or IIAB adding a new 
 leaves it alone. "reset" writes the layout again anyway, keeping a copy of menu.json first.
 "remove" puts back the files as they were before, where nobody has changed them since.
 Kiwix sites added to the box since get a place too, by their kind, while the menu is still ours.
-HAVE lists what's installed for the new tiles ("videos games pdf-tools chat email awstats munin").
+HAVE lists what's installed for the new tiles ("videos games pdf-tools apps chat email awstats munin").
 Exits 0 when it changed something, 3 when it didn't.
 Kolibri's and Sugarizer's pictures come from the apps on the box, so they match the apps, and we keep no copies here
 (files/home-icons/README.md says whose each picture is).

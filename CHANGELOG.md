@@ -14,6 +14,9 @@
 - A public page about the Android app at `faya.spot/app`, and its privacy policy, in English and French (`site/app/`,
   `docs/app-page.md`). The app can't be downloaded yet, and the page says so.
 - Kolibri's dark theme 0.1.3, up from 0.1.2.
+- An app store for Android phones (`83-app-store.sh`, plans#27), from our
+  [offline app store](https://github.com/togetherings-org/offline-app-store): a "Phone apps" page at `/apps/`, and a
+  mirror of the F-Droid store with only those apps, so the F-Droid app can update them from the box.
 
 ## 0.1.1
 
