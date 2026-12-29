@@ -19,7 +19,7 @@ import gzip, hashlib, io, json, os, sys, tarfile, zipfile
 path, text = sys.argv[1:]
 app = text.encode()
 listed = {"kind": "offline-app-store", "version": "0.1.0", "apps": [{
-    "id": "org.example", "files": [{"name": "org.example_1.apk", "sha256": hashlib.sha256(app).hexdigest()}]}]}
+    "id": "org.example", "files": [{"name": "org.example_1.apk", "path": "fdroid/repo/org.example_1.apk", "sha256": hashlib.sha256(app).hexdigest()}]}]}
 sha = lambda data: hashlib.sha256(data).hexdigest()
 index, diff = b'{"packages": {}}' + b" " * 2000, b'{"diff": 1}'
 jar = io.BytesIO()

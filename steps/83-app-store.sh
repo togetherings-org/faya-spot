@@ -5,7 +5,7 @@
 # offline app store (github.com/togetherings-org/offline-app-store), checked against the release's SHA256SUMS, in
 # /library/www/offline-app-store, with the nginx settings that come with it. The home page step adds the tile.
 #
-# - The download (about 170 MB) goes to /var/cache/faya-spot/offline-app-store-<version> and is removed once installed. A
+# - The download (about 600 MB) goes to /var/cache/faya-spot/offline-app-store-<version> and is removed once installed. A
 #   box without internet can be given the release's two files in that folder first. When it can't be downloaded, the
 #   step says so and leaves things as they are, so the rest of the recipe still runs.
 # - FAYA_APP_STORE_FROM installs a build from a file on the box instead, to try one before its release. Once the setting
@@ -89,14 +89,14 @@ if step_enabled APP_STORE; then
     if [[ -n $apps_from ]]; then
         # A build from a file on the box.
         apps_label="file $(sha256sum < "$FAYA_ROOT$apps_from" | cut -d' ' -f1)"
-        if [[ "$(apps_installed)" != "$apps_label" ]] && apps_room 180; then
+        if [[ "$(apps_installed)" != "$apps_label" ]] && apps_room 700; then
             apps_install "$FAYA_ROOT$apps_from" "$apps_label" || exit 1
         fi
     elif [[ "$(apps_installed)" != "release $apps_version" ]]; then
         # The release: its checksums, then the build, checked against them.
         apps_name="offline-app-store-$apps_version.tar"
         mkdir -p "$FAYA_ROOT$apps_cache"
-        if apps_room 360 && apps_get SHA256SUMS && apps_get "$apps_name"; then
+        if apps_room 1400 && apps_get SHA256SUMS && apps_get "$apps_name"; then
             apps_expected="$(awk -v f="$apps_name" '$2 == f { print $1 }' "$FAYA_ROOT$apps_cache/SHA256SUMS")"
             if [[ -z $apps_expected || "$(sha256sum < "$FAYA_ROOT$apps_cache/$apps_name" | cut -d' ' -f1)" != "$apps_expected" ]]; then
                 rm -rf "$FAYA_ROOT${apps_cache:?}"

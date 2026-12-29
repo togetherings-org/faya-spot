@@ -49,7 +49,7 @@ try:
         stop("it's something else")
     for app in listed["apps"]:
         for file in app["files"]:
-            check(os.path.join(repo, file["name"]), file["sha256"])
+            check(os.path.join(top, file["path"]), file["sha256"])
     with zipfile.ZipFile(os.path.join(repo, "entry.jar")) as jar:
         entry = json.loads(jar.read("entry.json"))
     for file in [entry["index"], *entry["diffs"].values()]:
