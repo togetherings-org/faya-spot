@@ -12,6 +12,7 @@ on:
   push:
     paths:
       - "app-store/**"
+      - "files/unpack-app-store.py"
       - ".github/workflows/app-store.yml"
   workflow_dispatch:
 
@@ -71,6 +72,14 @@ jobs:
           common.get_config()
           index.get_index_from_jar(sys.argv[1], sys.argv[2])
           EOF
+      - name: Unpack it the way a box does
+        if: github.ref != 'refs/heads/main'
+        run: |
+          mkdir "$RUNNER_TEMP/box"
+          python3 files/unpack-app-store.py "$RUNNER_TEMP"/out/*.tar "$RUNNER_TEMP/box" test
+          ls -l "$RUNNER_TEMP/box/page" "$RUNNER_TEMP/box/repo"
+          grep '<li id=' "$RUNNER_TEMP/box/page/index.html"
+          test "$(grep -c '<img src="[a-z._]*.png"' "$RUNNER_TEMP/box/page/index.html")" = "$(grep -c '"id":' app-store/apps.json)"
       - name: Keep the test build
         if: github.ref != 'refs/heads/main'
         uses: actions/upload-artifact@v7
