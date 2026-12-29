@@ -69,7 +69,8 @@ def signer_of(apk):
 
 
 def fetch(folder):
-    from fdroidserver import index as fdroid_index
+    from fdroidserver import common, index as fdroid_index
+    common.get_config()  # finds jarsigner, which checks the list's signature
     source = LIST["source"]
     print("reading F-Droid's list")
     listed, _ = fdroid_index.download_repo_index_v2("%s?fingerprint=%s" % (source["address"], source["fingerprint"]))
