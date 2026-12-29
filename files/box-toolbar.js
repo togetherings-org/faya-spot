@@ -265,6 +265,8 @@
   }
   function theme() {
     if (host) host.setAttribute("data-theme", FayaTiles.settings.shownTheme());
+    // Pages made for it take the theme too: the app store's (github.com/togetherings-org/offline-app-store).
+    if (typeof window.setPageTheme === "function") window.setPageTheme(FayaTiles.settings.theme());
   }
 
   function toggle(menu, button) {

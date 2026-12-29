@@ -19,15 +19,15 @@ import gzip, hashlib, io, json, os, sys, tarfile, zipfile
 path, text = sys.argv[1:]
 app = text.encode()
 listed = {"kind": "offline-app-store", "version": "0.1.0", "apps": [{
-    "id": "org.example", "files": [{"name": "org.example_1.apk", "sha256": hashlib.sha256(app).hexdigest()}]}]}
+    "id": "org.example", "files": [{"name": "org.example_1.apk", "path": "fdroid/repo/org.example_1.apk", "sha256": hashlib.sha256(app).hexdigest()}]}]}
 sha = lambda data: hashlib.sha256(data).hexdigest()
 index, diff = b'{"packages": {}}' + b" " * 2000, b'{"diff": 1}'
 jar = io.BytesIO()
 with zipfile.ZipFile(jar, "w") as z:
     z.writestr("entry.json", json.dumps({"index": {"name": "/index-v2.json", "sha256": sha(index)},
                                          "diffs": {"5": {"name": "/diff/5.json", "sha256": sha(diff)}}}))
-files = {"apps/apps.json": json.dumps(listed).encode(), "apps/index.html": b"Phone apps",
-         "nginx.conf": b"location ^~ /apps/ { root /library/www/offline-app-store; }", "fdroid/repo/org.example_1.apk": app + (b" tampered" if "bad" in text else b""),
+files = {"app-store/apps.json": json.dumps(listed).encode(), "app-store/index.html": b"Phone apps",
+         "nginx.conf": b"location ^~ /app-store/ { root /library/www/offline-app-store; }", "fdroid/repo/org.example_1.apk": app + (b" tampered" if "bad" in text else b""),
          "fdroid/repo/entry.jar": jar.getvalue(), "fdroid/repo/index-v2.json.gz": gzip.compress(index + (b" " if "wrong list" in text else b"")),
          "fdroid/repo/diff/5.json.gz": gzip.compress(diff)}
 if "no diff" in text:
@@ -53,6 +53,7 @@ echo "FAYA_APP_STORE_FROM=/home/pi/store.tar" > "$settings"
 ./install.sh
 [[ "$(cat "$apps/fdroid/repo/org.example_1.apk")" == first ]]
 grep -q '"title": "Phone apps"' "$tile"
+grep -q '"start_url": "app-store/"' "$tile"
 grep -q "en-faya_spot_apps" "$www/home/menu.json"
 ./install.sh > "$work/again.txt"
 grep -q "Nothing to change" "$work/again.txt"

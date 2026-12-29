@@ -177,7 +177,7 @@
     },
     "faya_spot_apps": {
       "needs": "apps",
-      "start_url": "apps/",
+      "start_url": "app-store/",
       "logo_url": "faya-spot-apps.svg",
       "title": "Phone apps",
       "description": "Apps for your Android phone that work without the internet"

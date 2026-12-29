@@ -97,8 +97,8 @@ Done:
   the release's checksums). They work in each visitor's own browser, so PDFs never leave the device. It takes about
   400 MB. A build that isn't released yet can be tried from a file on the box (`FAYA_BENTOPDF_FROM`).
 - `83-app-store.sh` ([plans#27](https://github.com/togetherings-org/plans/issues/27)): an app store for Android phones,
-  with a "Phone apps" page at `/apps/`, so phones install apps from the box, and a mirror of the F-Droid store with only
-  those apps, so the F-Droid app can update them from the box too. From a pinned release of our
+  with a "Phone apps" page at `/app-store/`, so phones install apps from the box, and a mirror of the F-Droid store with
+  only those apps, so the F-Droid app can update them from the box too. From a pinned release of our
   [offline app store](https://github.com/togetherings-org/offline-app-store) (`FAYA_APP_STORE_VERSION`), checked against
   its checksums. A build that isn't released yet can be tried from a file on the box (`FAYA_APP_STORE_FROM`).
 - `71-kolibri-passwords.sh` ([plans#25](https://github.com/togetherings-org/plans/issues/25)): learners need
@@ -121,8 +121,9 @@ Done:
   - The account menu: who is signed in, by first name or initial (`FAYA_BOX_TOOLBAR_NAMES`), which apps
     that sign in with Kolibri they're signed in to, and Sign out, which signs out of Kolibri
     and all of those apps together. When someone signs out of Kolibri another way, or someone else signs in,
-    the next page they open signs out of all of them too. Settings for this device: the theme (like the device, light, or dark), the languages of content, and tiles with or without
-    descriptions.
+    the next page they open signs out of all of them too. Settings for this device: the theme (like the
+    device, light, or dark) of the toolbar, the home page, and the app store, the languages of content, and
+    tiles with or without descriptions.
   - On Calibre-Web's and Nextcloud's sign-in pages, "Sign in with Kolibri" comes first, and the name and
     password form folds away for admins.
   - AWStats opens in its view without frames, since a page of frames has no place for the toolbar, and our script
