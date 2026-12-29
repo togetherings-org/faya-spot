@@ -98,9 +98,9 @@ Done:
   400 MB. A build that isn't released yet can be tried from a file on the box (`FAYA_BENTOPDF_FROM`).
 - `83-app-store.sh` ([plans#27](https://github.com/togetherings-org/plans/issues/27)): an app store for Android phones,
   with a "Phone apps" page at `/apps/`, so phones install apps from the box, and a mirror of the F-Droid store with only
-  those apps, so the F-Droid app can update them from the box too ([`docs/app-store.md`](docs/app-store.md)).
-  The apps are unchanged copies from F-Droid, from the release named in `app-store/apps.json`, checked against its
-  checksums. Apps that aren't released yet can be tried from a file on the box (`FAYA_APP_STORE_FROM`).
+  those apps, so the F-Droid app can update them from the box too. From a pinned release of our
+  [offline app store](https://github.com/togetherings-org/offline-app-store) (`FAYA_APP_STORE_VERSION`), checked against
+  its checksums. A build that isn't released yet can be tried from a file on the box (`FAYA_APP_STORE_FROM`).
 - `71-kolibri-passwords.sh` ([plans#25](https://github.com/togetherings-org/plans/issues/25)): learners need
   their password to sign in to Kolibri. IIAB's setup lets them in with only a username, even when they have a
   password, and that would open their files and email too. They can also change their own password. The step sets

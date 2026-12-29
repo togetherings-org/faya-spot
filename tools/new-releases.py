@@ -27,6 +27,8 @@ RESOURCES = [
      ["SHA256SUMS", "kolibri_dark_theme-{v}-py3-none-any.whl"]),
     ("bentopdf-offline", "BentoPDF (our offline build)", "steps/82-bentopdf.sh", "FAYA_BENTOPDF_VERSION",
      ["SHA256SUMS", "bentopdf-offline-box-{v}.tar.xz"]),
+    ("offline-app-store", "The app store for phones", "steps/83-app-store.sh", "FAYA_APP_STORE_VERSION",
+     ["SHA256SUMS", "offline-app-store-{v}.tar"]),
 ]
 VERSION = re.compile(r"[0-9]+\.[0-9]+\.[0-9]+")
 

@@ -43,7 +43,7 @@ hp_groups() {
     site="$(python3 -c 'import site; print(site.getsitepackages()[0])' 2>/dev/null || true)"
     [[ -d $FAYA_ROOT$site/edugame_hub || -d $FAYA_ROOT/usr/local/lib/python3/dist-packages/edugame_hub ]] && have+=" games"
     [[ -f $FAYA_ROOT/etc/nginx/conf.d/faya-spot-bentopdf.conf ]] && have+=" pdf-tools" # 82-bentopdf.sh
-    [[ -f $FAYA_ROOT/etc/nginx/conf.d/faya-spot-apps.conf ]] && have+=" apps" # 83-app-store.sh
+    [[ -f $FAYA_ROOT/etc/nginx/conf.d/faya-spot-app-store.conf ]] && have+=" apps" # 83-app-store.sh
     [[ -d $FAYA_ROOT/library/www/nextcloud/apps/spreed || -d $FAYA_ROOT/library/www/nextcloud/custom_apps/spreed ]] && have+=" chat"
     [[ -f $FAYA_ROOT/var/lib/faya-spot/email/nextcloud-mail-added ]] && have+=" email" # 88-email.sh
     [[ -f $FAYA_ROOT/etc/nginx/conf.d/awstats-nginx.conf ]] && have+=" awstats"

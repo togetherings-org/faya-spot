@@ -800,7 +800,7 @@ jobs:
           test ! -e "$FAYA_ROOT/etc/nginx/conf.d/faya-spot-calibre-web-videos.conf"
           test ! -e "$FAYA_ROOT/etc/nginx/conf.d/faya-spot-bentopdf.conf"
           test ! -e "$FAYA_ROOT/library/www/html/bentopdf"
-          test ! -e "$FAYA_ROOT/etc/nginx/conf.d/faya-spot-apps.conf"
+          test ! -e "$FAYA_ROOT/etc/nginx/conf.d/faya-spot-app-store.conf"
           test ! -e "$FAYA_ROOT/etc/nginx/conf.d/faya-spot-box-toolbar.conf"
           test ! -e "$FAYA_ROOT/etc/nginx/sites-enabled/faya-spot-box-toolbar-nonce.conf"
           test ! -e "$FAYA_ROOT/etc/systemd/system/faya-spot-nextcloud-app-order.timer"

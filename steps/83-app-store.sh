@@ -1,34 +1,34 @@
-# The app store for phones (plans#27, docs/app-store.md). Sourced by install.sh. Switch: FAYA_APP_STORE.
+# The app store for phones, at /apps/ (plans#27). Sourced by install.sh. Switch: FAYA_APP_STORE.
 #
-# A page of Android apps at /apps/, so phones can install them from the box with no internet. The apps are unchanged
-# copies from F-Droid. Beside the page, the box is a mirror of the real F-Droid store at /fdroid/repo, with F-Droid's own
-# signed list and the files for only these apps, so the F-Droid app can also update them from the box. This step installs a release made by the App store workflow, checked against the release's
-# SHA256SUMS, in /library/www/faya-spot-apps, and makes the page for it. The home page step adds the tile.
+# A page of Android apps, so phones can install them from the box with no internet, and a mirror of the F-Droid store
+# with only those apps, so the F-Droid app can update them from the box. This step installs a pinned release of our
+# offline app store (github.com/togetherings-org/offline-app-store), checked against the release's SHA256SUMS, in
+# /library/www/offline-app-store, with the nginx settings that come with it. The home page step adds the tile.
 #
-# - The version is the one in app-store/apps.json. The download (about 110 MB) goes to
-#   /var/cache/faya-spot/apps-<version> and is removed once installed. A box without internet can be given the release's
-#   two files in that folder first. When it can't be downloaded, the step says so and leaves things as they are, so the
-#   rest of the recipe still runs.
-# - FAYA_APP_STORE_FROM installs the apps from a file on the box instead, to try them before their release.
-# - The new files are unpacked beside the old ones, checked, and take their place in one move. The file "installed" in
-#   the folder says what's there.
+# - The download (about 170 MB) goes to /var/cache/faya-spot/offline-app-store-<version> and is removed once installed. A
+#   box without internet can be given the release's two files in that folder first. When it can't be downloaded, the
+#   step says so and leaves things as they are, so the rest of the recipe still runs.
+# - FAYA_APP_STORE_FROM installs a build from a file on the box instead, to try one before its release. Once the setting
+#   is taken out, the next run installs the release in its place.
+# - The new files are unpacked beside the old ones and take their place in one move, since F-Droid's list and the apps
+#   have to change together. .faya-spot/installed in the folder says what's there.
 # Turning the step off removes all of it. Apps people installed stay on their phones.
 #
-# Settings: FAYA_APP_STORE_VERSION (a release's version), and FAYA_APP_STORE_FROM.
+# Settings: FAYA_APP_STORE_VERSION (a release, 0.1.0 if unset), and FAYA_APP_STORE_FROM.
 # shellcheck shell=bash disable=SC2154 # $here is install.sh's folder
 
 echo "App store for phones:"
-apps_version="${FAYA_APP_STORE_VERSION:-$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1], encoding="utf-8"))["version"])' "$here/app-store/apps.json")}"
+apps_version="${FAYA_APP_STORE_VERSION:-0.1.0}"
 apps_from="${FAYA_APP_STORE_FROM:-}"
-apps_dir=/library/www/faya-spot-apps
-apps_new=$apps_dir-new
-apps_old=$apps_dir-old
-apps_nginx=/etc/nginx/conf.d/faya-spot-apps.conf
-apps_cache="/var/cache/faya-spot/apps-$apps_version"
-apps_release="https://github.com/togetherings-org/faya-spot/releases/download/apps-$apps_version"
+apps_dir=/library/www/offline-app-store
+apps_new=/library/www/faya-spot-app-store-new
+apps_old=/library/www/faya-spot-app-store-old
+apps_nginx=/etc/nginx/conf.d/faya-spot-app-store.conf
+apps_cache="/var/cache/faya-spot/offline-app-store-$apps_version"
+apps_release="https://github.com/togetherings-org/offline-app-store/releases/download/v$apps_version"
 
-# apps_installed: what's in the folder, as "release 2026-12-29" or "file <SHA-256>" (empty: nothing of ours).
-apps_installed() { cat "$FAYA_ROOT$apps_dir/installed" 2>/dev/null || true; }
+# apps_installed: what's in the folder, as "release 0.1.0" or "file <SHA-256>" (empty: nothing of ours).
+apps_installed() { cat "$FAYA_ROOT$apps_dir/.faya-spot/installed" 2>/dev/null || true; }
 
 # apps_room MB: whether there's room for this many MB, and 1 GB left over.
 apps_room() {
@@ -56,24 +56,24 @@ apps_get() {
     mv "$path.part" "$path"
 }
 
-# apps_install FILE LABEL: unpack the apps and put them in place. LABEL is what the file "installed" says.
+# apps_install FILE LABEL: unpack a build and put it in place. LABEL is what .faya-spot/installed says.
 apps_install() {
     rm -rf "$FAYA_ROOT${apps_new:?}" "$FAYA_ROOT${apps_old:?}"
     mkdir -p "$FAYA_ROOT$apps_new" "$(dirname "$FAYA_ROOT$apps_dir")"
-    if ! python3 "$here/files/app-store.py" unpack "$1" "$FAYA_ROOT$apps_new" "$2"; then
+    if ! python3 "$here/files/unpack-app-store.py" "$1" "$FAYA_ROOT$apps_new" "$2"; then
         rm -rf "$FAYA_ROOT${apps_new:?}"
         return 1
     fi
     if [[ -d $FAYA_ROOT$apps_dir ]]; then mv "$FAYA_ROOT$apps_dir" "$FAYA_ROOT$apps_old" || return 1; fi
     mv "$FAYA_ROOT$apps_new" "$FAYA_ROOT$apps_dir" || return 1
     rm -rf "$FAYA_ROOT${apps_old:?}"
-    echo "  installed the phone apps in $apps_dir ($2)"
+    echo "  installed the app store in $apps_dir ($2)"
     FAYA_CHANGED=$((FAYA_CHANGED + 1))
 }
 
 if step_enabled APP_STORE; then
-    if [[ ! $apps_version =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}(\.[0-9]+)?$ ]]; then
-        echo "FAYA_APP_STORE_VERSION must be a release's version like 2026-12-29, not '$apps_version'." >&2
+    if [[ ! $apps_version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+        echo "FAYA_APP_STORE_VERSION must be a release number like 0.1.0, not '$apps_version'." >&2
         exit 1
     fi
     if [[ -n $apps_from && ! -f $FAYA_ROOT$apps_from ]]; then
@@ -87,69 +87,34 @@ if step_enabled APP_STORE; then
     apps_changed_before=$FAYA_CHANGED
 
     if [[ -n $apps_from ]]; then
-        # From a file on the box.
+        # A build from a file on the box.
         apps_label="file $(sha256sum < "$FAYA_ROOT$apps_from" | cut -d' ' -f1)"
-        if [[ "$(apps_installed)" != "$apps_label" ]] && apps_room 120; then
+        if [[ "$(apps_installed)" != "$apps_label" ]] && apps_room 180; then
             apps_install "$FAYA_ROOT$apps_from" "$apps_label" || exit 1
         fi
     elif [[ "$(apps_installed)" != "release $apps_version" ]]; then
-        # The release: its checksums, then the apps, checked against them.
-        apps_name="faya-spot-apps-$apps_version.tar"
+        # The release: its checksums, then the build, checked against them.
+        apps_name="offline-app-store-$apps_version.tar"
         mkdir -p "$FAYA_ROOT$apps_cache"
-        if apps_room 240 && apps_get SHA256SUMS && apps_get "$apps_name"; then
+        if apps_room 360 && apps_get SHA256SUMS && apps_get "$apps_name"; then
             apps_expected="$(awk -v f="$apps_name" '$2 == f { print $1 }' "$FAYA_ROOT$apps_cache/SHA256SUMS")"
             if [[ -z $apps_expected || "$(sha256sum < "$FAYA_ROOT$apps_cache/$apps_name" | cut -d' ' -f1)" != "$apps_expected" ]]; then
                 rm -rf "$FAYA_ROOT${apps_cache:?}"
-                echo "$apps_name from the apps' release doesn't match its checksum, so it was removed." >&2
+                echo "$apps_name from the app store's release doesn't match its checksum, so it was removed." >&2
                 exit 1
             fi
             apps_install "$FAYA_ROOT$apps_cache/$apps_name" "release $apps_version" || exit 1
-            rm -rf "$FAYA_ROOT${apps_cache%/*}"/apps-*
+            rm -rf "$FAYA_ROOT${apps_cache%/*}"/offline-app-store-*
         fi
         rmdir "$FAYA_ROOT$apps_cache" 2>/dev/null || true
     fi
 
+    # The nginx settings that came with what's installed.
     if [[ -n "$(apps_installed)" ]]; then
-        # Made on the box, so the page can change without new apps, and apps without a new page.
-        apps_page="$(python3 "$here/files/app-store.py" page "$FAYA_ROOT$apps_dir")" || exit 1
-        put_file "$apps_dir/site/apps/index.html" 644 <<< "$apps_page" || true
-        if put_file "$apps_nginx" 644 <<EOF
-# faya-spot (github.com/togetherings-org/faya-spot): written by install.sh, don't edit.
-# The app store for phones (plans#27): the page at /apps/, and a mirror of F-Droid's store, with only our apps.
-location = /apps {
-    return 302 /apps/;
-}
-location ^~ /apps/ {
-    root $apps_dir/site;
-    index index.html;
-    expires -1;
-}
-# Someone who opens the mirror's address in a browser gets the page.
-location ~ ^/fdroid(/(repo/?)?)?\$ {
-    return 302 /apps/;
-}
-location ^~ /fdroid/repo/ {
-    root $apps_dir/site;
-    location = /fdroid/repo/ {
-        return 302 /apps/;
-    }
-    # F-Droid's list. Phones ask for the small one (.gz), and check for a new one each time. No carrying on halfway:
-    # they count in the whole file's size, not the small one's.
-    location ~ (\.json|/entry\.jar)\$ {
-        root $apps_dir/site;
-        gzip_static on;
-        max_ranges 0;
-        expires -1;
-    }
-    # nginx's own list of file types has no Android apps, though IIAB's does. Without the type, phones can't open them.
-    location ~ \.apk\$ {
-        root $apps_dir/site;
-        types { }
-        default_type application/vnd.android.package-archive;
-    }
-}
-EOF
-        then
+        if put_file "$apps_nginx" 644 < <(
+            echo "# faya-spot (github.com/togetherings-org/faya-spot): written by install.sh, don't edit."
+            cat "$FAYA_ROOT$apps_dir/nginx.conf"
+        ); then
             if [[ -z $FAYA_ROOT ]] && ! apps_check="$(nginx -t -q 2>&1)"; then
                 echo "$apps_check" >&2
                 rm -f "$apps_nginx"
@@ -168,6 +133,6 @@ else
         FAYA_CHANGED=$((FAYA_CHANGED + 1))
         apps_removed=1
     fi
-    rm -rf "$FAYA_ROOT${apps_new:?}" "$FAYA_ROOT${apps_old:?}" "$FAYA_ROOT${apps_cache%/*}"/apps-*
+    rm -rf "$FAYA_ROOT${apps_new:?}" "$FAYA_ROOT${apps_old:?}" "$FAYA_ROOT${apps_cache%/*}"/offline-app-store-*
     if [[ $apps_removed -eq 0 ]]; then echo "  turned off"; fi
 fi
