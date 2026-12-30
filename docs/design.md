@@ -47,8 +47,20 @@ Decided in December 2026: the box is called **Faya Spot**, two words, both capit
 - **faya-spot** is only for the repository's name, where spaces aren't allowed.
 - Not "Fayaspot" (hard to read, especially for people less used to English), "Faya.Spot" (mixes the name and the address), or "Faya-Spot".
 
-In use:
+**What it names** (decided 30 December 2026): Faya Spot adds to Internet-in-a-Box (IIAB). It isn't a platform of its own.
 
-- "Connect to the Faya Spot Wi-Fi, then open **faya.spot**."
+- **Faya Spot** is everything this recipe adds, and any box running it. **Togetherings** is the organization that makes it.
+- **Each box can have any name.** Whoever looks after one can call it "Kenema School Library", with its own logo, or keep Faya Spot.
+- **Parts that work on any IIAB have their own names,** such as Front Desk ([#46](https://github.com/togetherings-org/faya-spot/issues/46)). Their READMEs can say "Works on any Internet-in-a-Box. Included in Faya Spot."
 - There can be more than one: "each Faya Spot", "set up a Faya Spot".
-- The Wi-Fi network's name can be **Faya Spot** too (spaces are fine in Wi-Fi names on phones).
+
+## The address
+
+Decided 30 December 2026, and not built yet ([#67](https://github.com/togetherings-org/faya-spot/issues/67)). Until then, a new box is `faya.spot`, as the README says.
+
+- **Each box has one main address,** chosen when it's set up. It starts as IIAB's own, `box.lan`.
+- **`box.lan` and `faya.spot` always work,** and forward to the main address, even when that's another name, such as `library.lan`.
+- **Only one main address,** because browsers treat each address as a separate site, with its own sign-ins and saved games.
+- **Posters, messages, and instructions show only the main address.** They add a slash only for an ending that isn't a real one, because browsers may search for it otherwise: `box.lan/`, but `faya.spot`. Not needing the slash is why we chose `faya.spot`.
+- **The Wi-Fi name** starts as IIAB's own too, "Internet in a Box".
+- **A box that's already set up keeps its address and Wi-Fi name.**
