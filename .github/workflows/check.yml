@@ -50,6 +50,18 @@ jobs:
       - name: Check the script
         run: python3 tests/new-releases.py
 
+  # An article's contents in Kiwix (#63), in a browser, on a stand-in for Kiwix's reader page.
+  kiwix-contents:
+    name: Contents in Kiwix
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install a browser
+        run: |
+          pip install --quiet playwright
+          playwright install --with-deps chromium-headless-shell
+      - name: Test the list and the folded sections
+        run: python3 tests/kiwix-contents.py
   # Runs install.sh twice in test mode (FAYA_ROOT): the second run must change nothing. Then
   # checks what each step wrote, with a real dnsmasq answering on a spare port.
   recipe:
@@ -389,8 +401,22 @@ jobs:
           ./install.sh
           grep -q "location = /kiwix/viewer" "$FAYA_ROOT/etc/nginx/conf.d/faya-spot-box-toolbar.conf"
           grep -q "proxy_pass http://127.0.0.1:3000;" "$FAYA_ROOT/etc/nginx/conf.d/faya-spot-box-toolbar.conf"
+          # An article's contents (#63): on Kiwix's reader page, whose section nginx must only see once.
+          contents="$FAYA_ROOT/etc/nginx/conf.d/faya-spot-kiwix-contents.conf"
+          grep -qE "kiwix-contents.js\?v=[0-9a-f]{12}" "$contents"
+          cmp files/kiwix-contents.js "$FAYA_ROOT/usr/local/share/faya-spot/kiwix-contents.js"
+          if grep -q "location = /kiwix/viewer" "$contents"; then exit 1; fi
+          mkdir -p "$FAYA_ROOT/etc/faya-spot"
+          echo "FAYA_BOX_TOOLBAR=no" > "$FAYA_ROOT/etc/faya-spot/settings.conf"
+          ./install.sh
+          grep -q "location = /kiwix/viewer" "$contents"
+          test ! -e "$FAYA_ROOT/etc/nginx/conf.d/faya-spot-box-toolbar.conf"
+          rm "$FAYA_ROOT/etc/faya-spot/settings.conf"
+          ./install.sh
+          if grep -q "location = /kiwix/viewer" "$contents"; then exit 1; fi
           rm "$FAYA_ROOT/etc/nginx/conf.d/kiwix-nginx.conf"
           ./install.sh
+          test ! -e "$contents"
           # The toolbar's link name, written safely into the script.
           mkdir -p "$FAYA_ROOT/etc/faya-spot"
           echo "FAYA_HOME_LINK_NAME=\"Mama's <home>\"" > "$FAYA_ROOT/etc/faya-spot/settings.conf"
@@ -806,6 +832,7 @@ jobs:
           test ! -e "$FAYA_ROOT/etc/systemd/system/faya-spot-nextcloud-app-order.timer"
           test ! -e "$FAYA_ROOT/usr/local/share/faya-spot/nextcloud-app-order.php"
           test ! -e "$FAYA_ROOT/usr/local/share/faya-spot/box-toolbar.js"
+          test ! -e "$FAYA_ROOT/usr/local/share/faya-spot/kiwix-contents.js"
           test ! -e "$FAYA_ROOT/etc/nginx/conf.d/faya-spot-kolibri-sign-in.conf"
           test ! -e "$FAYA_ROOT/etc/nginx/conf.d/faya-spot-sign-in-with-kolibri.conf"
           test ! -e "$FAYA_ROOT/etc/nginx/conf.d/faya-spot-home-page.conf"
@@ -824,7 +851,7 @@ jobs:
   checks-passed:
     name: Checks passed
     if: always()
-    needs: [shell, yaml, help-page, new-releases, recipe]
+    needs: [shell, yaml, help-page, new-releases, kiwix-contents, recipe]
     runs-on: ubuntu-latest
     steps:
       - name: Every check passed
