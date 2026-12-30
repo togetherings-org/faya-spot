@@ -126,23 +126,25 @@
       return cache;
     }
 
-    // The tile for the page we're on: the one whose address is the longest start of this page's.
+    // The tile for the page we're on: the one whose address is the longest start of this page's. Without one, its app's
+    // group and no tile: a book's own page, for example, is in the group with Books and Videos.
     function current(groups) {
-      var here = window.location.pathname, best = null, bestLength = 0;
+      var here = window.location.pathname, best = null, bestLength = 0, near = null;
       groups.forEach(function (group) {
         group.tiles.forEach(function (tile) {
           if (!tile.href) return;
           var a = document.createElement("a");
           a.href = tile.href;
           if (a.host !== window.location.host) return;
-          var path = a.pathname.replace(/\/(index\.html?)?$/, "");
+          var path = a.pathname.replace(/\/(index\.html?|stored)?$/, ""); // "stored": Calibre-Web's usual order
+          if (!near && path && here.split("/")[1] === path.split("/")[1]) near = { group: group, tile: null };
           if (path && (here === path || here.indexOf(path + "/") === 0) && path.length > bestLength) {
             best = { group: group, tile: tile };
             bestLength = path.length;
           }
         });
       });
-      return best;
+      return best || near;
     }
 
     // This device's settings, kept by the box toolbar's account menu and read by the home page.

@@ -79,18 +79,10 @@ Done:
   [kolibri-dark-theme](https://github.com/togetherings-org/kolibri-dark-theme) (`FAYA_KOLIBRI_DARK_THEME_VERSION`,
   checked against the release's checksums). People choose Auto, Light, or Dark on the Theme page in Kolibri's side
   menu, and Kolibri keeps it with their account. Skipped on boxes without Kolibri.
-- `75-calibre-web-books.sh` (#13): IIAB's Calibre-Web is titled "Calibre Books" (the logo text at the
-  top of its pages) instead of "Internet in a Box", as a setting (`FAYA_CALIBRE_WEB_BOOKS_TITLE`). Turning it
-  off puts back the title it had.
-- `80-calibre-web-videos.sh` ([talking-pages#20](https://github.com/togetherings-org/talking-pages/issues/20)):
-  a second Calibre-Web at `/videos`, so videos get their own library instead of mixing with the books at
-  `/books`. It runs IIAB's installed Calibre-Web a second time, with its own library
-  (`/library/calibre-web-videos`), settings, users, port (8084), and session cookie, so people can be signed
-  in to both at once. Its admin is "Admin", with a random password kept on the box in
-  `/etc/faya-spot/calibre-web-videos-admin`. It needs our [Calibre-Web fork](https://github.com/togetherings-org/calibre-web),
-  which `local_vars.example.yml` has IIAB install (`calibreweb_repo_url`); the fork can also sign people in
-  with Kolibri or another OpenID Connect provider. Turning the step off keeps the library. Its title is
-  "Calibre Videos" (`FAYA_CALIBRE_WEB_VIDEOS_TITLE`).
+- `75-calibre-web-title.sh` (#13, #61): Calibre-Web is titled "Calibre Library" (the logo text at the top of its pages)
+  instead of "Internet in a Box", as a setting (`FAYA_CALIBRE_WEB_TITLE`). Turning it off puts back the title it had. It's one
+  library for everything, with a page each for books, videos, audio, and images. The home page's Books and Videos tiles
+  open theirs. The pages came to IIAB's Calibre-Web on 27 December 2026, and the step says so if the box has an older one.
 - `82-bentopdf.sh` ([plans#66](https://github.com/togetherings-org/plans/issues/66)): PDF tools at `/bentopdf/`
   (combine, split, fill in, sign, convert, and more), from a pinned release of our offline
   [BentoPDF build](https://github.com/togetherings-org/bentopdf-offline) (`FAYA_BENTOPDF_VERSION`, checked against
@@ -178,8 +170,8 @@ Done:
   - A deleted account's mailbox is set aside for 30 days, then removed. A new account with the same username
     starts with an empty one.
   - Admins of the box can read people's mail, as with any file on it.
-- `88-sign-in-with-kolibri.sh` ([plans#25](https://github.com/togetherings-org/plans/issues/25)): Calibre
-  Books, Calibre Videos, and Nextcloud get "Sign in with Kolibri" (`FAYA_SIGN_IN_WITH_KOLIBRI_APPS`). It adds
+- `88-sign-in-with-kolibri.sh` ([plans#25](https://github.com/togetherings-org/plans/issues/25)): Calibre-Web
+  and Nextcloud get "Sign in with Kolibri" (`FAYA_SIGN_IN_WITH_KOLIBRI_APPS`). It adds
   each as a client in Kolibri, with a random secret it keeps in `/etc/faya-spot/kolibri-clients/` (readable
   by root only), at every name the box answers to (`FAYA_SIGN_IN_WITH_KOLIBRI_HOSTS`).
   - Calibre-Web: our fork's own sign-in settings. Nextcloud: its official OpenID Connect app (user_oidc),

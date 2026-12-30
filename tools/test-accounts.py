@@ -2,14 +2,14 @@
 """Test accounts and sample books for a test Faya Spot (#17). Never for a real box: install.sh doesn't run this.
 
     sudo touch /etc/faya-spot/test-box          say once that this box is only for testing
-    sudo tools/test-accounts.py make [FOLDER]   make the accounts, and add the books and videos in FOLDER
+    sudo tools/test-accounts.py make [FOLDER]   make the accounts, and add the books, videos, and audio in FOLDER
     sudo tools/test-accounts.py show            list the accounts and their passwords
     sudo tools/test-accounts.py remove          delete those accounts, their files, and those books
 
 make adds a coach and five learners with made-up names to Kolibri, all in "Class 1", each with a random
 password, except one learner with none, for trying how Kolibri asks for a new one (plans#25). They get into the other apps by signing in with Kolibri, as people do on a real box. Books
-(.epub and .pdf) go to Calibre Books, and videos (.mp4 and .webm) to Calibre Videos. Running it again adds
-only what's missing.
+(.epub and .pdf), videos (.mp4 and .webm), and audio (.mp3 and .m4b) go to Calibre-Web. Running it again adds only
+what's missing.
 
 What it made is kept in /etc/faya-spot/test-accounts.json (readable by root only), by each account's own
 id, and remove deletes only that: an account someone else made is never touched, even with the same name.
@@ -41,11 +41,10 @@ PEOPLE = {
 }
 COACHES = ("fatmata_coach",)
 NO_PASSWORD = ("kadiatu",)
-# Each Calibre-Web: its service, its settings database, and the files that belong in it.
-LIBRARIES = {
-    "books": ("calibre-web", "/library/calibre-web/config/app.db", (".epub", ".pdf")),
-    "videos": ("faya-spot-calibre-web-videos", "/library/calibre-web-videos/config/app.db", (".mp4", ".webm")),
-}
+# Calibre-Web: its service, its settings database, and the files that go in it.
+SERVICE = "calibre-web"
+SETTINGS = "/library/calibre-web/config/app.db"
+KINDS = (".epub", ".pdf", ".mp4", ".webm", ".mp3", ".m4b")
 
 # Run inside "kolibri shell". Prints one line of JSON after TEST-ACCOUNTS.
 KOLIBRI_MAKE = """
@@ -134,7 +133,7 @@ def load():
         with open(STORE, encoding="utf-8") as f:
             return json.load(f)
     except FileNotFoundError:
-        return {"people": {}, "class": None, "books": {}, "videos": {}}
+        return {"people": {}, "class": None, "books": {}}
 
 
 def save(state):
@@ -167,20 +166,19 @@ def kolibri(script, want):
     return answer(out, "Kolibri")
 
 
-def calibre(library, add=(), remove=(), users=()):
-    service, db, _ = LIBRARIES[library]
-    show = subprocess.run(["systemctl", "show", "-p", "Environment", "--value", service],
+def calibre(add=(), remove=(), users=()):
+    show = subprocess.run(["systemctl", "show", "-p", "Environment", "--value", SERVICE],
                           capture_output=True, text=True, check=True).stdout
     env = dict(os.environ, **dict(p.split("=", 1) for p in show.split() if "=" in p))
     with tempfile.TemporaryDirectory(dir=env.get("TMPDIR")) as work:
         copies = [shutil.copy(p, work) for p in add]  # Calibre-Web moves the files it's given
         job = os.path.join(work, "job.json")
         with open(job, "w", encoding="utf-8") as f:
-            json.dump({"db": db, "add": copies, "remove": list(remove), "users": list(users)}, f)
+            json.dump({"db": SETTINGS, "add": copies, "remove": list(remove), "users": list(users)}, f)
         out = subprocess.run([CALIBRE + "/.venv/bin/python3", "-c", CALIBRE_RUN, job],
                              capture_output=True, text=True, cwd=CALIBRE, env=env)
     done = answer(out, "Calibre-Web")
-    subprocess.run(["systemctl", "try-restart", service], check=True)
+    subprocess.run(["systemctl", "try-restart", SERVICE], check=True)
     for problem in done["problems"]:
         print("  " + problem, file=sys.stderr)
     return done
@@ -205,16 +203,15 @@ def make(folder):
         save(state)
         for username in done["taken"]:
             print("  left %s alone: Kolibri already has an account with that name" % username, file=sys.stderr)
-    for library, (service, db, kinds) in LIBRARIES.items():
-        files = [os.path.join(folder, n) for n in sorted(os.listdir(folder))
-                 if n.lower().endswith(kinds) and n not in state[library]] if folder else []
-        if files and not os.path.exists(db):
-            print("  %s isn't on this box: skipped %d file(s)" % (service, len(files)), file=sys.stderr)
-        elif files:
-            for name, uuid in calibre(library, add=files)["added"]:
-                state[library][name] = uuid
-                print("  added %s to %s" % (name, library))
-            save(state)
+    files = [os.path.join(folder, n) for n in sorted(os.listdir(folder))
+             if n.lower().endswith(KINDS) and n not in state["books"]] if folder else []
+    if files and not os.path.exists(SETTINGS):
+        print("  Calibre-Web isn't on this box: skipped %d file(s)" % len(files), file=sys.stderr)
+    elif files:
+        for name, uuid in calibre(add=files)["added"]:
+            state["books"][name] = uuid
+            print("  added %s to Calibre-Web" % name)
+        save(state)
     print("Done. For the passwords: sudo %s show" % sys.argv[0])
 
 
@@ -224,9 +221,8 @@ def show():
         print("%-15s %-17s %-8s %s" % (username, PEOPLE.get(username, ""),
                                        "coach" if username in COACHES else "learner",
                                        person["password"] or "(made without one: Kolibri asks for a new one)"))
-    for library in LIBRARIES:
-        for name in state[library]:
-            print("%s: %s" % (library, name))
+    for name in state["books"]:
+        print("Calibre-Web: %s" % name)
 
 
 def occ(*args):
@@ -246,17 +242,15 @@ def remove():
                 done = occ("user:delete", username)
                 print("  Nextcloud: %s" % ("deleted " + username if done.returncode == 0
                                            else "couldn't delete %s: %s" % (username, done.stdout.strip())))
-    for library, (service, db, _) in LIBRARIES.items():
-        if not os.path.exists(db):
-            continue
-        con = sqlite3.connect("file:%s?mode=ro" % db, uri=True)
+    if os.path.exists(SETTINGS):
+        con = sqlite3.connect("file:%s?mode=ro" % SETTINGS, uri=True)
         users = [i for i in ids.values()
                  if con.execute("SELECT 1 FROM user WHERE password LIKE ?", ("%:" + i,)).fetchone()]
         con.close()
-        if users or state[library]:
-            done = calibre(library, remove=state[library].values(), users=users)
-            state[library] = {n: u for n, u in state[library].items() if u not in done["removed"]}
-            print("  %s: deleted %d account(s) and %d file(s)" % (service, len(users), len(done["removed"])))
+        if users or state["books"]:
+            done = calibre(remove=state["books"].values(), users=users)
+            state["books"] = {n: u for n, u in state["books"].items() if u not in done["removed"]}
+            print("  Calibre-Web: deleted %d account(s) and %d file(s)" % (len(users), len(done["removed"])))
             save(state)
     if ids:
         done = kolibri(KOLIBRI_REMOVE, {"ids": list(ids.values()), "class": state["class"]})
@@ -267,7 +261,7 @@ def remove():
             shutil.rmtree(os.path.join(MAIL, "users", username), ignore_errors=True)
         state["people"], state["class"] = {}, None
         save(state)
-    if not any(state[k] for k in ("people", "books", "videos")) and os.path.exists(STORE):
+    if not any(state[k] for k in ("people", "books")) and os.path.exists(STORE):
         os.unlink(STORE)
     print("Done.")
 

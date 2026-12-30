@@ -101,6 +101,7 @@
     },
     "calibreweb": {
       "title": "Books",
+      "start_url": "books/books/stored",
       "description": "Storybooks, textbooks, and more to read",
       "logo_url": "faya-spot-books.svg"
     },
@@ -156,10 +157,10 @@
   "new_tiles": {
     "faya_spot_videos": {
       "needs": "videos",
-      "start_url": "videos/",
+      "start_url": "books/videos/stored",
       "logo_url": "faya-spot-videos.svg",
       "title": "Videos",
-      "description": "Videos to watch, sorted by subject"
+      "description": "Videos to watch, on many subjects"
     },
     "faya_spot_games": {
       "needs": "games",
