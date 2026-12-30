@@ -19,6 +19,7 @@
   mirror of the F-Droid store with only those apps, so the F-Droid app can update them from the box. It takes
   about 600 MB. The page is in English and French, and takes the theme chosen in the box toolbar. It also has Kolibri's
   app, which isn't on F-Droid.
+- The design notes say what the name Faya Spot covers, and how a box's address and Wi-Fi name will work (#67).
 
 ## 0.1.1
 
