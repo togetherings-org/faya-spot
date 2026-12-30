@@ -110,6 +110,10 @@ Done:
   the box's sign-in provider (OpenID Connect), so people sign in to other apps with their Kolibri account.
   It installs Learning Equality's provider plugin and the library it needs, at pinned versions, makes
   Kolibri's signing key once, and adds nginx sections for Kolibri's discovery address.
+- `84-kiwix-contents.sh` ([#63](https://github.com/togetherings-org/faya-spot/issues/63)): an article's contents in Kiwix,
+  for Wikipedia, Wiktionary, and other wikis. Wide screens get a list beside the article, which marks the section being
+  read. On phones, the main sections of longer articles start folded, and a tap opens one. nginx adds it to Kiwix's
+  reader page, so the content files stay as they are, and it's looked for only in pages made by MediaWiki.
 - `85-box-toolbar.sh` ([#13](https://github.com/togetherings-org/faya-spot/issues/13)): the box toolbar, a
   small toolbar at the top of every app's pages (not inside frames, so not in each Kolibri lesson), added by
   nginx through our small script, and in the home page's header.
