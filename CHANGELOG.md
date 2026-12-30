@@ -2,6 +2,10 @@
 
 ## 0.1.2
 
+- One Calibre-Web library for books, videos, and audio (#61). The second Calibre-Web, at `/videos`, is gone, and so are its
+  settings (`FAYA_CALIBRE_WEB_VIDEOS...`). The home page's Books and Videos tiles open Calibre-Web's page for each, which
+  needs a Calibre-Web from 28 December 2026 or later. Its title is "Calibre Library" (`FAYA_CALIBRE_WEB_TITLE`). A box
+  that had the second one should start again from the clean image.
 - A dark theme for Kolibri (`73-kolibri-dark-theme.sh`, #33): a Theme page in its side menu, with Auto, Light, and Dark,
   kept with each person's account, and tidier channel cards, which people can turn off there. It installs the theme's
   0.1.2.
@@ -19,10 +23,6 @@
   mirror of the F-Droid store with only those apps, so the F-Droid app can update them from the box. It takes
   about 600 MB. The page is in English and French, and takes the theme chosen in the box toolbar. It also has Kolibri's
   app, which isn't on F-Droid.
-- One Calibre-Web library for books, videos, and audio (#61). The second Calibre-Web, at `/videos`, is gone, and so are its
-  settings (`FAYA_CALIBRE_WEB_VIDEOS...`). The home page's Books and Videos tiles open Calibre-Web's page for each, which
-  needs a Calibre-Web from 28 December 2026 or later. Its title is "Calibre Library" (`FAYA_CALIBRE_WEB_TITLE`). A box
-  that had the second one should start again from the clean image.
 - An article's contents in Kiwix (`84-kiwix-contents.sh`, #63), for Wikipedia, Wiktionary, and other wikis: a list beside
   the article on wide screens, and sections that open and close on phones.
 
