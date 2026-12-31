@@ -82,6 +82,10 @@ Done:
 - `75-calibre-web-books.sh` (#13): IIAB's Calibre-Web is titled "Calibre Books" (the logo text at the
   top of its pages) instead of "Internet in a Box", as a setting (`FAYA_CALIBRE_WEB_BOOKS_TITLE`). Turning it
   off puts back the title it had.
+- `76-calibre.sh` ([calibre-web#30](https://github.com/togetherings-org/calibre-web/issues/30)): on boxes with
+  Calibre, tells Calibre-Web where it is, so it can convert ebooks. It also turns off adding each book's
+  details to the file on every download, which is slow when a class gets the same book. An admin's own choices
+  are left alone, and it works with IIAB's Calibre-Web too. Skipped where Calibre isn't installed.
 - `80-calibre-web-videos.sh` ([talking-pages#20](https://github.com/togetherings-org/talking-pages/issues/20)):
   a second Calibre-Web at `/videos`, so videos get their own library instead of mixing with the books at
   `/books`. It runs IIAB's installed Calibre-Web a second time, with its own library
