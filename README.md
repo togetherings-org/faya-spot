@@ -82,10 +82,6 @@ Done:
 - `75-calibre-web-books.sh` (#13): IIAB's Calibre-Web is titled "Calibre Books" (the logo text at the
   top of its pages) instead of "Internet in a Box", as a setting (`FAYA_CALIBRE_WEB_BOOKS_TITLE`). Turning it
   off puts back the title it had.
-- `76-calibre.sh` ([calibre-web#30](https://github.com/togetherings-org/calibre-web/issues/30)): on boxes with
-  Calibre, tells Calibre-Web where it is, so it can convert ebooks. It also turns off adding each book's
-  details to the file on every download, which is slow when a class gets the same book. An admin's own choices
-  are left alone, and it works with IIAB's Calibre-Web too. Skipped where Calibre isn't installed.
 - `80-calibre-web-videos.sh` ([talking-pages#20](https://github.com/togetherings-org/talking-pages/issues/20)):
   a second Calibre-Web at `/videos`, so videos get their own library instead of mixing with the books at
   `/books`. It runs IIAB's installed Calibre-Web a second time, with its own library
@@ -100,6 +96,10 @@ Done:
   [BentoPDF build](https://github.com/togetherings-org/bentopdf-offline) (`FAYA_BENTOPDF_VERSION`, checked against
   the release's checksums). They work in each visitor's own browser, so PDFs never leave the device. It takes about
   400 MB. A build that isn't released yet can be tried from a file on the box (`FAYA_BENTOPDF_FROM`).
+- `76-calibre.sh` ([calibre-web#30](https://github.com/togetherings-org/calibre-web/issues/30)): on boxes with
+  Calibre, tells Calibre-Web where it is, so it can convert ebooks. It also turns off adding each book's
+  details to the file on every download, which is slow when a class gets the same book. An admin's own choices
+  are left alone, and it works with IIAB's Calibre-Web too. Skipped where Calibre isn't installed.
 - `83-app-store.sh` ([plans#27](https://github.com/togetherings-org/plans/issues/27)): an app store for Android phones,
   with a "Phone apps" page at `/app-store/`, so phones install apps from the box, and a mirror of the F-Droid store with
   only those apps, so the F-Droid app can update them from the box too. From a pinned release of our

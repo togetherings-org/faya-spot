@@ -21,7 +21,7 @@ run() { # run [FAYA_CALIBRE=no]: the step, as install.sh runs it. Its words are 
     )"
     changed="${said##*changed=}"
 }
-sql() { python3 -c 'import sqlite3, sys; d = sqlite3.connect(sys.argv[1]); r = d.execute(sys.argv[2]).fetchone(); d.commit(); print(*(r or []), sep="|")' "$db" "$1"; }
+sql() { python3 -c 'import sqlite3, sys; d = sqlite3.connect(sys.argv[1]); r = d.execute(sys.argv[2]).fetchone(); d.commit(); r and print(*r, sep="|")' "$db" "$1"; }
 settings() { sql "SELECT config_binariesdir, config_converterpath, config_embed_metadata FROM settings"; }
 is() { if [[ "$1" != "$2" ]]; then echo "$3: expected '$2', got '$1'" >&2; echo "$said" >&2; exit 1; fi; }
 calibre() { printf '#!/bin/sh\n' | tee "$FAYA_ROOT/usr/bin/ebook-convert" > "$FAYA_ROOT/usr/bin/calibredb"; chmod +x "$FAYA_ROOT"/usr/bin/*; }
