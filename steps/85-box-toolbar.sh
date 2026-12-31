@@ -37,7 +37,7 @@ if [[ ${#home_link_name} -gt 30 || $home_link_name == *[\|\"\\]* ]]; then
     exit 1
 fi
 # Where the toolbar sits on each app's pages: "app=left:N" or "app=right:N" (N in % or px), the app being
-# the first part of its address (nextcloud, books, videos, moodle, kolibri...); the centre otherwise.
+# the first part of its address (nextcloud, books, moodle, kolibri...); the centre otherwise.
 home_positions="${FAYA_BOX_TOOLBAR_POSITIONS-bentopdf=right:4% nextcloud=right:10%}"
 for home_pos in $home_positions; do
     if ! [[ $home_pos =~ ^[a-z0-9_-]+=(left|right):[0-9]+(\.[0-9]+)?(%|px)$ ]]; then

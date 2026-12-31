@@ -1,19 +1,20 @@
-# IIAB's Calibre-Web, the books one: its title (#13). Sourced by install.sh.
-# Switch: FAYA_CALIBRE_WEB_BOOKS.
+# Calibre-Web's title (#13). Sourced by install.sh.
+# Switch: FAYA_CALIBRE_WEB_NAME.
 #
 # Calibre-Web shows its title as the logo text at the top of every page. IIAB's starting settings
-# call it "Internet in a Box"; this names it beside "Calibre Videos" (80-calibre-web-videos.sh).
+# call it "Internet in a Box", like the rest of the box; this says which part it is.
 # The title is a setting in Calibre-Web's own settings database (Admin > Edit UI Configuration >
 # Title), where the step sets it again if it differs, so change it here rather than there. The
 # title it found first is kept in /var/lib/faya-spot, and turning the step off puts it back.
-# Setting: FAYA_CALIBRE_WEB_BOOKS_TITLE ("Calibre Books"; empty leaves the title alone).
+# Setting: FAYA_CALIBRE_WEB_TITLE ("Calibre Library"; empty leaves the title alone).
 # shellcheck shell=bash
 
-echo "Calibre-Web for books:"
+echo "Calibre-Web's title:"
 cwb_db=/library/calibre-web/config/app.db
 cwb_python=/usr/local/calibre-web-py3/.venv/bin/python3
-cwb_saved=/var/lib/faya-spot/calibre-web-books-title
-cwb_title="${FAYA_CALIBRE_WEB_BOOKS_TITLE-Calibre Books}"
+cwb_web=/usr/local/calibre-web-py3/cps/web.py
+cwb_saved=/var/lib/faya-spot/calibre-web-title
+cwb_title="${FAYA_CALIBRE_WEB_TITLE-Calibre Library}"
 
 # cwb_set_title DB TITLE [SAVE_FILE]: set Calibre-Web's title; print "was:" and the old one if it
 # changed, and keep the old one in SAVE_FILE the first time.
@@ -37,9 +38,13 @@ if [[ -n $FAYA_ROOT ]]; then
     echo "  (test mode: no Calibre-Web settings to change)"
 elif [[ ! -x $cwb_python || ! -f $cwb_db ]]; then
     echo "  Calibre-Web isn't here, skipped"
-elif step_enabled CALIBRE_WEB_BOOKS; then
+elif step_enabled CALIBRE_WEB_NAME; then
+    if ! grep -qF 'data == "videos"' "$cwb_web" 2>/dev/null; then
+        echo "  this Calibre-Web has no pages for videos and audio yet. To update it: cd /opt/iiab/iiab &&" >&2
+        echo "  sudo ./runrole --reinstall calibre-web" >&2
+    fi
     if [[ ${#cwb_title} -gt 60 ]]; then
-        echo "FAYA_CALIBRE_WEB_BOOKS_TITLE must be 60 characters or fewer." >&2
+        echo "FAYA_CALIBRE_WEB_TITLE must be 60 characters or fewer." >&2
         exit 1
     fi
     if [[ -n $cwb_title ]] && cwb_old="$(cwb_set_title "$cwb_db" "$cwb_title" "$cwb_saved")" && [[ $cwb_old == was:* ]]; then
