@@ -20,7 +20,7 @@ It's always a separate Pi, never a box people are using, with an image of its SD
 The image holds what IIAB and the hardware need. faya-spot holds what we change, so every test proves the recipe works.
 
 - **In it:** the operating system with its updates, IIAB with all the apps we want, installed IIAB's own way, and the box's basic settings (its name, hotspot, time zone, and admin account). It also has the owner's SSH key.
-- **Left out, as the recipe's job:** everything the steps add, such as the videos' Calibre-Web, Edugame Hub, the DNS settings, the content, and any accounts the recipe makes. Making the image before the recipe runs also keeps the recipe's passwords out of it.
+- **Left out, as the recipe's job:** everything the steps add, such as Edugame Hub, the DNS settings, the content, and any accounts the recipe makes. Making the image before the recipe runs also keeps the recipe's passwords out of it.
 - **No test accounts:** a separate script makes them, never the recipe ([#17](https://github.com/togetherings-org/faya-spot/issues/17)).
 - **Private.** A public image is a separate one, with the recipe applied ([#23](https://github.com/togetherings-org/faya-spot/issues/23)).
 - **Checked** in a browser from a computer, and from a phone on the box's Wi-Fi, before it's made, and restored once to prove it works.

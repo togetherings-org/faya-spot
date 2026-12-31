@@ -3,8 +3,7 @@
 #
 # Kolibri is the sign-in provider (72-kolibri-sign-in.sh); this step adds programs to it as its
 # clients and turns on signing in with Kolibri in each, so people use their Kolibri accounts there:
-# - Calibre-Web for books (/books) and for videos (/videos): our fork's OpenID Connect sign-in,
-#   in each one's settings database (as Admin > Edit Basic Configuration would set it).
+# - Calibre-Web (/books): our fork's OpenID Connect sign-in, in its settings database (as Admin > Edit Basic Configuration would set it).
 # - Nextcloud: its official OpenID Connect app (user_oidc), from Nextcloud's app store, so it needs
 #   the internet the first time. It reads Kolibri's discovery document from the copy step 72's nginx
 #   file makes, whose browser addresses have no name in them, so signing in works at whatever name
@@ -19,7 +18,7 @@
 
 echo "Sign in with Kolibri:"
 swk_before=$FAYA_CHANGED
-swk_apps=" ${FAYA_SIGN_IN_WITH_KOLIBRI_APPS-books videos nextcloud} "
+swk_apps=" ${FAYA_SIGN_IN_WITH_KOLIBRI_APPS-books nextcloud} "
 swk_hosts="${FAYA_SIGN_IN_WITH_KOLIBRI_HOSTS:-faya.spot box.lan faya.local}"
 swk_kolibri_home=/library/kolibri
 swk_secrets=/etc/faya-spot/kolibri-clients
@@ -71,12 +70,11 @@ fi
 # --- Kolibri's clients -------------------------------------------------------------------------
 swk_json="$(mktemp)"
 swk_kolibri_apps=""
-for app in books videos nextcloud; do
+for app in books nextcloud; do
     if swk_wanted "$app"; then
         swk_kolibri_apps+="$app "
         case $app in
             books) swk_secret calibre-web-books >/dev/null ;;
-            videos) swk_secret calibre-web-videos >/dev/null ;;
             nextcloud) swk_secret nextcloud >/dev/null ;;
         esac
     fi
@@ -90,8 +88,7 @@ hosts = os.environ["SWK_HOSTS"].split()
 def uris(*paths):
     return ["http://%s%s" % (h, p) for h in hosts for p in paths]
 clients = {
-    "books": ("calibre-web-books", "Calibre Books", uris("/books/login/oidc/authorized"), uris("/books/login")),
-    "videos": ("calibre-web-videos", "Calibre Videos", uris("/videos/login/oidc/authorized"), uris("/videos/login")),
+    "books": ("calibre-web-books", "Calibre Library", uris("/books/login/oidc/authorized"), uris("/books/login")),
     "nextcloud": ("nextcloud", "Nextcloud",
                   uris("/nextcloud/index.php/apps/user_oidc/code", "/nextcloud/apps/user_oidc/code"),
                   uris("/nextcloud/", "/nextcloud/index.php/login", "/nextcloud/login")),
@@ -164,8 +161,8 @@ PY
 else
     rm -f "$swk_json"
 fi
-for cid in calibre-web-books calibre-web-videos nextcloud; do
-    case $cid in calibre-web-books) app=books ;; calibre-web-videos) app=videos ;; *) app=nextcloud ;; esac
+for cid in calibre-web-books nextcloud; do
+    if [[ $cid == calibre-web-books ]]; then app=books; else app=nextcloud; fi
     if ! swk_wanted "$app" && [[ -f $swk_secrets/$cid ]]; then rm -f "$swk_secrets/$cid"; fi
 done
 
@@ -206,21 +203,16 @@ PY
 
 # Where each program signs in with Kolibri, for the box toolbar's account menu ("path|name|kind|address").
 swk_list=""
-for app in books videos; do
-    if [[ $app == books ]]; then
-        folder=/library/calibre-web/config; cid=calibre-web-books; unit=calibre-web; label="Calibre Books"
-    else
-        folder=/library/calibre-web-videos/config; cid=calibre-web-videos; unit=faya-spot-calibre-web-videos; label="Calibre Videos"
-    fi
-    [[ -x $swk_cw_python && -f $folder/app.db && -f $folder/.key ]] || continue
-    if swk_wanted "$app"; then want=on; else want=off; fi
-    if swk_result="$(swk_calibre_web "$folder" "$cid" "$want")" && [[ $swk_result == changed ]]; then
-        if [[ $want == on ]]; then echo "  $label: \"Sign in with Kolibri\" on"; else echo "  $label: signing in with Kolibri off"; fi
+swk_folder=/library/calibre-web/config
+if [[ -x $swk_cw_python && -f $swk_folder/app.db && -f $swk_folder/.key ]]; then
+    if swk_wanted books; then want=on; else want=off; fi
+    if swk_result="$(swk_calibre_web "$swk_folder" calibre-web-books "$want")" && [[ $swk_result == changed ]]; then
+        if [[ $want == on ]]; then echo "  Calibre-Web: \"Sign in with Kolibri\" on"; else echo "  Calibre-Web: signing in with Kolibri off"; fi
         FAYA_CHANGED=$((FAYA_CHANGED + 1))
-        if systemctl is-enabled -q "$unit" 2>/dev/null; then restart_service "$unit"; fi
+        if systemctl is-enabled -q calibre-web 2>/dev/null; then restart_service calibre-web; fi
     fi
-    if [[ $want == on ]]; then swk_list+="$app|$label|calibre-web|/$app/login/oidc"$'\n'; fi
-done
+    if [[ $want == on ]]; then swk_list+="books|Calibre Library|calibre-web|/books/login/oidc"$'\n'; fi
+fi
 
 # --- Nextcloud -----------------------------------------------------------------------------------
 if [[ -f $swk_occ ]]; then

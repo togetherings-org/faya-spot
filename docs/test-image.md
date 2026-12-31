@@ -39,7 +39,7 @@ On:
 | App | Why |
 | --- | --- |
 | Kolibri 0.19.5 | Our games and lessons; Sign in with Kolibri (plans#25); Edugame Hub as a Kolibri plugin (edugame-hub#30) |
-| Calibre-Web (our fork, `togetherings-org/calibre-web` at `8228215f`) | Books, and a second instance for videos (talking-pages#20), which the recipe adds |
+| Calibre-Web (our fork, `togetherings-org/calibre-web` at `8228215f`) | Books, videos, and audio. This copy is from before its pages for each, so update it after restoring the image: `cd /opt/iiab/iiab && sudo ./runrole --reinstall calibre-web` |
 | Kiwix (kiwix-tools 3.8.2) | Wikipedia and other reference works; Wiki BLAZE uses it |
 | Maps | Browsing maps, and editing maps offline (plans#24). Low-detail world map and a search of world cities. |
 | USB content | Content from USB drives |

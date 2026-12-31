@@ -2,7 +2,7 @@
 // (steps/86-home-page.sh) with files/home-tiles.js put in where it says so below.
 // - The apps in their groups, each group opening and closing (all open at first except those the
 //   menu starts closed; each person's choice is kept on their device). /home/#library opens one.
-// - Search across the box: the apps themselves, Kiwix's sites, Calibre-Web's books and videos,
+// - Search across the box: the apps themselves, Kiwix's sites, Calibre-Web's library,
 //   Kolibri's lessons, Maps' places, and (signed in) the person's own Nextcloud files.
 // - Feedback goes to IIAB's own feedback list (the Admin Console shows it); Power off shows only when
 //   IIAB's settings allow it; and visitors' clocks go to IIAB's time address as IIAB's page does it.
@@ -187,9 +187,7 @@
       sources.push({ title: "Wikipedia and other sites", run: function () { return kiwix(query); } });
     }
     var books = tileFor("calibreweb");
-    if (books) sources.push({ title: books.title, run: function () { return calibre("/books", query); } });
-    var videos = tileFor("faya_spot_videos");
-    if (videos) sources.push({ title: videos.title, run: function () { return calibre("/videos", query); } });
+    if (books) sources.push({ title: tileFor("faya_spot_videos") ? "Books, videos, and audio" : books.title, run: function () { return calibre("/books", query); } });
     var maps = tileFor("osm_viewer_v2");
     if (maps) sources.push({ title: maps.title, run: function () { return places(query); } });
     var files = tileFor("nextcloud");
@@ -258,7 +256,7 @@
     });
   }
 
-  // Calibre-Web (books, and videos): its catalogue's search (OPDS), which needs no sign-in.
+  // Calibre-Web: its catalogue's search (OPDS), which needs no sign-in.
   function calibre(base, query) {
     var q = encodeURIComponent(query);
     return xml(base + "/opds/search/" + q).then(function (doc) {

@@ -43,7 +43,12 @@ send_form() {
 # expect PHASE MINUTES: the helper's phase, and how far its pretend clock has moved, to the minute.
 expect() {
     local got
-    got="$(python3 -c 'import json, sys; s = json.load(open(sys.argv[1])); print(s["phase"], round(s["pretend"] / 60))' "$state/state.json")"
+    # The helper answers the device first, then saves, so give it a moment.
+    for _ in $(seq 20); do
+        got="$(python3 -c 'import json, sys; s = json.load(open(sys.argv[1])); print(s["phase"], round(s["pretend"] / 60))' "$state/state.json")"
+        [[ $got == "$1 $2" ]] && break
+        sleep 0.1
+    done
     if [[ $got != "$1 $2" ]]; then
         echo "Expected '$1 $2', got '$got'. Log:"; cat "$state/log"; exit 1
     fi

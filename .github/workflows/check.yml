@@ -295,58 +295,6 @@ jobs:
           ./install.sh
           test ! -e "$FAYA_ROOT/boot/firmware/faya-spot.txt"
           cmp "$RUNNER_TEMP/config.txt.orig" "$FAYA_ROOT/boot/firmware/config.txt"
-      - name: "Calibre-Web for videos (talking-pages#20): its own address, port, cookie, and video location"
-        run: |
-          unit="$FAYA_ROOT/etc/systemd/system/faya-spot-calibre-web-videos.service"
-          grep -qx "Environment=CALIBRE_PORT=8084" "$unit"
-          grep -qx "Environment=COOKIE_PREFIX=videos_" "$unit"
-          grep -qx "Environment=PROTECTED_STREAM_PATH=/protected-stream-videos/" "$unit"
-          grep -q "cps.py -p /library/calibre-web-videos/config/app.db" "$unit"
-          # The runner has no Calibre-Web, so systemd checks a copy that starts the system's Python instead.
-          units="$(mktemp -d)"
-          sed "s|/usr/local/calibre-web-py3/.venv/bin/python3|/usr/bin/python3|" "$unit" > "$units/faya-spot-calibre-web-videos.service"
-          if systemd-analyze verify "$units/faya-spot-calibre-web-videos.service" 2>&1 | grep "faya-spot-calibre-web-videos"; then exit 1; fi
-          # Behind a real nginx, with a stand-in for Calibre-Web that hands a video to nginx to stream.
-          # Like IIAB's /books, nginx passes the whole address, and Calibre-Web takes off X-Script-Name.
-          lib="$(mktemp -d)"; mkdir -p "$lib/Someone/Clip (1)"; echo "video bytes" > "$lib/Someone/Clip (1)/clip.mp4"
-          chmod -R a+rX "$lib"
-          rm -f web/conf.d/*.conf
-          sed "s|/library/calibre-web-videos/|$lib/|" "$FAYA_ROOT/etc/nginx/conf.d/faya-spot-calibre-web-videos.conf" > web/conf.d/videos.conf
-          cat > stand-in.py <<'EOF'
-          from http.server import BaseHTTPRequestHandler, HTTPServer
-          class Handler(BaseHTTPRequestHandler):
-              def do_GET(self):
-                  self.send_response(200)
-                  if self.path.startswith("/videos/read/"):
-                      self.send_header("X-Accel-Redirect", "/protected-stream-videos/Someone/Clip%20%281%29/clip.mp4")
-                      self.end_headers()
-                  else:
-                      self.end_headers()
-                      self.wfile.write(("%s %s" % (self.headers["X-Script-Name"], self.path)).encode())
-          HTTPServer(("127.0.0.1", 8084), Handler).serve_forever()
-          EOF
-          python3 stand-in.py &
-          sleep 1
-          sudo nginx -t -c "$PWD/web/nginx.conf"
-          sudo nginx -c "$PWD/web/nginx.conf"
-          test "$(curl -s -H 'Host: faya.spot' http://127.0.0.1:8080/videos/login)" = "/videos /videos/login"
-          test "$(curl -s -H 'Host: faya.spot' http://127.0.0.1:8080/videos/read/1/mp4)" = "video bytes"
-          # The video location is only for Calibre-Web's hand-offs, never for visitors.
-          test "$(curl -s -o /dev/null -w '%{http_code}' -H 'Host: faya.spot' http://127.0.0.1:8080/protected-stream-videos/Someone/Clip%20%281%29/clip.mp4)" = 404
-          sudo nginx -s stop -c "$PWD/web/nginx.conf"
-          kill %1
-          # Settings: another address and port; a taken address or a bad port stops the recipe.
-          mkdir -p "$FAYA_ROOT/etc/faya-spot"
-          printf 'FAYA_CALIBRE_WEB_VIDEOS_URL=/films\nFAYA_CALIBRE_WEB_VIDEOS_PORT=8090\n' > "$FAYA_ROOT/etc/faya-spot/settings.conf"
-          ./install.sh
-          grep -q 'X-Script-Name   "/films"' "$FAYA_ROOT/etc/nginx/conf.d/faya-spot-calibre-web-videos.conf"
-          grep -qx "Environment=COOKIE_PREFIX=films_" "$unit"
-          echo "FAYA_CALIBRE_WEB_VIDEOS_URL=/books" > "$FAYA_ROOT/etc/faya-spot/settings.conf"
-          if ./install.sh; then echo "/books is IIAB's Calibre-Web and should stop the recipe"; exit 1; fi
-          echo "FAYA_CALIBRE_WEB_VIDEOS_PORT=8083" > "$FAYA_ROOT/etc/faya-spot/settings.conf"
-          if ./install.sh; then echo "port 8083 is IIAB's Calibre-Web and should stop the recipe"; exit 1; fi
-          rm "$FAYA_ROOT/etc/faya-spot/settings.conf"
-          ./install.sh
       - name: "Box toolbar (#13): our script on every page, with the page's nonce"
         run: |
           test -f "$FAYA_ROOT/usr/local/share/faya-spot/box-toolbar.js"
@@ -481,6 +429,9 @@ jobs:
           mkdir -p "$www/home" "$www/js-menu/menu-files/images"
           cp tests/iiab/home/menu.json "$www/home/menu.json"
           cp -r tests/iiab/home/menu-defs "$www/js-menu/menu-files/"
+          # Calibre-Web, as far as the step looks at it: it has a page for videos.
+          mkdir -p "$FAYA_ROOT/usr/local/calibre-web-py3/cps"
+          echo '    elif data == "videos":' > "$FAYA_ROOT/usr/local/calibre-web-py3/cps/web.py"
           menu() { python3 -c 'import json, sys; m = json.load(open(sys.argv[1])); print(json.dumps(eval(sys.argv[2])))' "$www/home/menu.json" "$1"; }
           ./install.sh
           test "$(menu 'm["tab_names"]')" = '["Explore", "Learn", "Library", "Collaborate", "Administration"]'
@@ -493,7 +444,9 @@ jobs:
           for picture in "$www"/js-menu/menu-files/images/faya-spot-*; do cmp "$picture" "files/home-icons/$(basename "$picture")"; done
           grep -q '"logo_url": "faya-spot-files.svg"' "$www/js-menu/menu-files/menu-defs/en-nextcloud.json"
           test -f "$www/js-menu/menu-files/images/faya-spot-files.svg"
-          # Videos (this step's own tile) is there, as Calibre-Web for videos is.
+          # Books and Videos open their own pages of the one library (#61).
+          grep -q '"start_url": "books/books/stored"' "$www/js-menu/menu-files/menu-defs/en-calibreweb.json"
+          grep -q '"start_url": "books/videos/stored"' "$www/js-menu/menu-files/menu-defs/en-faya_spot_videos.json"
           test -f "$www/js-menu/menu-files/images/faya-spot-videos.svg"
           # No Kolibri here yet, so its tile keeps IIAB's picture. With one, the tile has Kolibri's own logo, and a
           # newer logo follows.
@@ -809,7 +762,7 @@ jobs:
       - name: Turning the steps off takes them out
         run: |
           mkdir -p "$FAYA_ROOT/etc/faya-spot"
-          printf 'FAYA_DNS=no\nFAYA_KOLIBRI_DARK_THEME=no\nFAYA_WEB_NAME=no\nFAYA_LOG_IN_MEMORY=no\nFAYA_RESTART=no\nFAYA_KOLIBRI_CONTENT_PORT=no\nFAYA_IPV6_RELAY=no\nFAYA_TIME_FROM_DEVICES=no\nFAYA_BENTOPDF=no\nFAYA_APP_STORE=no\nFAYA_CALIBRE_WEB_VIDEOS=no\nFAYA_CALIBRE_WEB_BOOKS=no\nFAYA_BOX_TOOLBAR=no\nFAYA_NEXTCLOUD_APPS=no\nFAYA_KOLIBRI_PASSWORDS=no\nFAYA_KOLIBRI_SIGN_IN=no\nFAYA_SIGN_IN_WITH_KOLIBRI=no\nFAYA_HOME_PAGE=no\nFAYA_LOCAL_NAME_IPV4=no\nFAYA_NEXTCLOUD_JOBS=no\nFAYA_NEXTCLOUD_STARTER_FILES=no\nFAYA_EMAIL=no\nFAYA_ADMIN_PASSWORDS=no\n' > "$FAYA_ROOT/etc/faya-spot/settings.conf"
+          printf 'FAYA_DNS=no\nFAYA_KOLIBRI_DARK_THEME=no\nFAYA_WEB_NAME=no\nFAYA_LOG_IN_MEMORY=no\nFAYA_RESTART=no\nFAYA_KOLIBRI_CONTENT_PORT=no\nFAYA_IPV6_RELAY=no\nFAYA_TIME_FROM_DEVICES=no\nFAYA_BENTOPDF=no\nFAYA_APP_STORE=no\nFAYA_CALIBRE_WEB_NAME=no\nFAYA_BOX_TOOLBAR=no\nFAYA_NEXTCLOUD_APPS=no\nFAYA_KOLIBRI_PASSWORDS=no\nFAYA_KOLIBRI_SIGN_IN=no\nFAYA_SIGN_IN_WITH_KOLIBRI=no\nFAYA_HOME_PAGE=no\nFAYA_LOCAL_NAME_IPV4=no\nFAYA_NEXTCLOUD_JOBS=no\nFAYA_NEXTCLOUD_STARTER_FILES=no\nFAYA_EMAIL=no\nFAYA_ADMIN_PASSWORDS=no\n' > "$FAYA_ROOT/etc/faya-spot/settings.conf"
           ./install.sh
           test ! -e "$FAYA_ROOT/etc/systemd/journald.conf.d/faya-spot.conf"
           test -z "$(find "$FAYA_ROOT/etc/systemd/system" -name faya-spot-restart.conf)"
@@ -822,8 +775,6 @@ jobs:
           test ! -e "$FAYA_ROOT/etc/nginx/conf.d/faya-spot-time.conf"
           test ! -e "$FAYA_ROOT/etc/systemd/system/faya-spot-time.service"
           test ! -e "$FAYA_ROOT/usr/local/lib/faya-spot/time-from-devices.py"
-          test ! -e "$FAYA_ROOT/etc/systemd/system/faya-spot-calibre-web-videos.service"
-          test ! -e "$FAYA_ROOT/etc/nginx/conf.d/faya-spot-calibre-web-videos.conf"
           test ! -e "$FAYA_ROOT/etc/nginx/conf.d/faya-spot-bentopdf.conf"
           test ! -e "$FAYA_ROOT/library/www/html/bentopdf"
           test ! -e "$FAYA_ROOT/etc/nginx/conf.d/faya-spot-app-store.conf"

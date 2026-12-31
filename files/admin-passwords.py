@@ -36,7 +36,6 @@ import urllib.request
 HERE = os.path.dirname(os.path.abspath(__file__))
 STORE = "/etc/faya-spot/admin-passwords.json"
 ROLES = "/opt/iiab/iiab/roles"
-VIDEOS_FILE = "/etc/faya-spot/calibre-web-videos-admin"
 CALIBRE = "/usr/local/calibre-web-py3/.venv/bin/python3"
 JUPYTER = "/opt/iiab/jupyterhub"
 GITEA_DB = "/library/gitea/data/gitea.db"
@@ -238,33 +237,11 @@ else:
 
 
 class CalibreBooks(Calibre):
-    id, name, path = "calibre-books", "Books (Calibre-Web)", "/books/"
+    id, name, path = "calibre-books", "Library (Calibre-Web)", "/books/"
     db = "/library/calibre-web/config/app.db"
 
     def defaults(self):
         return published((ROLES + "/calibre-web/defaults/main.yml", "calibreweb_admin_password"))
-
-
-class CalibreVideos(Calibre):
-    """Ours (steps/80-calibre-web-videos.sh), which gives it a random password when it's made."""
-    id, name, path = "calibre-videos", "Videos (Calibre-Web)", "/videos/"
-    db = "/library/calibre-web-videos/config/app.db"
-
-    def defaults(self):
-        try:
-            with open(VIDEOS_FILE, encoding="utf-8") as f:
-                return re.findall(r"password (\S+)\s*$", f.read())
-        except OSError:
-            return []
-
-    def set(self, password):
-        super().set(password)
-        try:
-            with open(VIDEOS_FILE, encoding="utf-8") as f:
-                text = f.read()
-        except OSError:
-            return
-        write(VIDEOS_FILE, re.sub(r"password \S+\s*$", lambda m: "password %s\n" % password, text))
 
 
 class Gitea(App):
@@ -358,7 +335,7 @@ else:
         return subprocess.run(["systemctl", "is-active", "-q", "jupyterhub"], check=False).returncode == 0
 
 
-APPS = [Kolibri(), Moodle(), Nextcloud(), CalibreBooks(), CalibreVideos(), MediaWiki(), Gitea(), JupyterHub()]
+APPS = [Kolibri(), Moodle(), Nextcloud(), CalibreBooks(), MediaWiki(), Gitea(), JupyterHub()]
 
 
 def write(path, text):
@@ -463,7 +440,7 @@ def status(app, entry):
     # "next" is only there if a reset was cut off: either password could be the one that works.
     ours = [entry[k] for k in ("password", "next") if entry.get(k)]
     try:
-        works = app.check(ours + (app.defaults() if app.id != "calibre-videos" else []))
+        works = app.check(ours + app.defaults())
         if isinstance(works, int):
             return dict(row, state="works", password=ours[works]) if works < len(ours) else dict(row, state="published")
         return dict(row, state="changed")

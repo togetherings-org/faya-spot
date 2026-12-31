@@ -6,12 +6,11 @@ Why it's made the way it is. The rules for working on it are in [`CLAUDE.md`](..
 
 faya-spot adds to IIAB and never edits IIAB's own files, so an update can't break our changes, only undo some of them. Running `install.sh` again after any IIAB update repairs those.
 
-The two Calibre-Webs (books and videos) share one install, so:
+Changing IIAB's own roles is the owner's decision.
 
-- the videos' unit says `PartOf=` IIAB's Calibre-Web service, so systemd restarts it whenever IIAB restarts its own. Otherwise it would keep running old code, or fail once its files are replaced;
-- its files and nginx section stay out of IIAB's folders and files.
+## One Calibre-Web library
 
-Changing IIAB's own roles, for example to support two Calibre-Webs, is the owner's decision.
+Decided on 30 December 2026 ([#61](https://github.com/togetherings-org/faya-spot/issues/61)). Videos had a Calibre-Web of their own from 19 December, because books and videos got mixed up in one. IIAB's Calibre-Web now has a page for each kind, so one is enough: less memory, one sign-in, one admin password, and an ebook and its audiobook in one place.
 
 ## Learners need a password
 

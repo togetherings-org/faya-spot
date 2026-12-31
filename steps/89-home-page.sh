@@ -39,7 +39,8 @@ hp_nginx=/etc/nginx/conf.d/faya-spot-home-page.conf
 hp_groups() {
     # What's installed, for the tiles of apps IIAB has none for.
     local have="" site
-    [[ -f $FAYA_ROOT/etc/nginx/conf.d/faya-spot-calibre-web-videos.conf ]] && have+=" videos"
+    # Calibre-Web's page for videos, which older ones don't have.
+    grep -qF 'data == "videos"' "$FAYA_ROOT/usr/local/calibre-web-py3/cps/web.py" 2>/dev/null && have+=" videos"
     site="$(python3 -c 'import site; print(site.getsitepackages()[0])' 2>/dev/null || true)"
     [[ -d $FAYA_ROOT$site/edugame_hub || -d $FAYA_ROOT/usr/local/lib/python3/dist-packages/edugame_hub ]] && have+=" games"
     [[ -f $FAYA_ROOT/etc/nginx/conf.d/faya-spot-bentopdf.conf ]] && have+=" pdf-tools" # 82-bentopdf.sh
