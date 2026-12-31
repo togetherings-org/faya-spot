@@ -3,7 +3,7 @@
 IIAB's tile files (menu-defs), the way the Admin Console's menu editor writes them. Run by
 steps/86-home-page.sh.
 
-    home-groups.py apply|reset|remove ROOT LAYOUT ICONS HAVE
+    home-groups.py apply|reset|remove ROOT LAYOUT ICONS HAVE LIBRARY
 
 Set once, then the admin's: the script keeps a fingerprint of each file it writes. While a file still
 matches it (nobody has changed it since), the script may write it again, so changes to the layout
@@ -12,6 +12,7 @@ leaves it alone. "reset" writes the layout again anyway, keeping a copy of menu.
 "remove" puts back the files as they were before, where nobody has changed them since.
 Kiwix sites added to the box since get a place too, by their kind, while the menu is still ours.
 HAVE lists what's installed for the new tiles ("videos games pdf-tools apps chat email awstats munin").
+LIBRARY is Calibre-Web's address on this box, such as /library; the layout has it as "books/".
 Exits 0 when it changed something, 3 when it didn't.
 Kolibri's and Sugarizer's pictures come from the apps on the box, so they match the apps, and we keep no copies here
 (files/home-icons/README.md says whose each picture is).
@@ -24,7 +25,7 @@ import sys
 import time
 import xml.etree.ElementTree
 
-action, root, layout_path, icons_dir, have = sys.argv[1:6]
+action, root, layout_path, icons_dir, have, library = sys.argv[1:7]
 have = set(have.split())
 root = root.rstrip("/")
 www = root + "/library/www/html"
@@ -183,6 +184,9 @@ def new_sites(menu, lang):
 def apply(reset):
     global changed
     layout = json.loads(read(layout_path))
+    for tile in list(layout["tiles"].values()) + list(layout["new_tiles"].values()):
+        if tile.get("start_url", "").startswith("books/"):
+            tile["start_url"] = library.strip("/") + tile["start_url"][len("books"):]
     state = load_state()
     if not os.path.exists(menu_path):
         say("no home page menu (%s), skipped" % show(menu_path))
@@ -395,5 +399,5 @@ if action in ("apply", "reset"):
 elif action == "remove":
     remove()
 else:
-    sys.exit("usage: home-groups.py apply|reset|remove ROOT LAYOUT ICONS HAVE")
+    sys.exit("usage: home-groups.py apply|reset|remove ROOT LAYOUT ICONS HAVE LIBRARY")
 sys.exit(0 if changed else 3)

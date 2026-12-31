@@ -36,6 +36,7 @@ if [[ -n $hp_logo_source && ! ( -f $FAYA_ROOT$hp_logo_source && $hp_logo_source 
 fi
 hp_dir=/usr/local/share/faya-spot/home-page
 hp_nginx=/etc/nginx/conf.d/faya-spot-home-page.conf
+hp_library="$(library_address)" # for the Books and Videos tiles, and the search
 hp_groups() {
     # What's installed, for the tiles of apps IIAB has none for.
     local have="" site
@@ -50,7 +51,7 @@ hp_groups() {
     [[ -f $FAYA_ROOT/etc/nginx/conf.d/awstats-nginx.conf ]] && have+=" awstats"
     [[ -f $FAYA_ROOT/etc/nginx/conf.d/munin24-nginx.conf ]] && have+=" munin"
     local status=0
-    python3 "$here/files/home-groups.py" "$1" "${FAYA_ROOT:-/}" "$here/files/home-groups.json" "$here/files/home-icons" "$have" || status=$?
+    python3 "$here/files/home-groups.py" "$1" "${FAYA_ROOT:-/}" "$here/files/home-groups.json" "$here/files/home-icons" "$have" "$hp_library" || status=$?
     if [[ $status -eq 0 ]]; then
         FAYA_CHANGED=$((FAYA_CHANGED + 1))
     elif [[ $status -ne 3 ]]; then
@@ -86,8 +87,11 @@ import sys
 text = open(sys.argv[1]).read()
 line = "  // @include home-tiles.js\n"
 assert line in text
+library = "calibre(\"/books\", query)"
+assert library in text
+text = text.replace(library, library.replace("/books", sys.argv[3]))
 sys.stdout.write(text.replace(line, open(sys.argv[2]).read(), 1))
-' "$here/files/home-page.js" "$here/files/home-tiles.js"); then hp_changed=1; fi
+' "$here/files/home-page.js" "$here/files/home-tiles.js" "$hp_library"); then hp_changed=1; fi
     # The page, with the name, the logo, and the version of its files (so browsers fetch them again
     # whenever they change).
     hp_version="$(cat "$FAYA_ROOT$hp_dir/home-page.css" "$FAYA_ROOT$hp_dir/home-page.js" | sha256sum | cut -c1-12)"

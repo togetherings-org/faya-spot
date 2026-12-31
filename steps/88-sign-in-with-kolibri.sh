@@ -3,7 +3,7 @@
 #
 # Kolibri is the sign-in provider (72-kolibri-sign-in.sh); this step adds programs to it as its
 # clients and turns on signing in with Kolibri in each, so people use their Kolibri accounts there:
-# - Calibre-Web (/books): our fork's OpenID Connect sign-in, in its settings database (as Admin > Edit Basic Configuration would set it).
+# - Calibre-Web (at library_address, such as /library): our fork's OpenID Connect sign-in, in its settings database (as Admin > Edit Basic Configuration would set it).
 # - Nextcloud: its official OpenID Connect app (user_oidc), from Nextcloud's app store, so it needs
 #   the internet the first time. It reads Kolibri's discovery document from the copy step 72's nginx
 #   file makes, whose browser addresses have no name in them, so signing in works at whatever name
@@ -25,6 +25,7 @@ swk_secrets=/etc/faya-spot/kolibri-clients
 swk_state=/var/lib/faya-spot
 swk_cw_python=/usr/local/calibre-web-py3/.venv/bin/python3
 swk_occ=/library/www/nextcloud/occ
+swk_library="$(library_address)"
 swk_port="$(systemctl show kolibri -p Environment 2>/dev/null | grep -o 'KOLIBRI_HTTP_PORT=[0-9]*' | cut -d= -f2 || true)"
 swk_port="${swk_port:-8009}"
 
@@ -81,14 +82,15 @@ for app in books nextcloud; do
 done
 
 if [[ $swk_provider -eq 1 ]]; then
-    SWK_APPS="$swk_kolibri_apps" SWK_HOSTS="$swk_hosts" python3 - "$swk_secrets" > "$swk_json" <<'PY'
+    SWK_APPS="$swk_kolibri_apps" SWK_HOSTS="$swk_hosts" SWK_LIBRARY="$swk_library" python3 - "$swk_secrets" > "$swk_json" <<'PY'
 import json, os, sys
 apps = os.environ["SWK_APPS"].split()
 hosts = os.environ["SWK_HOSTS"].split()
+library = os.environ["SWK_LIBRARY"]
 def uris(*paths):
     return ["http://%s%s" % (h, p) for h in hosts for p in paths]
 clients = {
-    "books": ("calibre-web-books", "Calibre Library", uris("/books/login/oidc/authorized"), uris("/books/login")),
+    "books": ("calibre-web-books", "Calibre Library", uris(library + "/login/oidc/authorized"), uris(library + "/login")),
     "nextcloud": ("nextcloud", "Nextcloud",
                   uris("/nextcloud/index.php/apps/user_oidc/code", "/nextcloud/apps/user_oidc/code"),
                   uris("/nextcloud/", "/nextcloud/index.php/login", "/nextcloud/login")),
@@ -211,7 +213,7 @@ if [[ -x $swk_cw_python && -f $swk_folder/app.db && -f $swk_folder/.key ]]; then
         FAYA_CHANGED=$((FAYA_CHANGED + 1))
         if systemctl is-enabled -q calibre-web 2>/dev/null; then restart_service calibre-web; fi
     fi
-    if [[ $want == on ]]; then swk_list+="books|Calibre Library|calibre-web|/books/login/oidc"$'\n'; fi
+    if [[ $want == on ]]; then swk_list+="${swk_library#/}|Calibre Library|calibre-web|$swk_library/login/oidc"$'\n'; fi
 fi
 
 # --- Nextcloud -----------------------------------------------------------------------------------

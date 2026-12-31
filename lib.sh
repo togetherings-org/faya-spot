@@ -16,6 +16,14 @@ iiab_env() {
     echo "${value:-${2:-}}"
 }
 
+# library_address: where Calibre-Web is on this box, such as /library: calibreweb_url1, as IIAB last set it up
+# (it notes it in iiab.ini). /books, IIAB's own choice, when there's none.
+library_address() {
+    local value
+    value="$(sed -nE 's/^calibreweb_url1[[:space:]]*=[[:space:]]*//p' "$FAYA_ROOT/etc/iiab/iiab.ini" 2>/dev/null | tail -n 1)"
+    if [[ $value =~ ^/[A-Za-z0-9_-]+$ ]]; then echo "$value"; else echo /books; fi
+}
+
 # put_file PATH MODE < content: write the file only if it's missing or different. MODE - leaves
 # the permissions alone, for the boot partition (FAT, which has none).
 # True (0) when it changed something.
