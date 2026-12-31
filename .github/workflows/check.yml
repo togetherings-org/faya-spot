@@ -197,6 +197,8 @@ jobs:
           if ./install.sh; then echo "port 80 should stop the recipe"; exit 1; fi
           rm "$FAYA_ROOT/etc/faya-spot/settings.conf"
           ./install.sh
+      - name: "Calibre in Calibre-Web (calibre-web#30): the settings, an admin's choices, and putting them back"
+        run: tests/calibre-settings.sh
       - name: "Time from devices (plans#22): the helper's decisions"
         run: tests/time-from-devices.sh
       - name: "Time from devices (plans#22): nginx passes the home page's time to the helper"

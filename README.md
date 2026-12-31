@@ -83,6 +83,10 @@ Done:
   instead of "Internet in a Box", as a setting (`FAYA_CALIBRE_WEB_TITLE`). Turning it off puts back the title it had. It's one
   library for everything, with a page each for books, videos, audio, and images. The home page's Books and Videos tiles
   open theirs. The pages came to IIAB's Calibre-Web on 27 December 2026, and the step says so if the box has an older one.
+- `76-calibre.sh` ([calibre-web#30](https://github.com/togetherings-org/calibre-web/issues/30)): on boxes with
+  Calibre, tells Calibre-Web where it is, so it can convert ebooks. It also turns off adding each book's
+  details to the file on every download, which is slow when a class gets the same book. An admin's own choices
+  are left alone, and it works with IIAB's Calibre-Web too. Skipped where Calibre isn't installed.
 - `82-bentopdf.sh` ([plans#66](https://github.com/togetherings-org/plans/issues/66)): PDF tools at `/bentopdf/`
   (combine, split, fill in, sign, convert, and more), from a pinned release of our offline
   [BentoPDF build](https://github.com/togetherings-org/bentopdf-offline) (`FAYA_BENTOPDF_VERSION`, checked against

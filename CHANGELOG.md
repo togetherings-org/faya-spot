@@ -26,6 +26,8 @@
 - The design notes say what the name Faya Spot covers, and how a box's address and Wi-Fi name will work (#67).
 - An article's contents in Kiwix (`84-kiwix-contents.sh`, #63), for Wikipedia, Wiktionary, and other wikis: a list beside
   the article on wide screens, and sections that open and close on phones.
+- On boxes with Calibre, Calibre-Web finds it by itself, so it can convert ebooks, and downloads don't wait for it
+  (`76-calibre.sh`, calibre-web#30).
 
 ## 0.1.1
 
