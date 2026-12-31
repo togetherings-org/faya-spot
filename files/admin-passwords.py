@@ -237,8 +237,14 @@ else:
 
 
 class CalibreBooks(Calibre):
-    id, name, path = "calibre-books", "Library (Calibre-Web)", "/books/"
+    id, name = "calibre-books", "Library (Calibre-Web)"
     db = "/library/calibre-web/config/app.db"
+
+    @property
+    def path(self):
+        """Where IIAB last put it (calibreweb_url1), as library_address in lib.sh."""
+        found = published(("/etc/iiab/iiab.ini", "calibreweb_url1"))
+        return (found[-1] if found and re.fullmatch(r"/[A-Za-z0-9_-]+", found[-1]) else "/books") + "/"
 
     def defaults(self):
         return published((ROLES + "/calibre-web/defaults/main.yml", "calibreweb_admin_password"))

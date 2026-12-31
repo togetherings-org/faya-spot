@@ -28,6 +28,9 @@
   the article on wide screens, and sections that open and close on phones.
 - On boxes with Calibre, Calibre-Web finds it by itself, so it can convert ebooks, and downloads don't wait for it
   (`76-calibre.sh`, calibre-web#30).
+- The library is at `/library` on new boxes (`calibreweb_url1` in `local_vars.example.yml`, #61), with
+  `/library/books`, `/library/videos`, `/library/audio`, and `/library/images`. Signing in with Kolibri, the home page's
+  tiles and search, and the Passwords page use the address that the box has, so a box with it at `/books` still works.
 
 ## 0.1.1
 

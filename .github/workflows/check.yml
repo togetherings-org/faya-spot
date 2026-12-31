@@ -450,6 +450,18 @@ jobs:
           grep -q '"start_url": "books/books/stored"' "$www/js-menu/menu-files/menu-defs/en-calibreweb.json"
           grep -q '"start_url": "books/videos/stored"' "$www/js-menu/menu-files/menu-defs/en-faya_spot_videos.json"
           test -f "$www/js-menu/menu-files/images/faya-spot-videos.svg"
+          grep -qF 'calibre("/books", query)' "$share/home-page.js"
+          # When IIAB puts the library at another address, the tiles and the search follow.
+          mkdir -p "$FAYA_ROOT/etc/iiab"
+          printf '[calibre-web]\ncalibreweb_url1 = /library\ncalibreweb_url2 = /libros\n' > "$FAYA_ROOT/etc/iiab/iiab.ini"
+          ./install.sh
+          grep -q '"start_url": "library/books/stored"' "$www/js-menu/menu-files/menu-defs/en-calibreweb.json"
+          grep -q '"start_url": "library/videos/stored"' "$www/js-menu/menu-files/menu-defs/en-faya_spot_videos.json"
+          grep -qF 'calibre("/library", query)' "$share/home-page.js"
+          ./install.sh | grep -q "Nothing to change"
+          rm "$FAYA_ROOT/etc/iiab/iiab.ini"
+          ./install.sh
+          grep -q '"start_url": "books/books/stored"' "$www/js-menu/menu-files/menu-defs/en-calibreweb.json"
           # No Kolibri here yet, so its tile keeps IIAB's picture. With one, the tile has Kolibri's own logo, and a
           # newer logo follows.
           kolibri_tile="$www/js-menu/menu-files/menu-defs/en-kolibri.json"
