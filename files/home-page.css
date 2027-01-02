@@ -1,16 +1,18 @@
 /* faya-spot: the home page (#13). Light and dark themes by the Edugame Kit's accessibility rules:
    text 4.5:1 and the edges of things to press 3:1 against what's behind them, in both themes; the
    pointing outline (white edged with black, black edged with white when dark) the same for hovering
-   and the keyboard; and no movement for people who ask for less. */
+   and the keyboard; and no movement for people who ask for less.
+   Our blue is the same as Edugame's, in both themes. On a dark page it's too dark to read or to see the edge of, so links
+   and edges there have a lighter one (--link, --accent-edge). */
 :root, [data-theme="light"] {
   --page: #ffffff; --surface: #ffffff; --soft: #f1f3f4; --text: #000000; --text2: #4d5156; --edge: #767b82;
-  --line: #dadce0; --accent: #1a4fa3; --on-accent: #ffffff; --good: #007a58; --bad: #b3261e;
+  --line: #dadce0; --accent: #1f4480; --on-accent: #ffffff; --link: #1f4480; --accent-edge: #1f4480; --good: #007a58; --bad: #b3261e;
   --point: #ffffff; --point-edge: #000000; --shadow: rgba(0, 0, 0, 0.18);
   color-scheme: light;
 }
 [data-theme="dark"] {
   --page: #0e1620; --surface: #17222e; --soft: #1e2b38; --text: #ffffff; --text2: #c4ccd5; --edge: #7d8b99;
-  --line: #2c3a48; --accent: #8ab4f8; --on-accent: #0b1d2e; --good: #3ccf9f; --bad: #ffb4ab;
+  --line: #2c3a48; --accent: #1f4480; --on-accent: #ffffff; --link: #5b8ce0; --accent-edge: #4a7fd6; --good: #3ccf9f; --bad: #ffb4ab;
   --point: #000000; --point-edge: #ffffff; --shadow: rgba(0, 0, 0, 0.6);
   color-scheme: dark;
 }
@@ -21,7 +23,7 @@ body {
   font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   min-height: 100vh; display: flex; flex-direction: column;
 }
-a { color: var(--accent); }
+a { color: var(--link); }
 button, input, textarea { font: inherit; color: inherit; }
 [hidden] { display: none !important; }
 
@@ -62,7 +64,7 @@ main { flex: 1; padding: 4px 20px 16px; }
 /* Groups that open and close. */
 .tools { display: flex; justify-content: flex-end; gap: 6px; margin: 8px 0 0; }
 .tools button, footer button {
-  border: 0; background: none; padding: 2px 6px; color: var(--accent); font-weight: 600; font-size: 14px;
+  border: 0; background: none; padding: 2px 6px; color: var(--link); font-weight: 600; font-size: 14px;
   cursor: pointer; border-radius: 4px; text-decoration: underline; text-underline-offset: 3px;
 }
 section.group { border-bottom: 1px solid var(--line); scroll-margin-top: 70px; }
@@ -90,7 +92,7 @@ span.tile { color: var(--text2); }
 /* Our own icons are a whole square, so they fill the plate. */
 .plate.full { border: 0; background: none; }
 .plate.full img { width: 100%; height: 100%; max-width: none; max-height: none; }
-.plate .letter { font-size: 24px; font-weight: 700; color: #1a4fa3; }
+.plate .letter { font-size: 24px; font-weight: 700; color: #1f4480; }
 .tile .title { display: block; font-weight: 650; font-size: 15.5px; }
 .tile .desc { display: block; font-size: 14px; color: var(--text2); }
 body.names .tile .desc { display: none; }
@@ -106,7 +108,7 @@ body.names .tile, body.names .tile { align-items: center; }
 .source .where { display: block; color: var(--text2); font-size: 13.5px; }
 .source .snippet { display: block; font-size: 14px; color: var(--text2); overflow-wrap: anywhere; }
 .source .more { display: inline-block; margin-top: 4px; font-size: 14px; font-weight: 600; border-radius: 4px; }
-.back { border: 0; background: none; padding: 2px 0; color: var(--accent); font-weight: 600; cursor: pointer; text-decoration: underline; border-radius: 4px; }
+.back { border: 0; background: none; padding: 2px 0; color: var(--link); font-weight: 600; cursor: pointer; text-decoration: underline; border-radius: 4px; }
 
 footer.bottom {
   display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 16px;
@@ -127,7 +129,7 @@ dialog h2 { margin: 0 0 6px; font-size: 20px; }
 dialog label { display: block; font-weight: 600; margin: 12px 0 4px; }
 dialog input, dialog textarea { width: 100%; padding: 8px 10px; border: 1px solid var(--edge); border-radius: 8px; background: var(--soft); }
 dialog .buttons { display: flex; justify-content: flex-end; gap: 10px; margin: 14px 0 0; }
-dialog .buttons button { padding: 8px 16px; border-radius: 8px; border: 1px solid var(--accent); background: none; color: var(--accent); font-weight: 600; cursor: pointer; }
+dialog .buttons button { padding: 8px 16px; border-radius: 8px; border: 1px solid var(--accent-edge); background: none; color: var(--link); font-weight: 600; cursor: pointer; }
 dialog .buttons .primary { background: var(--accent); color: var(--on-accent); }
 dialog .message { min-height: 1.4em; margin: 8px 0 0; font-weight: 600; }
 dialog .message.bad { color: var(--bad); }

@@ -39,6 +39,8 @@
   or article on the box.
 - The website has About, one Guide for setting up a box and looking after it, and Front Desk in the menu, with a color of its own. The menu
   ends with two drop-downs, our websites and the languages, in place of the row at the bottom. Visits are counted with GoatCounter.
+- The home page and the box toolbar are in the same blue as Edugame, in the light and dark themes. In the dark theme, links
+  and outlines are a lighter blue, so they're easy to see. Front Desk's page at `faya.spot/site/front-desk` is in it too.
 
 ## 0.1.1
 

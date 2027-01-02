@@ -6,14 +6,15 @@
 :root { color-scheme: light; --bg: #fffaf2; --card: #ffffff; --ink: #1f2a36; --muted: #4f5b67; --line: #d9cfc0;
         --head: #ffb020; --on-head: #3a0f06; --accent: #8f2308; --on-accent: #ffffff; --link: #8f2308; --chip: #ffecc7;
         --edge: #ffb020; }
-/* Front Desk is a big project of its own, with the blue of its logo. */
-.front-desk { --bg: #f4f7fc; --line: #c9d3dc; --head: #1a4fa3; --on-head: #ffffff; --accent: #1a4fa3; --link: #1a4fa3; --chip: #e0e9f7;
-              --edge: #1a4fa3; }
+/* Front Desk is a big project of its own, with the same blue as Edugame at faya.games (.navy in its
+   site.css). */
+.front-desk { --bg: #eef2f6; --line: #c9d3dc; --head: #1f4480; --on-head: #ffffff; --accent: #2857a0; --link: #2857a0; --chip: #e0e9f7;
+              --edge: #1f4480; }
 @media (prefers-color-scheme: dark) {
   :root { color-scheme: dark; --bg: #1a110e; --card: #271815; --ink: #fff1e8; --muted: #d3bcb2; --line: #4b342c;
           --accent: #ffbf5c; --on-accent: #211310; --link: #ffbf5c; --chip: #43301f; }
-  .front-desk { --bg: #12171d; --card: #1d242c; --ink: #e9edf1; --muted: #b4bfca; --line: #3a4652; --head: #1a4fa3; --on-head: #ffffff;
-                --accent: #a5c4f4; --on-accent: #12171d; --link: #a5c4f4; --chip: #26344b; }
+  .front-desk { --bg: #12171d; --card: #1d242c; --ink: #e9edf1; --muted: #b4bfca; --line: #3a4652; --head: #1f4480; --on-head: #e9edf1;
+                --accent: #a5c4f4; --on-accent: #12171d; --link: #a5c4f4; --chip: #26344b; --edge: #4a78bf; }
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
