@@ -128,6 +128,16 @@ def menu_and_theme(browser, internet, pictures):
     check("the menu opens", page.is_visible("#menu-links") and page.get_attribute(".menu button", "aria-expanded") == "true")
     if pictures:
         page.screenshot(path=str(pictures / "menu-open-phone.png"))
+    page.click("text=Our websites")
+    check("the websites open in the menu", page.is_visible("text=Learning games, lessons, and tools"))
+    page.click(".languages summary")
+    check("only one drop-down is open", not page.is_visible("text=Learning games, lessons, and tools") and page.is_visible("text=Français"))
+    wide = page.evaluate("document.documentElement.scrollWidth")
+    check("the open menu fits a phone", wide <= 360, wide)
+    if pictures:
+        page.screenshot(path=str(pictures / "menu-languages-phone.png"))
+    page.keyboard.press("Escape")
+    check("Escape closes the drop-down first", page.is_visible("#menu-links") and not page.is_visible("text=Français"))
     page.keyboard.press("Escape")
     check("Escape closes the menu", not page.is_visible("#menu-links"))
     light = page.evaluate("getComputedStyle(document.body).backgroundColor")
@@ -137,14 +147,32 @@ def menu_and_theme(browser, internet, pictures):
     page.goto(HERE + "/site/fr/collections/")
     check("the theme stays on the next page", page.evaluate("getComputedStyle(document.body).backgroundColor") == dark)
     page.click(".menu button")
+    page.click(".languages summary")
     page.click("text=English")
     check("English opens the same page", page.url == HERE + "/site/collections/", page.url)
+    context.close()
+    # On a computer: the whole menu in one line, from the smallest width it isn't folded at.
+    context = browser.new_context(viewport={"width": 1170, "height": 700}, locale="en-US")
+    page = context.new_page()
+    page.route(HERE + "/**", internet)
+    for path in ("/site/", "/site/fr/"):
+        page.goto(HERE + path)
+        check("the menu of %s is in one line" % path, page.evaluate("document.querySelector('.menu').offsetHeight") < 75,
+              page.evaluate("document.querySelector('.menu').offsetHeight"))
+    page.click("text=Nos sites")
+    check("the websites open", page.is_visible("text=Togetherings >> nth=0"))
+    if pictures:
+        page.screenshot(path=str(pictures / "websites-computer.png"))
+    page.click("h1")
+    check("pressing somewhere else closes them", not page.is_visible(".panel >> nth=0"))
     context.close()
     context = browser.new_context(java_script_enabled=False, viewport={"width": 360, "height": 740})
     page = context.new_page()
     page.route(HERE + "/**", internet)
     page.goto(HERE + "/site/")
     check("without JavaScript, the menu shows", page.is_visible("#menu-links"))
+    page.click("text=Our websites")
+    check("without JavaScript, the websites open", page.is_visible("text=Learning games, lessons, and tools"))
     context.close()
 
 

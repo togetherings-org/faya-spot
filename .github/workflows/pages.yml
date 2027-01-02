@@ -4,6 +4,7 @@
 #   1. Source: GitHub Actions.
 #   2. Custom domain: faya.spot.
 #   3. Leave "Enforce HTTPS" OFF, always. Browsers remember it, and then can't open a box, which only has HTTP.
+# Visits to the website are counted with GoatCounter when the organization's GOATCOUNTER_CODE variable is set.
 name: Help page
 
 on:
@@ -37,6 +38,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: Build the pages
+        env:
+          GOATCOUNTER_CODE: ${{ vars.GOATCOUNTER_CODE }}
         run: python3 tools/build-site.py -o _site
       - uses: actions/checkout@v7
         with:
