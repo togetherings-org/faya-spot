@@ -98,6 +98,7 @@ a:focus-visible, select:focus-visible { outline: 3px solid var(--accent); outlin
 .box { margin-top: 2.1rem; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 1rem 1.1rem; }
 .box h2 { margin: 0 0 .5rem; font-size: 1.15rem; }
 .box p { margin: .5rem 0; }
+.box b { white-space: nowrap; }
 .note { background: var(--chip); border-radius: 12px; padding: .9rem 1.1rem; margin-top: 2.1rem; max-width: 46rem; }
 .note h2 { margin: 0 0 .3rem; font-size: 1.25rem; }
 .note p { margin: 0 0 .4rem; }
