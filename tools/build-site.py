@@ -95,7 +95,7 @@ PAGE = """<!DOCTYPE html>
 <body>
 <a class="skip" href="#main">{skip}</a>
 {menu}{header}
-<main id="main" class="wrap">
+<main id="main" class="wrap words">
 {main}</main>
 {footer}</body>
 </html>
