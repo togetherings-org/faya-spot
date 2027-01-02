@@ -29,7 +29,7 @@
   var NAMES = {}; // the recipe writes FAYA_BOX_TOOLBAR_NAMES here, as {"nextcloud": "initial"}
   var FIRST_NAME_MAX = 12; // characters of the first name before it's cut off
   var KOLIBRI = "/kolibri";
-  var ACCENT = "#1a4fa3";
+  var ACCENT = "#1f4480"; // the same blue as Edugame's
   var FONT = "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
   if (window.top !== window.self || window.FayaBoxToolbar) return;
   window.FayaBoxToolbar = true;
@@ -52,17 +52,18 @@
   var STYLE = [
     ":host { all: initial; display: block; }",
     ":host([data-floating]) { position: fixed; top: 0; z-index: 2147483000; }",
-    ".bt, .menu { --accent: #1a4fa3; --on-accent: #ffffff; --line-on-accent: rgba(255,255,255,.45); --surface: #ffffff;",
+    ".bt, .menu { --accent: #1f4480; --on-accent: #ffffff; --line-on-accent: rgba(255,255,255,.45); --surface: #ffffff;",
+    "  --link: #1f4480; --accent-edge: #1f4480; --bar-edge: #ffffff;",
     "  --text: #000000; --text2: #4d5156; --edge: #767b82; --line: #dadce0; --soft: #f1f3f4; --good: #007a58;",
     "  --point: #ffffff; --point-edge: #000000; --shadow: rgba(0,0,0,.25); color-scheme: light; }",
-    ":host([data-theme=dark]) .bt, :host([data-theme=dark]) .menu { --accent: #8ab4f8; --on-accent: #0b1d2e;",
-    "  --line-on-accent: rgba(11,29,46,.35); --surface: #17222e; --text: #ffffff; --text2: #c4ccd5; --edge: #7d8b99;",
+    ":host([data-theme=dark]) .bt, :host([data-theme=dark]) .menu { --link: #5b8ce0; --accent-edge: #4a7fd6;",
+    "  --bar-edge: #a5c4f4; --surface: #17222e; --text: #ffffff; --text2: #c4ccd5; --edge: #7d8b99;",
     "  --line: #2c3a48; --soft: #1e2b38; --good: #3ccf9f; --point: #000000; --point-edge: #ffffff; --shadow: rgba(0,0,0,.6);",
     "  color-scheme: dark; }",
     "* { box-sizing: border-box; }",
     ".bt { position: relative; display: inline-flex; align-items: stretch; background: var(--accent); color: var(--on-accent);",
-    "  border-radius: 999px; font: 650 14.5px/1.2 " + FONT + "; }",
-    ":host([data-floating]) .bt { border-radius: 0 0 14px 14px; box-shadow: 0 3px 10px var(--shadow); }",
+    "  border: 1px solid var(--accent-edge); border-radius: 999px; font: 650 14.5px/1.2 " + FONT + "; }",
+    ":host([data-floating]) .bt { border-color: var(--bar-edge); border-top: 0; border-radius: 0 0 14px 14px; box-shadow: 0 3px 10px var(--shadow); }",
     ".bt > button { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; gap: 7px; padding: 8px 14px;",
     "  cursor: pointer; border-radius: 999px; color: var(--on-accent); white-space: nowrap; }",
     ":host([data-floating]) .bt > button { padding: 6px 13px 7px; border-radius: 0 0 14px 14px; }",
@@ -87,7 +88,7 @@
     "[hidden] { display: none !important; }",
     ".apps-menu { left: 0; }",
     ".account-menu { right: 0; }",
-    ".menu a { color: var(--accent); }",
+    ".menu a { color: var(--link); }",
     ".menu h3 { margin: 12px 0 4px; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--text2); }",
     ".menu .muted { color: var(--text2); font-size: 13px; }",
     ".menu .name { font-weight: 650; overflow-wrap: anywhere; }",
@@ -97,9 +98,9 @@
     ".ok { color: var(--good); font-weight: 600; white-space: nowrap; font-size: 13px; }",
     ".status a { font-weight: 600; font-size: 13px; }",
     ".wide { display: block; width: 100%; margin-top: 10px; padding: 7px 10px; border-radius: 8px; text-align: center;",
-    "  font: 600 14px/1.2 " + FONT + "; text-decoration: none; cursor: pointer; border: 1px solid var(--accent); }",
+    "  font: 600 14px/1.2 " + FONT + "; text-decoration: none; cursor: pointer; border: 1px solid var(--accent-edge); }",
     ".wide.primary { background: var(--accent); color: var(--on-accent); }",
-    ".wide.plain { background: transparent; color: var(--accent); }",
+    ".wide.plain { background: transparent; color: var(--link); }",
     ".setting { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 3px 0; }",
     ".setting select { font: inherit; color: var(--text); background: var(--soft); border: 1px solid var(--edge);",
     "  border-radius: 6px; padding: 3px 6px; max-width: 11em; }",
@@ -110,7 +111,7 @@
     ".plate { width: 26px; height: 26px; border-radius: 6px; flex: none; background: #fff; display: grid; place-items: center;",
     "  overflow: hidden; border: 1px solid #e3e5e8; }",
     ".plate img { max-width: 22px; max-height: 22px; object-fit: contain; }",
-    ".plate .letter { font: 700 13px/1 " + FONT + "; color: #1a4fa3; }",
+    ".plate .letter { font: 700 13px/1 " + FONT + "; color: #1f4480; }",
     ".group-button { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 8px; width: calc(100% + 12px);",
     "  margin: 0 -6px; padding: 6px; cursor: pointer; font-weight: 700; border-radius: 6px; color: var(--text); }",
     ".group-button .count { color: var(--text2); font-weight: 400; }",

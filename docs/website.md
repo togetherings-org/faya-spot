@@ -26,7 +26,7 @@ French is at `/site/fr/`, then the same names.
   [`website/site.json`](../website/site.json).
 - **Colors and layout:** [`website/site.css`](../website/site.css).
 - **A project's own header color:** `colors` in `site.json` names a class in `site.css`, with its colors in light and in dark. Front Desk has
-  the blue of its logo.
+  the same blue as Edugame at faya.games.
 - **A new page:** add it to `pages` in `site.json`, with a file for each language. `menu` puts it in the menu (`last`: after Plans), and `group` gives it a
   card on the main page. If boxes have a page at the same address, add it to `about` in the connection page's script too.
 

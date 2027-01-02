@@ -170,7 +170,7 @@ class Website(unittest.TestCase):
     def test_the_colors_are_easy_to_read(self):
         css = (ROOT / "website" / "site.css").read_text(encoding="utf-8")
         self.assertIn('<html lang="en" class="front-desk">', self.pages["/site/front-desk/"])
-        self.assertIn('<meta name="theme-color" content="#1a4fa3">', self.pages["/site/front-desk/"])
+        self.assertIn('<meta name="theme-color" content="#1f4480">', self.pages["/site/front-desk/"])
         for dark, project in ((False, None), (True, None), (False, "front-desk"), (True, "front-desk")):
             c = colors(css, dark, project)
             for text, behind in (("ink", "bg"), ("ink", "card"), ("ink", "chip"), ("muted", "bg"), ("link", "bg"), ("link", "card"),
