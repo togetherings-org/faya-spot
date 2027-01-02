@@ -151,6 +151,7 @@ class Website(unittest.TestCase):
                 page = (out / path.strip("/") / "index.html").read_text(encoding="utf-8")
                 self.assertEqual(page.count("https://togetherings.goatcounter.com/count"), 1)
                 self.assertEqual(page.count('id="gc-views"'), 1)
+                self.assertIn("?start=2026-01-01", page)  # asks again after a 0, which GoatCounter keeps for four hours
                 self.assertEqual([a for a in Tags(page).loads if not a.startswith("/site/")], ["https://gc.zgo.at/count.js"])
                 # The names of the pages there don't mix with faya.games' own, and are set before the counter loads.
                 self.assertLess(page.index('return "/faya.spot" + p'), page.index("count.js"))
