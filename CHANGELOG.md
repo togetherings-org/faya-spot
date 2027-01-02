@@ -41,6 +41,8 @@
   ends with two drop-downs, our websites and the languages, in place of the row at the bottom. Visits are counted with GoatCounter.
 - The home page and the box toolbar are in the same blue as Edugame, in the light and dark themes. In the dark theme, links
   and outlines are a lighter blue, so they're easy to see. Front Desk's page at `faya.spot/site/front-desk` is in it too.
+- A list of the articles that our Wikipedia for Schools file doesn't have and should, by subject and priority
+  (`docs/wikipedia-for-schools-missing.csv`, #82).
 
 ## 0.1.1
 

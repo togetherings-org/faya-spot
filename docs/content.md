@@ -21,6 +21,7 @@ There was no ready-made file of the Wikipedia for Schools articles, and full Eng
 - **The list:** edugame-hub#33 tidied it to 10,234 titles, one for each article and each under the article's own title (deleted articles, repeats, and redirects removed). The record of every change, for SolarSPELL, is the owner's document "Changes to SolarSPELL's Wikipedia for Schools list".
 - **Rebuilding (about once a year):** mwoffliner 2.1.1 in Docker (`ghcr.io/openzim/mwoffliner`), with the landing pages followed by the list as its page list; the full command is in the release notes. It took about 12 hours on the owner's PC, mostly downloading pictures; Wikipedia's speed is the limit, not the PC. A stopped build starts again from the beginning. The build files stay on the owner's PC, outside every repository.
 - **Changes for the next build,** and openZIM's own version of this file, are in [#28](https://github.com/togetherings-org/faya-spot/issues/28).
+- **Articles it doesn't have, and should:** [`wikipedia-for-schools-missing.csv`](wikipedia-for-schools-missing.csv) lists 9,552, by priority (1 is add first, 2 add next, 3 good to have) and subject, with the sources that name each one. [#82](https://github.com/togetherings-org/faya-spot/issues/82) has the summary, the sources, and how they were ranked. "Check title" marks the ones whose exact Wikipedia title wasn't confirmed.
 
 ### Where it's kept
 
