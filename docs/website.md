@@ -11,8 +11,8 @@ they're on its Wi-Fi.
 |---|---|
 | `/site/` | The main page |
 | `/site/app/` and `/site/app/privacy/` | The Android app, and its privacy policy ([`app-page.md`](app-page.md)) |
-| `/site/setup/` | Setting up a box. It links to the README until the page in [#40](https://github.com/togetherings-org/faya-spot/issues/40) is built |
-| `/site/guide/` | The guide for whoever looks after a box ([#51](https://github.com/togetherings-org/faya-spot/issues/51)), not written yet |
+| `/site/guide/` | Setting up a box, and looking after it. It links to the README until the page in [#40](https://github.com/togetherings-org/faya-spot/issues/40) is built, and the guide for whoever looks after a box ([#51](https://github.com/togetherings-org/faya-spot/issues/51)) isn't written yet |
+| `/site/about/` | Why we make it, what it's built on, the licenses, and privacy |
 | `/site/front-desk/`, `/site/collections/`, `/site/downloads/` | The parts of a Faya Spot |
 | `/site/kolibri-dark-theme/`, `/site/calibre-web/`, `/site/bentopdf/` | Projects that other servers can use too |
 | `/site/plans/` | What's planned, in English, from the issues of these projects |
@@ -25,7 +25,9 @@ French is at `/site/fr/`, then the same names.
   the same parts and links in the same order, so change them together. The names, and what pages share, are in
   [`website/site.json`](../website/site.json).
 - **Colors and layout:** [`website/site.css`](../website/site.css).
-- **A new page:** add it to `pages` in `site.json`, with a file for each language. `menu` puts it in the menu, and `group` gives it a
+- **A project's own header color:** `colors` in `site.json` names a class in `site.css`, with its colors in light and in dark. Front Desk has
+  the blue of its logo.
+- **A new page:** add it to `pages` in `site.json`, with a file for each language. `menu` puts it in the menu (`last`: after Plans), and `group` gives it a
   card on the main page. If boxes have a page at the same address, add it to `about` in the connection page's script too.
 
 ```bash
@@ -35,6 +37,12 @@ python3 tests/website.py               # checks the pages, links, and colors
 
 GitHub runs these on every pull request, and tries every page in a browser (`tests/website-browser.py`), on a phone and on a computer,
 in light and dark. The pictures it takes are under **Artifacts** on the run's page for a week.
+
+## Counting visits
+
+The pages under `/site` are counted with GoatCounter, without cookies, in the same account as faya.games. There, each one starts with
+`/faya.spot`, such as `/faya.spot/site/guide/`. The code is the organization's `GOATCOUNTER_CODE` variable: without it, nothing is counted.
+The connection page and the app's privacy policy never are.
 
 ## The plans page
 
@@ -50,8 +58,9 @@ changes (the plans repository sends `plans-changed`), and once a day.
 - **Never force HTTPS,** here or anywhere on `faya.spot` ([`help-page.md`](help-page.md)). Links to a box or to the connection page
   always start with `http://`. Links to `/site` can start with `https://`.
 - **No service worker.** It could stop a browser from going back to HTTP when the box refuses HTTPS.
-- **Nothing loads from another site.**
+- **Nothing loads from another site,** but the visit counter.
 - **Without JavaScript,** every page still works, with its menu open.
-- **The footer's row of websites** is the same on faya.games, in the same order.
+- **The menu's drop-downs,** our websites and the languages, are the same on faya.games and togetherings.org, and so is their part of
+  `site.css`. Change all three together.
 
 **On a box's own Wi-Fi,** `/site` goes to the box, which has no such page.

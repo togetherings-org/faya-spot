@@ -6,9 +6,14 @@
 :root { color-scheme: light; --bg: #fffaf2; --card: #ffffff; --ink: #1f2a36; --muted: #4f5b67; --line: #d9cfc0;
         --head: #ffb020; --on-head: #3a0f06; --accent: #8f2308; --on-accent: #ffffff; --link: #8f2308; --chip: #ffecc7;
         --edge: #ffb020; }
+/* Front Desk is a big project of its own, with the blue of its logo. */
+.front-desk { --bg: #f4f7fc; --line: #c9d3dc; --head: #1a4fa3; --on-head: #ffffff; --accent: #1a4fa3; --link: #1a4fa3; --chip: #e0e9f7;
+              --edge: #1a4fa3; }
 @media (prefers-color-scheme: dark) {
   :root { color-scheme: dark; --bg: #1a110e; --card: #271815; --ink: #fff1e8; --muted: #d3bcb2; --line: #4b342c;
           --accent: #ffbf5c; --on-accent: #211310; --link: #ffbf5c; --chip: #43301f; }
+  .front-desk { --bg: #12171d; --card: #1d242c; --ink: #e9edf1; --muted: #b4bfca; --line: #3a4652; --head: #1a4fa3; --on-head: #ffffff;
+                --accent: #a5c4f4; --on-accent: #12171d; --link: #a5c4f4; --chip: #26344b; }
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -32,19 +37,47 @@ a:focus-visible, select:focus-visible { outline: 3px solid var(--accent); outlin
 .menu li { display: flex; align-items: center; }
 .menu li a { display: flex; align-items: center; padding: .7rem; font-weight: 600; font-size: 1rem; border: solid transparent; border-width: 4px 0; }
 .menu li a[aria-current] { border-bottom-color: currentColor; }
-.menu .connect a { border: 2px solid currentColor; border-radius: 999px; padding: .2rem .9rem; margin: .5rem 0 .5rem .5rem; }
-.menu .language a { font-weight: 400; padding: .1rem 0 .1rem .8rem; margin-left: .8rem; border: 0; border-left: 1px solid rgba(58, 15, 6, .5); }
 .menu button { display: none; align-self: center; font: inherit; font-weight: 700; color: inherit; background: none;
                border: 2px solid currentColor; border-radius: 999px; padding: .25rem .9rem; cursor: pointer; }
-@media (max-width: 63rem) {
+/* The drop-downs at the end of the menu: our websites, then the languages. They open without JavaScript too. On small
+   screens they're at the end of the folded menu, and open in place. The same on faya.games, faya.spot, and togetherings.org:
+   change them together. */
+.menu .drops { align-items: center; margin-left: .3rem; padding-left: .3rem; position: relative; }
+.menu .drops::before { content: ""; position: absolute; left: 0; top: .8rem; bottom: .8rem; border-left: 1px solid; opacity: .5; }
+.drop { position: relative; }
+.drop summary { display: flex; align-items: center; gap: .45rem; padding: .35rem .65rem; border-radius: 8px; font-size: 1rem;
+                white-space: nowrap; list-style: none; cursor: pointer; }
+.drop summary::-webkit-details-marker { display: none; }
+.drop summary::after { content: ""; flex: none; width: .45rem; height: .45rem; border: solid; border-width: 0 2px 2px 0;
+                       transform: rotate(45deg); margin: -.25rem .15rem 0; }
+.drop[open] summary::after { transform: rotate(225deg); margin-top: .2rem; }
+.drop summary:hover, .drop[open] summary { background: rgba(0, 0, 0, .15); }
+.drop summary svg { flex: none; width: 1.1rem; height: 1.1rem; }
+.menu .drop summary:focus-visible { outline: 3px solid var(--on-head); outline-offset: -2px; }
+.panel { position: absolute; z-index: 7; top: calc(100% + .5rem); right: 0; width: 22rem; max-width: calc(100vw - 2rem); padding: .4rem;
+         background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: 14px;
+         box-shadow: 0 12px 32px -8px rgba(0, 0, 0, .5); }
+.languages .panel { width: 12rem; }
+.menu .drop .panel a { display: flex; align-items: center; gap: .8rem; width: auto; margin: 0; padding: .55rem .7rem; border: 0;
+                       border-radius: 10px; font-size: 1rem; font-weight: 400; color: var(--ink); text-decoration: none; }
+.menu .drop .panel a:hover, .menu .drop .panel a[aria-current] { background: var(--chip); }
+.menu .drop .panel a[aria-current]::after { content: ""; flex: none; width: .4rem; height: .8rem; margin: -.2rem .3rem 0 auto;
+                                            border: solid; border-width: 0 2.5px 2.5px 0; transform: rotate(45deg); }
+.menu .drop .panel a:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }
+.panel img { flex: none; width: 42px; height: 42px; border-radius: 10px; }
+.panel b, .panel small { display: block; line-height: 1.3; }
+.panel small { color: var(--muted); font-size: .9rem; }
+@media (max-width: 72rem) {
   .menu.folds button { display: block; }
   .menu.folds ul { display: none; width: 100%; padding-bottom: .6rem; }
   .menu.folds.open ul { display: block; }
   .menu.folds li a { width: 100%; padding: .6rem .7rem; border-width: 0 0 0 4px; }
   .menu.folds li a[aria-current] { border-left-color: currentColor; }
-  .menu.folds .connect a { width: auto; border-width: 2px; padding: .35rem 1rem; }
-  .menu.folds .language { border-top: 1px solid rgba(58, 15, 6, .4); margin-top: .4rem; padding-top: .4rem; }
-  .menu.folds .language a { margin: 0; border: 0; padding: .6rem .7rem .6rem calc(.7rem + 4px); }
+  .menu.folds .drops { display: block; margin: .5rem 0 0; padding: .5rem 0 0; }
+  .menu.folds .drops::before { right: 0; top: 0; bottom: auto; border-left: 0; border-top: 1px solid; }
+  .menu.folds .drop summary { padding: .6rem .7rem .6rem calc(.7rem + 4px); }
+  .menu.folds .drop summary::after { margin-left: auto; }
+  .menu.folds .panel { position: static; width: auto; max-width: none; margin: .2rem 0 .5rem; box-shadow: none; }
 }
 
 /* The header: the page's name and what it's for. The main page's is bigger, with a drawing of what a box is made of. */
@@ -65,6 +98,8 @@ a:focus-visible, select:focus-visible { outline: 3px solid var(--accent); outlin
 .hero .links { margin-top: 1.1rem; }
 .hero .button { background: #8f2308; border-color: #8f2308; color: #fff; padding: .55rem 1.3rem; }
 .hero .button.quiet { background: transparent; border-color: #3a0f06; color: #3a0f06; }
+.hero .side { display: grid; gap: 1.2rem; }
+.hero .connect { justify-self: end; }
 .stack { display: grid; gap: .6rem; text-align: center; color: #3a0f06; }
 .layer { background: #fff3dc; border-radius: 12px; padding: .9rem; display: flex; flex-wrap: wrap; gap: .45rem; justify-content: center; }
 .layer b { flex-basis: 100%; }
@@ -108,6 +143,9 @@ a:focus-visible, select:focus-visible { outline: 3px solid var(--accent); outlin
 .steps li::before { content: counter(step); position: absolute; left: 0; top: .1rem; width: 2.2rem; height: 2.2rem; border-radius: 50%;
                     background: var(--head); color: var(--on-head); font-weight: 800; text-align: center; line-height: 2.2rem; }
 .steps b { display: block; font-size: 1.15rem; }
+table { border-collapse: collapse; margin: .9rem 0 0; }
+th, td { border-top: 1px solid var(--line); padding: .6rem .8rem .6rem 0; text-align: left; vertical-align: top; }
+th { width: 42%; }
 .links { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
 .button { display: inline-block; padding: .4rem 1rem; border-radius: 999px; background: var(--accent); color: var(--on-accent);
           font-weight: bold; text-decoration: none; border: 2px solid var(--accent); }
@@ -116,8 +154,6 @@ a:focus-visible, select:focus-visible { outline: 3px solid var(--accent); outlin
 /* The footer. */
 .foot { margin-top: 2.5rem; border-top: 1px solid var(--line); padding: 1.3rem 0 2rem; color: var(--muted); }
 .foot p { margin: .3rem 0; }
-.foot .sites { color: var(--ink); }
-.foot .sites b, .foot .sites a { margin-left: .9rem; }
 .foot .theme { float: right; margin: -.3rem 0 0 2rem; }
 .foot select { font: inherit; padding: .25rem .5rem; margin-left: .3rem; border: 1px solid var(--muted); border-radius: 8px;
                background: var(--card); color: var(--ink); }
@@ -126,6 +162,8 @@ a:focus-visible, select:focus-visible { outline: 3px solid var(--accent); outlin
 @media (max-width: 52rem) {
   .hero .wrap, .body { grid-template-columns: minmax(0, 1fr); }
   .stack { display: none; }
+  .hero .side { margin-top: -.9rem; }
+  .hero .connect { justify-self: start; }
   .hero h1 { font-size: 2.3rem; }
   .hero .name img { width: 72px; height: 72px; }
   .hero .big { font-size: 1.25rem; }

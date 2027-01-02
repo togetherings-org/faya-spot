@@ -1,12 +1,15 @@
 {
-  "_about": "The website at faya.spot/site (docs/website.md): its words outside website/pages/, and a page for each entry in pages, in order. menu: in the menu. group: which cards on the main page (box or server). icon: in website/icons/. repo: its code on GitHub. root: the box's own address for it.",
+  "_about": "The website at faya.spot/site (docs/website.md): its words outside website/pages/, and a page for each entry in pages, in order. menu: in the menu. last: after Plans there. colors: a class in site.css, for a project with its own header color. group: which cards on the main page (box or server). icon: in website/icons/. repo: its code on GitHub. root: the box's own address for it.",
   "url": "https://faya.spot/site/",
   "github": "https://github.com/togetherings-org/",
   "feedback": "https://github.com/togetherings-org/plans/issues/new/choose",
   "sites": [
-    {"name": "Faya Games", "en": "https://faya.games/", "fr": "https://faya.games/fr/"},
-    {"name": "Faya Spot", "en": "/site/", "fr": "/site/fr/"},
-    {"name": "Togetherings", "en": "https://togetherings.org/", "fr": "https://togetherings.org/"}
+    {"name": "Faya Games", "icon": "faya-games.svg", "en": "https://faya.games/", "fr": "https://faya.games/fr/",
+     "about": {"en": "Learning games, lessons, and tools", "fr": "Jeux, leçons et outils pour apprendre"}},
+    {"name": "Faya Spot", "icon": "faya-mascot-rounded.svg", "en": "/site/", "fr": "/site/fr/",
+     "about": {"en": "A box that works without the internet", "fr": "Un boîtier qui marche sans Internet"}},
+    {"name": "Togetherings", "icon": "togetherings-small.svg", "en": "https://togetherings.org/", "fr": "https://togetherings.org/fr/",
+     "about": {"en": "Who we are, and everything we make", "fr": "Qui nous sommes, et tout ce que nous faisons"}}
   ],
   "words": {
     "en": {
@@ -17,6 +20,7 @@
       "menu_home": "Home",
       "menu_plans": "Plans",
       "connect": "Connect to a box",
+      "set_up": "Set up a Faya Spot",
       "title": "Faya Spot",
       "big": "Everything in one box, with its own Wi-Fi and no internet needed.",
       "intro": "A Faya Spot is a small computer that shares games, books, and lessons with the phones and computers around it. It's built on Internet-in-a-Box.",
@@ -38,7 +42,9 @@
       "made_by": "A project by {maker}, based on {iiab}",
       "source": "Source code on GitHub",
       "feedback": "Report a problem or share an idea",
-      "sites": "Our websites"
+      "sites": "Our websites",
+      "views_for_page": "Views for this page:",
+      "stats_by": "Stats by GoatCounter"
     },
     "fr": {
       "language_name": "Français",
@@ -48,6 +54,7 @@
       "menu_home": "Accueil",
       "menu_plans": "Projets (en anglais)",
       "connect": "Se connecter à un boîtier",
+      "set_up": "Installer un Faya Spot",
       "title": "Faya Spot",
       "big": "Tout dans un seul boîtier, avec son propre Wi-Fi et sans Internet.",
       "intro": "Un Faya Spot est un petit ordinateur qui partage des jeux, des livres et des leçons avec les téléphones et les ordinateurs autour de lui. Il est construit sur Internet-in-a-Box.",
@@ -69,7 +76,9 @@
       "made_by": "Un projet de {maker}, basé sur {iiab}",
       "source": "Code source sur GitHub",
       "feedback": "Signaler un problème ou proposer une idée",
-      "sites": "Nos sites"
+      "sites": "Nos sites",
+      "views_for_page": "Vues de cette page :",
+      "stats_by": "Statistiques par GoatCounter"
     }
   },
   "pages": [
@@ -78,18 +87,21 @@
      "line": {"en": "It opens your Faya Spot over its Wi-Fi, while the rest of your phone stays on mobile data.",
               "fr": "Elle ouvre votre Faya Spot par son Wi-Fi, pendant que le reste de votre téléphone garde les données mobiles."},
      "card": {"en": "Open your box and keep mobile data on.", "fr": "Ouvrez votre boîtier en gardant les données mobiles."}},
-    {"id": "setup", "menu": {"en": "Set up", "fr": "Installer"}, "icon": "faya-mascot.svg", "repo": "faya-spot",
-     "name": {"en": "Set up a Faya Spot", "fr": "Installer un Faya Spot"},
-     "line": {"en": "Choose what goes on your own box.", "fr": "Choisissez ce que vous mettez sur votre propre boîtier."}},
-    {"id": "guide", "menu": {"en": "Guide", "fr": "Guide"}, "icon": "faya-mascot.svg",
-     "name": {"en": "Guide", "fr": "Guide"},
-     "line": {"en": "For whoever looks after a Faya Spot.", "fr": "Pour les personnes qui s'occupent d'un Faya Spot."}},
-    {"id": "front-desk", "group": "box", "icon": "front-desk-logo.svg", "repo": "front-desk",
+    {"id": "front-desk", "menu": {"en": "Front Desk", "fr": "Front Desk"}, "colors": "front-desk", "group": "box",
+     "icon": "front-desk-logo.svg", "repo": "front-desk",
      "name": {"en": "Front Desk", "fr": "Front Desk"},
      "line": {"en": "It makes a box feel like one place, not a dozen separate apps.",
               "fr": "Il fait du boîtier un seul endroit, et non une dizaine d'applications séparées."},
      "card": {"en": "A home page, a menu, and one sign-in for the whole box.",
               "fr": "Une page d'accueil, un menu et une seule connexion pour tout le boîtier."}},
+    {"id": "guide", "menu": {"en": "Guide", "fr": "Guide"}, "icon": "faya-mascot.svg", "repo": "faya-spot",
+     "name": {"en": "Set up and look after a Faya Spot", "fr": "Installer un Faya Spot et s'en occuper"},
+     "line": {"en": "Choose what goes on your own box, and keep it running.",
+              "fr": "Choisissez ce que vous mettez sur votre propre boîtier, et gardez-le en bon état."}},
+    {"id": "about", "menu": {"en": "About", "fr": "À propos"}, "last": true, "icon": "faya-mascot.svg",
+     "name": {"en": "About Faya Spot", "fr": "À propos de Faya Spot"},
+     "line": {"en": "Why we make it, what it's built on, and what you can do with our work.",
+              "fr": "Pourquoi nous le faisons, sur quoi il est construit, et ce que vous pouvez faire de notre travail."}},
     {"id": "collections", "group": "box", "icon": "collections.svg", "repo": "collections", "root": "/collections",
      "name": {"en": "Collections", "fr": "Collections"},
      "line": {"en": "What a box has on one subject, in one place: articles, books, videos, and lessons.",

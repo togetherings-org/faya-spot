@@ -37,6 +37,8 @@
 - The public help page links to the website: "About Faya Spot" at the top, and a second link on addresses that have a page there,
   such as "About Collections" on `/collections`. Its button now keeps what's after a `?` or a `#`, so it opens the same lesson
   or article on the box.
+- The website has About, one Guide for setting up a box and looking after it, and Front Desk in the menu, with a color of its own. The menu
+  ends with two drop-downs, our websites and the languages, in place of the row at the bottom. Visits are counted with GoatCounter.
 
 ## 0.1.1
 
