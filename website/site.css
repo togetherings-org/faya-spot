@@ -35,7 +35,7 @@ a:focus-visible, select:focus-visible { outline: 3px solid var(--accent); outlin
 .menu .home img { width: 36px; height: 36px; background: #fff8ef; border-radius: 9px; padding: 2px; }
 .menu ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; }
 .menu li { display: flex; align-items: center; }
-.menu li a { display: flex; align-items: center; padding: .7rem; font-weight: 600; font-size: 1rem; border: solid transparent; border-width: 4px 0; }
+.menu li a { display: flex; align-items: center; padding: .7rem .55rem; font-weight: 600; font-size: 1rem; border: solid transparent; border-width: 4px 0; }
 .menu li a[aria-current] { border-bottom-color: currentColor; }
 .menu button { display: none; align-self: center; font: inherit; font-weight: 700; color: inherit; background: none;
                border: 2px solid currentColor; border-radius: 999px; padding: .25rem .9rem; cursor: pointer; }

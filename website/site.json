@@ -82,7 +82,7 @@
     }
   },
   "pages": [
-    {"id": "app", "menu": {"en": "App", "fr": "Application"}, "group": "box", "icon": "faya-mascot.svg", "repo": "faya-spot-app",
+    {"id": "app", "menu": {"en": "App", "fr": "Appli"}, "group": "box", "icon": "faya-mascot.svg", "repo": "faya-spot-app",
      "name": {"en": "The Faya Spot app", "fr": "L'application Faya Spot"},
      "line": {"en": "It opens your Faya Spot over its Wi-Fi, while the rest of your phone stays on mobile data.",
               "fr": "Elle ouvre votre Faya Spot par son Wi-Fi, pendant que le reste de votre téléphone garde les données mobiles."},

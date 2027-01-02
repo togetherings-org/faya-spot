@@ -40,10 +40,8 @@ MENU_SCRIPT = """<script>
   }
   set(false);
   button.addEventListener("click", function () { set(!/open/.test(menu.className)); }, false);
-  drops.forEach(function (d) { d.addEventListener("toggle", function () { if (d.open) shut(d); }, false); });
-  document.addEventListener("click", function (e) {
-    if (!drops.some(function (d) { return d.contains(e.target); })) shut();
-  }, false);
+  // Before the browser opens a drop-down, so there is never more than one open.
+  document.addEventListener("click", function (e) { shut(drops.filter(function (d) { return d.contains(e.target); })[0]); }, false);
   menu.addEventListener("keydown", function (e) {
     if (e.key !== "Escape" && e.key !== "Esc") return;
     var open = drops.filter(function (d) { return d.open; })[0];
