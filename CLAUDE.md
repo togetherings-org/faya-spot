@@ -23,8 +23,11 @@
   for it; accounts a step creates get random passwords that the step records on the box, not here.
 - **Never force HTTPS on `faya.spot`** (`docs/help-page.md`): no "Enforce HTTPS" in Settings > Pages, no
   `Strict-Transport-Security` header, no HSTS preload list, and only `http://` links to the box. Browsers can remember HTTPS, and
-  then can't open the box, which only has HTTP. The public pages in `site/` aren't part of the recipe.
-- **The app's privacy policy** (`site/app/privacy/`) speaks for the owner: change it only with the owner's approval, and only to match
+  then can't open the box, which only has HTTP. The public pages in `site/` and `website/` aren't part of the recipe.
+- **On the internet, the root of `faya.spot` belongs to the box, and `/site` to the website** (`docs/website.md`): the website's pages all go
+  under `/site`, and every other address shows the connection page, without forwarding. `website/pages/en` and `fr` keep the same parts
+  and links: change both together. English there has American spelling.
+- **The app's privacy policy** (`site/site/app/privacy/`) speaks for the owner: change it only with the owner's approval, and only to match
   what the app does (`docs/app-page.md`).
 - One small step per change, each with its own switch, run by `install.sh`. Keep what IIAB's own settings
   can do in `local_vars.yml`, not in a step.

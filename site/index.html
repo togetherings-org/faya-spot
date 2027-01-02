@@ -17,8 +17,10 @@ body{margin:0;background:var(--page);color:var(--text);font:1.125rem/1.5 system-
 .wrap{max-width:62rem;margin:0 auto;padding:0 1.25rem}
 header{background:var(--sun);color:var(--ink);padding:.5rem 0 1rem}
 nav a{color:inherit}
-nav{text-align:right}
+nav{display:flex;justify-content:space-between;align-items:flex-start}
 nav a{display:inline-block;padding:.6rem 0;font-weight:600}
+.abouts{display:flex;flex-wrap:wrap}.abouts a{margin-right:1.75rem}
+@media(max-width:34rem){.abouts{display:block}.abouts a{display:table;padding:.4rem 0}nav>a{padding:.4rem 0}nav{margin-bottom:.5rem}}
 h1{font-size:2.05rem;line-height:1.12;font-weight:800;letter-spacing:-.02em;margin:.1rem 0 .6rem;text-wrap:balance}
 header p{margin:0}
 .pic{display:block;width:100%;max-width:26rem;margin:1rem auto 0}
@@ -56,8 +58,16 @@ function words(l){r.className=r.className.replace(/\b(en|fr)\b/g,"")+" "+l;r.lan
 words(/^#(en|fr)$/.test(location.hash)?location.hash.slice(1):/^fr/i.test(navigator.language||"")?"fr":"en");
 function on(el,e,f){el.addEventListener(e,f,false)}
 function away(yes){r.className=r.className.replace(/ away/g,"")+(yes?" away":"")}
-/* The box's page that was asked for, or its home page. The time makes every try a new one, never this page's saved copy. */
-function box(){return "http://faya.spot"+(!here||path==="/"||/^\/index\.html$/.test(path)?"/home/":path)+"?try="+Date.now()}
+/* The box's page that was asked for, with everything after its ? and # (the article or the lesson), or the box's home page. The time
+   makes every try a new one, never this page's saved copy. */
+function box(){
+ var home=!here||/^\/(index\.html|site(\/.*)?)?$/.test(path),q=location.search.replace(/^\?/,"").replace(/(^|&)try=\d*/g,"").replace(/^&/,"");
+ return "http://faya.spot"+(home?"/home/":path)+"?"+(q&&!home?q+"&":"")+"try="+Date.now()+(home||/^#(en|fr)$/.test(location.hash)?"":location.hash)}
+/* The pages on this website about what was asked for (docs/website.md), by the first part of the address. */
+var about={app:["the app","de l'application"],bentopdf:["BentoPDF offline","de BentoPDF hors ligne"],collections:["Collections","des collections"],downloads:["Downloads","des t\u00e9l\u00e9chargements"],guide:["the guide","du guide"]};
+function more(){
+ var page=(path.split("/")[1]||"").toLowerCase(),say=about.hasOwnProperty(page)&&about[page],top=d.querySelector(".abouts"),i,a;
+ for(i=0;say&&i<2;i++){a=d.createElement("a");a.lang=i?"fr":"en";a.href=(i?"/site/fr/":"/site/")+page+"/";a.appendChild(d.createTextNode((i?"\u00c0 propos ":"About ")+say[i]));top.appendChild(a)}}
 if(/[?&]try=/.test(location.search))r.className+=" again";
 /* Is this the internet or a box? On http, a box has IIAB's menu, so go there. On https, no answer means we're off the internet. */
 function ask(){
@@ -67,14 +77,14 @@ function ask(){
  x.onerror=function(){away(true)};x.send()}
 on(d,"DOMContentLoaded",function(){
  var a=d.querySelectorAll(".go"),i;for(i=0;i<a.length;i++)on(a[i],"click",function(e){e.preventDefault();location.href=box()});
- a=d.querySelectorAll("nav a");for(i=0;i<a.length;i++)on(a[i],"click",function(e){e.preventDefault();words(this.hash.slice(1))});
- ask()});
+ a=d.querySelectorAll("nav>a");for(i=0;i<a.length;i++)on(a[i],"click",function(e){e.preventDefault();words(this.hash.slice(1))});
+ more();ask()});
 on(d,"visibilitychange",function(){if(!d.hidden)ask()});on(window,"online",ask);on(window,"offline",ask);
 })();
 </script>
 </head>
 <body>
-<header><div class="wrap"><nav><a href="#fr" lang="en" hreflang="fr"><span>Français</span></a><a href="#en" lang="fr" hreflang="en"><span>English</span></a></nav>
+<header><div class="wrap"><nav><div class="abouts"><a lang="en" href="/site/">About Faya Spot</a><a lang="fr" href="/site/fr/">À propos de Faya Spot</a></div><a href="#fr" lang="en" hreflang="fr"><span>Français</span></a><a href="#en" lang="fr" hreflang="en"><span>English</span></a></nav>
 <div class="top"><div><div lang="en" role="status"><div class="on"><h1>You're on the internet, not your Faya Spot</h1><p>A Faya Spot has its own Wi-Fi and works without the internet. Your phone or computer is using another connection, probably mobile data.</p></div>
 <div class="off"><h1>You're off the internet now</h1><p>If you've joined the Faya Spot's Wi-Fi, you can open it.</p><a class="go" href="http://faya.spot/home/">Open my Faya Spot</a></div></div>
 <div lang="fr" role="status"><div class="on"><h1>Vous êtes sur Internet, pas sur votre Faya Spot</h1><p>Un Faya Spot a son propre Wi-Fi et fonctionne sans Internet. Votre téléphone ou votre ordinateur utilise une autre connexion, sans doute les données mobiles.</p></div>
@@ -106,7 +116,7 @@ on(d,"visibilitychange",function(){if(!d.hidden)ask()});on(window,"online",ask);
 <p>Only do this for your Faya Spot, on its own Wi-Fi. Never do it for a bank, a shop, or a sign-in page on the internet.</p></details>
 <section><h2>What is a Faya Spot?</h2><p>A small computer that shares games, books, and lessons over its own Wi-Fi, with no internet needed.</p>
 <p>Not near one? You can play many of the same games and lessons online.</p>
-<p class="links"><a href="https://faya.games/">Visit faya.games</a> <a href="https://github.com/togetherings-org/faya-spot">Set up a Faya Spot</a></p></section>
+<p class="links"><a href="/site/">About Faya Spot</a> <a href="https://faya.games/">Visit faya.games</a></p></section>
 <footer>A project by <a href="https://togetherings.org/">Togetherings</a>, based on <a href="https://internet-in-a-box.org/">Internet-in-a-Box</a></footer>
 </div>
 <div lang="fr">
@@ -130,7 +140,7 @@ on(d,"visibilitychange",function(){if(!d.hidden)ask()});on(window,"online",ask);
 <p>Ne le faites que pour votre Faya Spot, sur son propre Wi-Fi. Ne le faites jamais pour une banque, une boutique ou une page de connexion sur Internet.</p></details>
 <section><h2>Qu'est-ce qu'un Faya Spot ?</h2><p>Un petit ordinateur qui partage des jeux, des livres et des leçons par son propre Wi-Fi, sans Internet.</p>
 <p>Il n'y en a pas près de vous ? Vous pouvez jouer en ligne à beaucoup des mêmes jeux et leçons.</p>
-<p class="links"><a href="https://faya.games/fr/">Aller sur faya.games</a> <a href="https://github.com/togetherings-org/faya-spot">Installer un Faya Spot</a></p></section>
+<p class="links"><a href="/site/fr/">À propos de Faya Spot</a> <a href="https://faya.games/fr/">Aller sur faya.games</a></p></section>
 <footer>Un projet de <a href="https://togetherings.org/">Togetherings</a>, basé sur <a href="https://internet-in-a-box.org/">Internet-in-a-Box</a></footer>
 </div></main>
 </body>
