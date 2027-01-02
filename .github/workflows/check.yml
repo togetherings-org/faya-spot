@@ -30,7 +30,7 @@ jobs:
       - name: yamllint
         run: yamllint --strict .
 
-  # The public pages at faya.spot (docs/help-page.md, docs/app-page.md).
+  # The public pages at faya.spot (docs/help-page.md, docs/app-page.md, docs/website.md).
   help-page:
     name: Help page
     runs-on: ubuntu-latest
@@ -38,8 +38,29 @@ jobs:
       - uses: actions/checkout@v7
       - name: Check the page
         run: python3 tests/help-page.py
-      - name: Check the app's pages
+      - name: Check the app's privacy policy
         run: python3 tests/app-page.py
+      - name: Build the website, and check it
+        run: python3 tests/website.py
+
+  # The same pages in a browser. Its pictures of each page are kept with the run for a week, never in the repository.
+  website-browser:
+    name: Website in a browser
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install a browser
+        run: |
+          pip install --quiet playwright
+          playwright install --with-deps chromium-headless-shell
+      - name: Try the pages
+        run: python3 tests/website-browser.py "$RUNNER_TEMP/pictures"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: website-pictures
+          path: ${{ runner.temp }}/pictures
+          retention-days: 7
 
   # The script behind the New releases workflow, with made-up releases.
   new-releases:
@@ -816,7 +837,7 @@ jobs:
   checks-passed:
     name: Checks passed
     if: always()
-    needs: [shell, yaml, help-page, new-releases, kiwix-contents, recipe]
+    needs: [shell, yaml, help-page, website-browser, new-releases, kiwix-contents, recipe]
     runs-on: ubuntu-latest
     steps:
       - name: Every check passed

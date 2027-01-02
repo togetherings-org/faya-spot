@@ -31,6 +31,12 @@
 - The library is at `/library` on new boxes (`calibreweb_url1` in `local_vars.example.yml`, #61), with
   `/library/books`, `/library/videos`, `/library/audio`, and `/library/images`. Signing in with Kolibri, the home page's
   tiles and search, and the Passwords page use the address that the box has, so a box with it at `/books` still works.
+- A website for Faya Spot at `faya.spot/site` (`website/`, `docs/website.md`, #77), in English and French, light and dark: what a Faya
+  Spot is, a page for each of its projects, and the plans. The app's page and its privacy policy moved there, from `/app`
+  to `/site/app`. Every address outside `/site` still shows how to connect to a box.
+- The public help page links to the website: "About Faya Spot" at the top, and a second link on addresses that have a page there,
+  such as "About Collections" on `/collections`. Its button now keeps what's after a `?` or a `#`, so it opens the same lesson
+  or article on the box.
 
 ## 0.1.1
 

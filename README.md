@@ -6,7 +6,7 @@ IIAB's own files. The name comes from the box's address, `faya.spot`, and is a p
 
 What's done and what's next is in [#18](https://github.com/togetherings-org/faya-spot/issues/18), and everything still to do
 is in the [issues](https://github.com/togetherings-org/faya-spot/issues), also on the
-[plans page](https://faya.games/plans/#faya-spot). More in [`docs/`](docs/): how it's
+[plans page](https://faya.spot/site/plans/#faya-spot). More in [`docs/`](docs/): how it's
 [designed](docs/design.md), how we [test](docs/testing.md), and where the [content](docs/content.md) comes from.
 
 ## How it fits together
@@ -242,8 +242,8 @@ one is still there: delete the old one from `/library/zims/content/` and run `su
   people use a Faya Spot over its Wi-Fi.
 
 On the internet, away from a box, `faya.spot` is a public [help page](docs/help-page.md) that says how to get to the box. It
-must never force HTTPS, which browsers could remember and then not open the box. [`faya.spot/app`](docs/app-page.md) is about the
-Android app.
+must never force HTTPS, which browsers could remember and then not open the box. [`faya.spot/site`](docs/website.md) is the website
+about Faya Spot and its projects, with a page for the [Android app](docs/app-page.md).
 
 ## Testing
 

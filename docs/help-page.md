@@ -3,7 +3,8 @@
 On a box's own Wi-Fi, the box answers `faya.spot`. Anywhere else, such as with mobile data on, `faya.spot` is a public page
 that says how to get to the box ([#14](https://github.com/togetherings-org/faya-spot/issues/14)). It's
 [`site/index.html`](../site/index.html), one small file with no parts to load, published on GitHub Pages by
-[`pages.yml`](../.github/workflows/pages.yml). The box doesn't use anything in `site/`.
+[`pages.yml`](../.github/workflows/pages.yml), with the [website](website.md) at `faya.spot/site`. The box doesn't use anything in
+`site/` or `website/`.
 
 ## Never force HTTPS
 
@@ -33,7 +34,11 @@ the internet.
 ## How it works
 
 - **It looks different from the box's home page on purpose,** so nobody thinks they've arrived.
-- **It answers every address** but `/app`, which has [a page of its own](app-page.md), so a poster's `faya.spot/kolibri/` gets it too, and its button goes back to that address.
+- **It answers every address** but `/site` and what's under it, so a poster's `faya.spot/kolibri/` gets it too. Nothing forwards: people stay
+  on the address they opened, and its button goes back to that address, with everything after a `?` or a `#` (Kolibri and Kiwix put
+  the lesson or the article there).
+- **The links at its top** lead to the website: "About Faya Spot" always, in the same place, and a second one where the address has
+  a page there, such as "About Collections" on `/collections` and everything under it. The list is `about` in its script.
 - **Saved copies:** a browser can keep the page for about 10 minutes, and show it again on the box's Wi-Fi. So the button adds
   the time to the address (`?try=...`), which always asks for a new page.
 - **It notices a box:** when it opens, and when the connection changes or someone comes back to it, it asks for one small file.

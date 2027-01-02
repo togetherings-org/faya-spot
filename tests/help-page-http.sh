@@ -16,8 +16,8 @@ if grep -qi '^location: *https:' <<< "$http"; then
     echo "::error::http://$host goes to HTTPS. Turn off \"Enforce HTTPS\" in Settings > Pages now."
     bad=1
 fi
-# The app's pages, with and without the last slash (docs/app-page.md).
-for page in /app /app/ /app/privacy /app/privacy/; do
+# The website's pages, with and without the last slash (docs/website.md), and an address that only a box has.
+for page in /site /site/ /site/app /site/app/privacy /site/app/privacy/ /site/plans /collections; do
     if grep -qi '^location: *https:' <<< "$(ask "http://$host$page" || true)"; then
         echo "::error::http://$host$page goes to HTTPS."
         bad=1

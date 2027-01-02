@@ -1,29 +1,28 @@
-# The app's page at faya.spot/app
+# The app's page at faya.spot/site/app
 
-`faya.spot/app` is a public page about [the Android app](https://github.com/togetherings-org/faya-spot-app), and `faya.spot/app/privacy` is
-the app's privacy policy, which Google Play asks for. They're [`site/app/index.html`](../site/app/index.html) and
-[`site/app/privacy/index.html`](../site/app/privacy/index.html), published with the [help page](help-page.md) by the same workflow. Every
-other address at `faya.spot` still gets the help page.
+`faya.spot/site/app` is the [website](website.md)'s page about
+[the Android app](https://github.com/togetherings-org/faya-spot-app), and `faya.spot/site/app/privacy` is the app's privacy policy, which
+Google Play asks for. Before January 2027, they were at `faya.spot/app`, which now gets the [connection page](help-page.md), like every
+address that belongs to the box.
 
-They follow the help page's rules: **never force HTTPS,** one small file each with nothing to load, in English and French, plain
-JavaScript from before 2015, and both languages shown when there's no JavaScript. `tests/app-page.py` checks them on every pull request.
+- **The app's page:** [`website/pages/en/app.html`](../website/pages/en/app.html) and
+  [`website/pages/fr/app.html`](../website/pages/fr/app.html).
+- **The privacy policy:** [`site/site/app/privacy/index.html`](../site/site/app/privacy/index.html), one small file in both languages with
+  nothing to load. `tests/app-page.py` checks it on every pull request.
 
-**On a box's own Wi-Fi,** `faya.spot/app` goes to the box, which has no such page yet
-([#49](https://github.com/togetherings-org/faya-spot/issues/49)).
+**Never force HTTPS** on either (`help-page.md`).
 
 ## When the app has a release
 
-In `site/app/index.html`, replace each `<div class="soon">...</div>` (one for each language) with a link to the release:
+In each language's page, replace the whole `<div class="note soon">...</div>` with a link to the release:
 
 ```html
-<a class="go" href="https://github.com/togetherings-org/faya-spot-app/releases/latest">Download the app</a>
+<p><a class="button" href="https://github.com/togetherings-org/faya-spot-app/releases/latest">Download the app</a></p>
 ```
 
 ```html
-<a class="go" href="https://github.com/togetherings-org/faya-spot-app/releases/latest">Télécharger l'application</a>
+<p><a class="button" href="https://github.com/togetherings-org/faya-spot-app/releases/latest">Télécharger l'application</a></p>
 ```
-
-Then take the `.soon` rules out of the page's styles. The help page could link here from then on.
 
 ## The privacy policy
 
@@ -41,5 +40,5 @@ each release of the app, above all when these change:
 **The contact** is `privacy@faya.games`, once in each language. If it changes, keep the old address working for a while.
 
 [Google Play's rules](https://support.google.com/googleplay/android-developer/answer/10144311) also ask for a way to contact us in the
-policy, the app's name, how long data is kept, and a link to the policy inside the app. Its address, `faya.spot/app/privacy/`, must keep
+policy, the app's name, how long data is kept, and a link to the policy inside the app. Its address, `faya.spot/site/app/privacy/`, must keep
 working.

@@ -1,12 +1,11 @@
-"""Checks the app's page and its privacy policy (site/app/, docs/app-page.md)."""
+"""Checks the app's privacy policy (site/site/app/privacy/, docs/app-page.md). tests/website.py checks the app's own page."""
 
 import re
 import unittest
 from html.parser import HTMLParser
 from pathlib import Path
 
-SITE = Path(__file__).resolve().parent.parent / "site"
-PAGES = {name: (SITE / name).read_text(encoding="utf-8") for name in ("app/index.html", "app/privacy/index.html")}
+PAGE = (Path(__file__).resolve().parent.parent / "site/site/app/privacy/index.html").read_text(encoding="utf-8")
 
 
 class Tags(HTMLParser):
@@ -38,39 +37,28 @@ class Tags(HTMLParser):
                 self.lang = None
 
 
-class AppPages(unittest.TestCase):
-    def each(self):
-        for name, page in PAGES.items():
-            with self.subTest(name):
-                yield page, Tags(page)
+class PrivacyPolicy(unittest.TestCase):
+    def setUp(self):
+        self.tags = Tags(PAGE)
 
     def test_nothing_uses_https_for_the_box(self):
-        for page, _ in self.each():
-            self.assertNotRegex(page, r"https://(www\.)?(faya\.spot|faya\.local|10\.10\.10\.10|box\.lan)")
-            self.assertNotIn("upgrade-insecure-requests", page)
+        self.assertNotRegex(PAGE, r"https://(www\.)?(faya\.spot|faya\.local|10\.10\.10\.10|box\.lan)")
+        self.assertNotIn("upgrade-insecure-requests", PAGE)
 
     def test_english_and_french_have_the_same_parts_and_links(self):
-        for _, tags in self.each():
-            self.assertGreater(len(tags.parts["en"]), 40)
-            self.assertEqual(tags.parts["en"], tags.parts["fr"])
-            self.assertEqual([re.sub(r"#en$", "#fr", a) for a in tags.links["en"]], tags.links["fr"])
+        self.assertGreater(len(self.tags.parts["en"]), 40)
+        self.assertEqual(self.tags.parts["en"], self.tags.parts["fr"])
+        self.assertEqual([re.sub("^/site/app/$", "/site/fr/app/", a) for a in self.tags.links["en"]], self.tags.links["fr"])
 
-    def test_each_is_one_small_file(self):
-        for page, tags in self.each():
-            self.assertEqual([a for a in tags.loads if not a.startswith("data:")], [])
-            self.assertNotRegex(page, r"@import|url\(")
-            self.assertLess(len(page.encode()), 20000)
+    def test_it_is_one_small_file(self):
+        self.assertEqual([a for a in self.tags.loads if not a.startswith("data:")], [])
+        self.assertNotRegex(PAGE, r"@import|url\(")
+        self.assertLess(len(PAGE.encode()), 20000)
 
-    def test_links_on_this_site_have_a_page(self):
-        for _, tags in self.each():
-            for link in tags.links["en"]:
-                if link.startswith("/"):
-                    self.assertTrue((SITE / link.split("#")[0].lstrip("/") / "index.html").is_file(), link)
-
-    def test_people_can_reach_the_privacy_policy_and_us(self):
-        self.assertIn("/app/privacy/#en", Tags(PAGES["app/index.html"]).links["en"])
+    def test_people_can_reach_the_app_page_and_us(self):
+        self.assertIn("/site/app/", self.tags.links["en"])
         for lang in ("contact", "contact-fr"):
-            part = re.search(r'<section id="%s">.*?</section>' % lang, PAGES["app/privacy/index.html"], re.S).group(0)
+            part = re.search(r'<section id="%s">.*?</section>' % lang, PAGE, re.S).group(0)
             self.assertRegex(part, r'href="(mailto:|https://)', "the policy needs a way to contact us")
 
 

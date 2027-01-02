@@ -55,6 +55,13 @@ class HelpPage(unittest.TestCase):
         self.assertNotRegex(PAGE, r"@import|url\(")
         self.assertLess(len(PAGE.encode()), 20000)
 
+    def test_it_leads_to_the_website(self):
+        """From the top of the page, and from the last section, in each language."""
+        for address in ("/site/", "/site/fr/"):
+            self.assertEqual(self.tags.links.count(address), 2)
+        for page in re.findall(r'(\w+):\["', re.search(r"var about=\{.*?\}", PAGE).group(0)):
+            self.assertTrue((SITE.parent / "website" / "pages" / "en" / (page + ".html")).is_file(), page)
+
     def test_the_file_that_says_this_is_the_internet(self):
         self.assertTrue((SITE / "here.txt").is_file())
         self.assertTrue(re.search(r'"/here\.txt"', PAGE))
