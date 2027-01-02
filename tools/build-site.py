@@ -100,18 +100,20 @@ TRACKER = """<!-- Visits are counted with GoatCounter (no cookies). -->
 
 # Shows this page's views in the footer, from GoatCounter's public counter. The line stays hidden if that can't be read (no script, an
 # ad blocker, or a page with no views yet).
+# GoatCounter keeps each answer for four hours, and that includes the 0 a new page gets on its first visit. So after a 0 it asks once
+# more, with a start date from before the websites: that's a new question, and by then this visit has been counted.
 VIEWS_SCRIPT = """<script>
 (function () {
   var box = document.getElementById("gc-views"), tries = 0;
-  function show() {
+  function show(since) {
     var gc = window.goatcounter, tag = document.querySelector("script[data-goatcounter]");
-    if (!gc || !gc.get_data) { if (++tries < 50) setTimeout(show, 200); return; }
+    if (!gc || !gc.get_data) { if (++tries < 50) setTimeout(function () { show(since); }, 200); return; }
     var base = tag.getAttribute("data-goatcounter").replace(/count$/, ""), path = gc.get_data().p, x = new XMLHttpRequest();
-    x.open("GET", base + "counter/" + encodeURIComponent(path) + ".json");
+    x.open("GET", base + "counter/" + encodeURIComponent(path) + ".json" + (since || ""));
     x.onload = function () {
       var n;
       try { n = String(JSON.parse(x.responseText).count).replace(/[^0-9]/g, ""); } catch (e) { return; }
-      if (x.status !== 200 || !n) return;
+      if (x.status !== 200 || !Number(n)) { if (n && !since) setTimeout(function () { show("?start=2026-01-01"); }, 15000); return; }
       box.querySelector(".gc-views-n").textContent = Number(n).toLocaleString(document.documentElement.lang);
       box.querySelector("a").href = base + "?filter=" + encodeURIComponent("at:start at:end in:path " + path);
       box.style.display = "";
